@@ -2611,10 +2611,15 @@ function loadLevel(index, showHUD = true) {
   state.level = cloneLevel(index);
   state.waterParticles = [];
   state.etchParticles = [];
+  state.clickRipples = [];
   state.lastEtchedSteps = {};
   state.stuckTimer = 0;
   state.stuckHintShown = false;
   state.levelTime = 0;
+  lastHudCache.pct = -1;
+  lastHudCache.resPct = -1;
+  lastHudCache.cisterns = "";
+  lastHudCache.status = "";
 
   state.level.pumps.forEach((p) => {
     p.phase = 0;
@@ -2879,26 +2884,41 @@ function updateLivingWorld(dt) {
     if (m.y < -10) m.y = CANVAS_H + 10;
   });
 
-  state.waterParticles = state.waterParticles.filter((p) => {
+  for (let i = state.waterParticles.length - 1; i >= 0; i--) {
+    const p = state.waterParticles[i];
     p.life -= dt;
+    if (p.life <= 0) {
+      state.waterParticles[i] = state.waterParticles[state.waterParticles.length - 1];
+      state.waterParticles.pop();
+      continue;
+    }
     p.vy += 190 * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    return p.life > 0;
-  });
+  }
 
-  state.etchParticles = state.etchParticles.filter((p) => {
+  for (let i = state.etchParticles.length - 1; i >= 0; i--) {
+    const p = state.etchParticles[i];
     p.life -= dt;
+    if (p.life <= 0) {
+      state.etchParticles[i] = state.etchParticles[state.etchParticles.length - 1];
+      state.etchParticles.pop();
+      continue;
+    }
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    return p.life > 0;
-  });
+  }
 
-  state.clickRipples = state.clickRipples.filter((r) => {
+  for (let i = state.clickRipples.length - 1; i >= 0; i--) {
+    const r = state.clickRipples[i];
     r.life -= dt;
+    if (r.life <= 0) {
+      state.clickRipples[i] = state.clickRipples[state.clickRipples.length - 1];
+      state.clickRipples.pop();
+      continue;
+    }
     r.radius += 58 * dt;
-    return r.life > 0;
-  });
+  }
 
   if (state.celebrationFlash > 0) {
     state.celebrationFlash = Math.max(0, state.celebrationFlash - dt * 1.4);
@@ -3240,6 +3260,8 @@ function transitionTo(callback) {
   }, 300);
 }
 
+const lastHudCache = { pct: -1, resPct: -1, cisterns: "", status: "" };
+
 function updateHUD() {
   const lvl = state.level;
   if (!lvl) return;
@@ -3254,38 +3276,50 @@ function updateHUD() {
   const totalSpringCap = springs.reduce((s, b) => s + b.capacity, 0);
   const resPct = totalSpringCap > 0 ? Math.round((totalSpringLevel / totalSpringCap) * 100) : 0;
 
-  document.getElementById("hud-water-fill").style.width = `${pct}%`;
-  document.getElementById("hud-water-text").textContent = `${pct}%`;
+  if (lastHudCache.pct !== pct) {
+    lastHudCache.pct = pct;
+    document.getElementById("hud-water-fill").style.width = `${pct}%`;
+    document.getElementById("hud-water-text").textContent = `${pct}%`;
+  }
 
   const cisternsEl = document.getElementById("hud-cisterns");
   if (cisternsEl) {
-    cisternsEl.innerHTML = targets
+    const html = targets
       .map((b, idx) => {
         const bPct = Math.min(100, Math.round((b.level / b.capacity) * 100));
         return `<span class="cistern-chip ${bPct >= 99 ? "is-full" : ""}">C${idx + 1}: ${bPct}%</span>`;
       })
       .join("");
+    if (lastHudCache.cisterns !== html) {
+      lastHudCache.cisterns = html;
+      cisternsEl.innerHTML = html;
+    }
   }
 
-  document.getElementById("hud-reserve-fill").style.width = `${resPct}%`;
-  document.getElementById("hud-reserve-text").textContent = `${resPct}%`;
+  if (lastHudCache.resPct !== resPct) {
+    lastHudCache.resPct = resPct;
+    document.getElementById("hud-reserve-fill").style.width = `${resPct}%`;
+    document.getElementById("hud-reserve-text").textContent = `${resPct}%`;
+  }
 
   const statusEl = document.getElementById("hud-puzzle-status");
   if (statusEl) {
     const anyBlocked = lvl.channels.some((c) => c.blocked);
     const anyFlowing = lvl.channels.some((c) => c.flow > 0.2);
-    statusEl.classList.remove("is-flowing", "is-blocked");
-    if (pct >= 100) {
-      statusEl.textContent = "★ COMPLETE";
-      statusEl.classList.add("is-flowing");
-    } else if (anyBlocked) {
-      statusEl.textContent = "⚠ BLOCKED";
-      statusEl.classList.add("is-blocked");
-    } else if (anyFlowing) {
-      statusEl.textContent = "✓ FLOWING";
-      statusEl.classList.add("is-flowing");
-    } else {
-      statusEl.textContent = "⏸ STANDBY";
+    const nextStatus = pct >= 100
+      ? "★ COMPLETE"
+      : anyBlocked
+      ? "⚠ BLOCKED"
+      : anyFlowing
+      ? "✓ FLOWING"
+      : "⏸ STANDBY";
+
+    if (lastHudCache.status !== nextStatus) {
+      lastHudCache.status = nextStatus;
+      statusEl.classList.remove("is-flowing", "is-blocked");
+      statusEl.textContent = nextStatus;
+      if (pct >= 100 || anyFlowing) statusEl.classList.add("is-flowing");
+      else if (anyBlocked) statusEl.classList.add("is-blocked");
     }
     sound.setWaterFlowing(anyFlowing && state.mode === "playing");
   }
@@ -3892,15 +3926,19 @@ function update(dt) {
   }
 }
 
-function render() {
-  const canvas = document.getElementById("game-canvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+let cachedCtx = null;
 
-  ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
-  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-  renderScene(ctx);
+function render() {
+  if (!cachedCtx) {
+    const canvas = document.getElementById("game-canvas");
+    if (!canvas) return;
+    cachedCtx = canvas.getContext("2d");
+    if (!cachedCtx) return;
+  }
+
+  cachedCtx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  cachedCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  renderScene(cachedCtx);
 }
 
 function gameLoop(timestamp) {
@@ -3927,11 +3965,21 @@ function gameLoop(timestamp) {
   requestAnimationFrame(gameLoop);
 }
 
-function init() {
-  const ctx = setupCanvas();
-  if (!ctx) return;
+let resizeTimerId = null;
 
-  window.addEventListener("resize", setupCanvas);
+function init() {
+  if (state.initialized) return;
+  state.initialized = true;
+
+  cachedCtx = setupCanvas();
+  if (!cachedCtx) return;
+
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimerId);
+    resizeTimerId = setTimeout(() => {
+      cachedCtx = setupCanvas();
+    }, 120);
+  });
   loadProgress();
   document.getElementById("difficulty-state-label").textContent = DIFFICULTIES[state.difficulty].label;
   document.getElementById("motion-state-label").textContent = state.reducedMotion ? "ON" : "OFF";
