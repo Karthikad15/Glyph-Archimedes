@@ -153,8 +153,28 @@ window.WorldRenderer = (function () {
       ctx.restore();
     });
 
-    // 9. Floating Crystal Formations in the Sky
+    // 9. Floating Crystal Formations & Occasional Shooting Star
     drawFloatingCrystals(ctx, t, theme);
+    drawShootingStar(ctx, t);
+  }
+
+  function drawShootingStar(ctx, t) {
+    const cycle = t % 9;
+    if (cycle > 1.4) return;
+    const prog = cycle / 1.4;
+    const sx = 180 + prog * 340;
+    const sy = 38 + prog * 95;
+    ctx.save();
+    const grad = ctx.createLinearGradient(sx, sy, sx - 55, sy - 16);
+    grad.addColorStop(0, "rgba(255, 248, 210, 0.9)");
+    grad.addColorStop(1, "rgba(255, 248, 210, 0)");
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx - 55, sy - 16);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawCelestialRings(ctx, cx, cy, t, gold) {
@@ -278,7 +298,8 @@ window.WorldRenderer = (function () {
       drawBrokenBridge(ctx, 210, 238, 540, theme);
       drawUndergroundVaults(ctx, theme);
     } else {
-      // Level 5: Eternal Obelisk — Grand Celestial Temple & Floating Islands
+      // Level 5: Eternal Obelisk — Grand Celestial Temple, Giant Luminous Obelisk & Floating Islands
+      drawGiantLuminousObelisk(ctx, 480, 318, theme);
       drawFloatingIsland(ctx, 138, 174, 96, 32, theme);
       drawFloatingIsland(ctx, 480, 128, 78, 24, theme);
       drawFloatingIsland(ctx, 818, 160, 106, 36, theme);
@@ -507,6 +528,37 @@ window.WorldRenderer = (function () {
     ctx.fillRect(gapEnd, y, x1 + w - gapEnd, 2.5);
   }
 
+  function drawGiantLuminousObelisk(ctx, cx, baseY, theme) {
+    const h = 235;
+    const w = 44;
+    const glow = ctx.createRadialGradient(cx, baseY - h * 0.55, 12, cx, baseY - h * 0.55, 135);
+    glow.addColorStop(0, "rgba(115, 248, 255, 0.38)");
+    glow.addColorStop(0.5, "rgba(255, 220, 120, 0.18)");
+    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, baseY - h * 0.55, 135, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = theme.palaceLight;
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, baseY);
+    ctx.lineTo(cx - w * 0.3, baseY - h + 28);
+    ctx.lineTo(cx, baseY - h);
+    ctx.lineTo(cx + w * 0.3, baseY - h + 28);
+    ctx.lineTo(cx + w / 2, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = theme.accentGold;
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.3, baseY - h + 28);
+    ctx.lineTo(cx, baseY - h);
+    ctx.lineTo(cx + w * 0.3, baseY - h + 28);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   function drawUndergroundVaults(ctx, theme) {
     ctx.fillStyle = theme.palaceDark;
     for (let vx = 40; vx < W - 40; vx += 110) {
@@ -556,8 +608,37 @@ window.WorldRenderer = (function () {
   /* ---------------------------------------------------------
      Layer 3: Animated Machinery, Waterfalls & Oasis Rivers
      --------------------------------------------------------- */
-  function drawAnimatedInfrastructure(ctx, theme, state) {
+  function drawAnimatedInfrastructure(ctx, theme, state, themeKey) {
     const t = state.time;
+
+    // Animated Golden Inscriptions on Distant Temple Obelisks
+    const distObs = [362, 598];
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "bold 10px Georgia, serif";
+    distObs.forEach((ox, idx) => {
+      const pulse = 0.4 + 0.6 * Math.sin(t * 2.2 + idx * 1.5);
+      ctx.fillStyle = `rgba(255, 224, 125, ${pulse})`;
+      ctx.fillText("☥", ox, 215);
+      ctx.fillText("◈", ox, 232);
+      ctx.fillText("☀", ox, 249);
+    });
+    ctx.restore();
+
+    // Magical Storm Wisps for Shattered Labyrinth (Level 4)
+    if (themeKey === "sanctum") {
+      ctx.save();
+      const flash = Math.sin(t * 4.7) > 0.88 ? 0.55 : 0.14;
+      ctx.strokeStyle = `rgba(186, 130, 255, ${flash})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(155, 190);
+      ctx.lineTo(175, 225);
+      ctx.lineTo(160, 245);
+      ctx.lineTo(185, 275);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // 1. Giant Rotating Astronomical Astrolabe & Golden Gears
     drawAstronomicalMachine(ctx, 295, 195, 42, t, theme);
@@ -822,11 +903,11 @@ window.WorldRenderer = (function () {
     ctx.restore();
   }
 
-  function renderMidground(ctx, theme, state) {
+  function renderMidground(ctx, theme, state, themeKey) {
     const px = state.parallax ? state.parallax.x * 0.42 : 0;
     ctx.save();
     ctx.translate(px, 0);
-    drawAnimatedInfrastructure(ctx, theme, state);
+    drawAnimatedInfrastructure(ctx, theme, state, themeKey);
     drawLivingNature(ctx, theme, state);
     ctx.restore();
   }

@@ -1483,6 +1483,72 @@ function spawnEtchSparkle(x, y) {
   });
 }
 
+function renderSky(ctx, theme) {
+  window.WorldRenderer.renderSky(ctx, theme, state);
+}
+
+function renderDistantArchitecture(ctx, themeKey, theme) {
+  window.WorldRenderer.renderDistantArchitecture(ctx, themeKey, theme, state);
+}
+
+function renderBackground(ctx, themeKey, theme) {
+  renderSky(ctx, theme);
+  renderDistantArchitecture(ctx, themeKey, theme);
+}
+
+function renderMidground(ctx, theme, themeKey) {
+  window.WorldRenderer.renderMidground(ctx, theme, state, themeKey);
+}
+
+function renderForeground(ctx, lvl, theme) {
+  if (!lvl) return;
+  drawTemplePlatforms(ctx, lvl, theme);
+  drawHangingVinesAndBraziers(ctx, lvl, theme);
+}
+
+function renderGameObjects(ctx, lvl, theme) {
+  if (lvl) {
+    drawChannels(ctx, lvl, theme);
+    if (window.PuzzleEngine) {
+      window.PuzzleEngine.renderMechanisms(ctx, lvl, theme, state.time);
+    }
+    drawBasins(ctx, lvl, theme);
+    drawObelisks(ctx, lvl, theme);
+    drawPumps(ctx, lvl, theme);
+    drawDiverters(ctx, lvl, theme);
+    drawSelectionHighlight(ctx, lvl);
+    drawTutorialHighlight(ctx, lvl);
+  }
+  drawParticles(ctx);
+  drawMagicalMotes(ctx);
+}
+
+function renderHUD() {
+  if (state.mode === GAME_STATES.PLAYING) {
+    updateHUD();
+  }
+}
+
+function renderScene(ctx) {
+  const lvl = state.level;
+  const themeKey = lvl ? lvl.themeKey : "courtyard";
+  const theme = THEMES[themeKey];
+
+  renderBackground(ctx, themeKey, theme);
+  renderMidground(ctx, theme, themeKey);
+  renderForeground(ctx, lvl, theme);
+  renderGameObjects(ctx, lvl, theme);
+
+  if (state.celebrationFlash > 0) {
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 232, 148, ${state.celebrationFlash * 0.38})`;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.restore();
+  }
+
+  renderHUD();
+}
+
 function drawTemplePlatforms(ctx, lvl, theme) {
   lvl.platforms.forEach((plat) => {
     const grad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
