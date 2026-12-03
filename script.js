@@ -1936,6 +1936,28 @@ function drawHangingVinesAndBraziers(ctx, lvl, theme) {
     ctx.quadraticCurveTo(br.x + flicker, br.y - 24, br.x + 6, br.y - 6);
     ctx.fill();
   });
+
+  // Gentle Swaying Decorative Temple Banners on Pillars
+  lvl.platforms
+    .filter((p) => p.style === "pillar")
+    .forEach((pil) => {
+      const bx = pil.x + pil.w / 2;
+      const by = pil.y + 18;
+      const sway = Math.sin(state.time * 2.4 + pil.x * 0.05) * 6;
+      ctx.save();
+      ctx.fillStyle = "#163370";
+      ctx.strokeStyle = theme.accentGold;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(bx - 7, by);
+      ctx.lineTo(bx + 7, by);
+      ctx.quadraticCurveTo(bx + 7 + sway * 0.6, by + 20, bx + sway, by + 38);
+      ctx.quadraticCurveTo(bx - 7 + sway * 0.6, by + 20, bx - 7, by);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
 }
 
 function getPointAlongPolyline(pts, tNorm) {
@@ -2106,6 +2128,33 @@ function drawObelisks(ctx, lvl, theme) {
     const halfTop = halfBase * 0.62;
     const shaftTopY = baseY - ob.height + 26;
     const tipY = baseY - ob.height;
+
+    // Dynamic Lighting Aura & Skyward Beacon around Activated Obelisks
+    if (ratio > 0.08) {
+      ctx.save();
+      const auraGrad = ctx.createRadialGradient(baseX, baseY - ob.height * 0.5, 8, baseX, baseY - ob.height * 0.5, 85);
+      auraGrad.addColorStop(0, `rgba(92, 242, 255, ${0.26 * ratio})`);
+      auraGrad.addColorStop(1, "rgba(92, 242, 255, 0)");
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(baseX, baseY - ob.height * 0.5, 85, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (ratio >= 0.99) {
+        const beamGrad = ctx.createLinearGradient(baseX, tipY, baseX, 0);
+        beamGrad.addColorStop(0, "rgba(140, 250, 255, 0.42)");
+        beamGrad.addColorStop(1, "rgba(255, 224, 130, 0)");
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(baseX - 6, tipY);
+        ctx.lineTo(baseX + 6, tipY);
+        ctx.lineTo(baseX + 26, 0);
+        ctx.lineTo(baseX - 26, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     const grad = ctx.createLinearGradient(baseX - halfBase, baseY, baseX + halfBase, baseY);
     grad.addColorStop(0, theme.stoneDark);
@@ -2323,6 +2372,22 @@ function drawParticles(ctx) {
     ctx.stroke();
     ctx.restore();
   });
+
+  // Sandstorm & Wind Ribbons in Challenging Levels
+  if (state.highParticles && state.level && ["aqueduct", "sanctum", "celestialOasis"].includes(state.level.themeKey)) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 214, 145, 0.14)";
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 4; i++) {
+      const wx = ((state.time * (95 + i * 20) + i * 240) % (CANVAS_W + 180)) - 140;
+      const wy = 140 + i * 75 + Math.sin(state.time * 2 + i) * 12;
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.quadraticCurveTo(wx + 65, wy - 8, wx + 130, wy + 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 }
 
 function drawSelectionHighlight(ctx, lvl) {
@@ -2548,6 +2613,14 @@ function updateSimulation(dt) {
     }
     if (ratio > 0.1 && Math.random() < 0.15 * ratio) {
       spawnEtchSparkle(ob.x, ob.y - 20 - Math.random() * ratio * (ob.height - 40));
+    }
+    if (ratio >= 0.99 && !ob.awakened) {
+      ob.awakened = true;
+      spawnClickRipple(ob.x, ob.y - ob.height * 0.5, "#7df4ff");
+      for (let i = 0; i < 12; i++) {
+        spawnEtchSparkle(ob.x, ob.y - ob.height * 0.6);
+      }
+      showFeedback("Obelisk Cistern Awakened!");
     }
   });
 
@@ -3332,8 +3405,21 @@ function render() {
 
 function gameLoop(timestamp) {
   if (!state.lastTimestamp) state.lastTimestamp = timestamp;
-  const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+  const rawDt = (timestamp - state.lastTimestamp) / 1000;
+  const dt = Math.min(0.05, rawDt);
   state.lastTimestamp = timestamp;
+
+  // Automatic reduced-effects fallback if sustained low FPS is detected
+  if (state.highParticles && rawDt > 0.042 && rawDt < 0.5) {
+    state.slowFrames = (state.slowFrames || 0) + 1;
+    if (state.slowFrames > 25) {
+      state.highParticles = false;
+      const pLbl = document.getElementById("particles-state-label");
+      if (pLbl) pLbl.textContent = "AUTO-LOW";
+    }
+  } else {
+    state.slowFrames = 0;
+  }
 
   update(dt);
   render();

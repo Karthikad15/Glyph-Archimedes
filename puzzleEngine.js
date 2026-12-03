@@ -19,7 +19,7 @@ window.PuzzleEngine = (function () {
   function updateMechanisms(lvl, dt, time, onFeedback) {
     if (!lvl) return;
 
-    // 1. Timed / Adjustable Water Gates
+    // 1. Timed / Adjustable Water Gates + Smooth Gate Animation
     if (lvl.gates) {
       lvl.gates.forEach((g) => {
         if (g.timed && g.open && g.timer > 0) {
@@ -29,6 +29,9 @@ window.PuzzleEngine = (function () {
             if (onFeedback) onFeedback(`Timed Gate "${g.label}" sealed shut!`);
           }
         }
+        const targetOpen = g.open ? 1 : 0;
+        if (g.animOpen === undefined) g.animOpen = targetOpen;
+        g.animOpen += (targetOpen - g.animOpen) * Math.min(1, dt * 10);
       });
     }
 
@@ -375,7 +378,8 @@ window.PuzzleEngine = (function () {
         ctx.fillStyle = g.open ? "rgba(76, 242, 255, 0.25)" : "#8c3b2b";
         ctx.strokeStyle = theme.accentGold;
         ctx.lineWidth = 2;
-        const gateH = g.open ? 8 : 26;
+        const openFrac = g.animOpen !== undefined ? g.animOpen : g.open ? 1 : 0;
+        const gateH = 26 - openFrac * 18;
         ctx.fillRect(g.x - 6, g.y - gateH / 2, 12, gateH);
         ctx.strokeRect(g.x - 6, g.y - gateH / 2, 12, gateH);
 
