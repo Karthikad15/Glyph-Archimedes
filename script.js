@@ -1489,6 +1489,7 @@ const state = {
   clickRipples: [],
   energyPulses: [],
   cameraFocus: { offsetX: 0, timer: 0 },
+  opening: { timer: 0, scene: 1, titleShown: false, audioStarted: false },
 };
 
 function initLivingWorld() {
@@ -1612,7 +1613,350 @@ function renderHUD() {
   }
 }
 
+const OPENING_SCENES = [
+  {
+    scene: 1,
+    start: 0,
+    eyebrow: "SCENE I · THE CELESTIAL SKY",
+    caption: "Beneath a velvet canopy of ancient stars, a forgotten realm stirs...",
+  },
+  {
+    scene: 2,
+    start: 4.5,
+    eyebrow: "SCENE II · THE ANCIENT KINGDOM",
+    caption: "Golden sandstone palaces, floating isles, and turquoise aqueducts gleam in the moonlight.",
+  },
+  {
+    scene: 3,
+    start: 9.5,
+    eyebrow: "SCENE III · THE ETERNAL OBELISK",
+    caption: "At the kingdom's heart, the Eternal Obelisk awakens as sacred energy surges skyward.",
+  },
+];
+
+function jumpToOpeningTitle() {
+  if (state.mode !== "intro") return;
+  state.opening.timer = 14.5;
+  state.opening.scene = 4;
+  if (!state.opening.titleShown) {
+    state.opening.titleShown = true;
+    const cap = document.getElementById("intro-caption-wrap");
+    const rev = document.getElementById("intro-title-reveal");
+    if (cap) cap.classList.add("is-hidden");
+    if (rev) rev.classList.remove("hidden");
+  }
+}
+
+function updateOpeningCinematic(dt) {
+  const op = state.opening;
+  op.timer += dt;
+
+  let targetScene = 1;
+  if (op.timer >= 14.5) targetScene = 4;
+  else if (op.timer >= 9.5) targetScene = 3;
+  else if (op.timer >= 4.5) targetScene = 2;
+
+  if (targetScene !== op.scene) {
+    op.scene = targetScene;
+    const cap = document.getElementById("intro-caption-wrap");
+    const rev = document.getElementById("intro-title-reveal");
+    if (targetScene <= 3) {
+      const meta = OPENING_SCENES[targetScene - 1];
+      const eyeEl = document.getElementById("intro-scene-eyebrow");
+      const textEl = document.getElementById("intro-scene-caption");
+      if (eyeEl) eyeEl.textContent = meta.eyebrow;
+      if (textEl) textEl.textContent = meta.caption;
+      if (cap) cap.classList.remove("is-hidden");
+    } else {
+      op.titleShown = true;
+      if (cap) cap.classList.add("is-hidden");
+      if (rev) rev.classList.remove("hidden");
+    }
+  }
+}
+
+function renderOpeningCinematic(ctx) {
+  const t = state.opening.timer;
+  const rm = state.reducedMotion;
+  const skyTilt = rm ? 1 : Math.min(1, t / 6.5);
+  const kingdomReveal = rm ? 1 : Math.max(0, Math.min(1, (t - 2.4) / 4.2));
+  const obeliskFocus = rm ? 1 : Math.max(0, Math.min(1, (t - 9.0) / 3.5));
+  const runeGlow = rm ? 1 : Math.max(0, Math.min(1, (t - 9.8) / 3.6));
+  const camX = rm ? 0 : Math.sin(t * 0.35) * 16 * (1 - obeliskFocus * 0.5);
+  const camZoom = rm ? 1 : 1 + obeliskFocus * 0.08;
+
+  ctx.save();
+  ctx.translate(CANVAS_W / 2, CANVAS_H / 2);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
+
+  // 1. Celestial Sky (Midnight Blue -> Royal Purple -> Twilight Gold Horizon)
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+  skyGrad.addColorStop(0, "#04071a");
+  skyGrad.addColorStop(0.42, "#131442");
+  skyGrad.addColorStop(0.76, "#2c1b58");
+  skyGrad.addColorStop(1, kingdomReveal > 0.1 ? "#4b2c4e" : "#151238");
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  // Glowing Nebula Clouds
+  const nebX = 290 - camX * 0.2;
+  const nebY = 145 - skyTilt * 35;
+  const neb1 = ctx.createRadialGradient(nebX, nebY, 10, nebX, nebY, 260);
+  neb1.addColorStop(0, "rgba(130, 82, 225, 0.28)");
+  neb1.addColorStop(0.55, "rgba(62, 185, 235, 0.12)");
+  neb1.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = neb1;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  const neb2 = ctx.createRadialGradient(840 - camX * 0.25, 130 - skyTilt * 28, 10, 840 - camX * 0.25, 130 - skyTilt * 28, 220);
+  neb2.addColorStop(0, "rgba(92, 220, 255, 0.2)");
+  neb2.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = neb2;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  // Twinkling Stars
+  state.stars.forEach((s, idx) => {
+    const twinkle = 0.45 + 0.55 * Math.sin(state.time * s.speed + s.phase);
+    const sx = ((s.x - camX * 0.12 + CANVAS_W) % CANVAS_W);
+    const sy = s.y * 0.72 - skyTilt * 22 + (idx % 3) * 8;
+    if (sy < 0 || sy > CANVAS_H * 0.78) return;
+    ctx.fillStyle = idx % 7 === 0
+      ? `rgba(145, 245, 255, ${twinkle * 0.9})`
+      : `rgba(255, 238, 195, ${twinkle * 0.85})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Mysterious Celestial Moon
+  const moonX = 835 - camX * 0.18;
+  const moonY = 128 - skyTilt * 28;
+  const moonGlow = ctx.createRadialGradient(moonX, moonY, 18, moonX, moonY, 130);
+  moonGlow.addColorStop(0, "rgba(215, 245, 255, 0.48)");
+  moonGlow.addColorStop(0.45, "rgba(130, 175, 255, 0.18)");
+  moonGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = moonGlow;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, 130, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#f4f1de";
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, 36, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(180, 195, 225, 0.35)";
+  ctx.beginPath();
+  ctx.arc(moonX - 10, moonY - 7, 9, 0, Math.PI * 2);
+  ctx.arc(moonX + 14, moonY + 10, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Glowing Celestial Clouds
+  state.clouds.forEach((c, idx) => {
+    const cx = ((c.x + state.time * c.speed * 0.8 - camX * 0.3) % (CANVAS_W + 240)) - 120;
+    const cy = c.y * 0.65 - skyTilt * 15 + (idx % 2) * 18;
+    const cg = ctx.createRadialGradient(cx, cy, 8, cx, cy, c.w * 0.65);
+    cg.addColorStop(0, "rgba(185, 155, 245, 0.18)");
+    cg.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, c.w * 0.65, c.h * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 2. Ancient Kingdom (Golden Sandstone Palaces, Floating Islands, Bridges, Aqueducts & Waterfalls)
+  if (kingdomReveal > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = kingdomReveal;
+    const rise = (1 - kingdomReveal) * 70;
+    ctx.translate(0, rise);
+
+    // Distant Golden Sandstone Palaces (Far Parallax)
+    const farX = -camX * 0.35;
+    ctx.fillStyle = "#2b2048";
+    ctx.beginPath();
+    ctx.moveTo(0, 460);
+    ctx.lineTo(140 + farX, 345);
+    ctx.lineTo(250 + farX, 365);
+    ctx.lineTo(360 + farX, 290);
+    ctx.lineTo(470 + farX, 340);
+    ctx.lineTo(650 + farX, 340);
+    ctx.lineTo(760 + farX, 280);
+    ctx.lineTo(890 + farX, 355);
+    ctx.lineTo(1040 + farX, 325);
+    ctx.lineTo(CANVAS_W, 430);
+    ctx.lineTo(CANVAS_W, CANVAS_H);
+    ctx.lineTo(0, CANVAS_H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Palace Domes & Golden Spires
+    const palaces = [
+      { x: 185 + farX, y: 345, w: 120, h: 95 },
+      { x: 895 + farX, y: 335, w: 130, h: 105 },
+    ];
+    palaces.forEach((p) => {
+      const pg = ctx.createLinearGradient(p.x, p.y - p.h, p.x, p.y + 40);
+      pg.addColorStop(0, "#d9a54c");
+      pg.addColorStop(1, "#5c3b2c");
+      ctx.fillStyle = pg;
+      ctx.fillRect(p.x - p.w / 2, p.y - p.h * 0.55, p.w, p.h * 0.85);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - p.h * 0.55, p.w * 0.32, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = "#ffd972";
+      ctx.fillRect(p.x - 2, p.y - p.h * 0.95, 4, p.h * 0.25);
+    });
+
+    // Floating Islands with Glowing Crystals & Waterfalls
+    const islands = [
+      { x: 195 - camX * 0.55, y: 248 + Math.sin(t * 1.1) * 5, w: 135, h: 34 },
+      { x: 915 - camX * 0.55, y: 235 + Math.cos(t * 0.95) * 5, w: 145, h: 36 },
+    ];
+    islands.forEach((isl) => {
+      ctx.fillStyle = "#6e4c36";
+      ctx.beginPath();
+      ctx.moveTo(isl.x - isl.w / 2, isl.y);
+      ctx.lineTo(isl.x + isl.w / 2, isl.y);
+      ctx.lineTo(isl.x + isl.w * 0.2, isl.y + isl.h + 26);
+      ctx.lineTo(isl.x - isl.w * 0.15, isl.y + isl.h + 18);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#d9a852";
+      ctx.fillRect(isl.x - isl.w / 2 - 4, isl.y - 6, isl.w + 8, 9);
+
+      // Glowing Waterfall from Floating Island
+      const wfGrad = ctx.createLinearGradient(isl.x, isl.y, isl.x, isl.y + 185);
+      wfGrad.addColorStop(0, "rgba(105, 245, 255, 0.85)");
+      wfGrad.addColorStop(1, "rgba(105, 245, 255, 0.05)");
+      ctx.fillStyle = wfGrad;
+      ctx.fillRect(isl.x - 8, isl.y + 2, 16, 175);
+    });
+
+    // Elevated Golden Aqueducts & Arched Bridges (Midground)
+    const midX = -camX * 0.72;
+    const aqY = 425;
+    ctx.fillStyle = "#9b6f35";
+    ctx.fillRect(0, aqY, CANVAS_W, 24);
+    ctx.fillStyle = "#f4c85b";
+    ctx.fillRect(0, aqY - 3, CANVAS_W, 4);
+
+    // Flowing Turquoise Water inside Aqueduct
+    ctx.fillStyle = "#5beeff";
+    ctx.fillRect(0, aqY + 4, CANVAS_W, 6);
+
+    // Aqueduct Arches
+    ctx.fillStyle = "#5c3d22";
+    for (let ax = 40 + (midX % 90); ax < CANVAS_W; ax += 90) {
+      ctx.fillRect(ax, aqY + 24, 18, 160);
+      ctx.beginPath();
+      ctx.arc(ax + 45, aqY + 62, 26, Math.PI, 0);
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = "#7a5228";
+      ctx.stroke();
+    }
+
+    // 3. The Eternal Obelisk (Centerpiece)
+    const obX = CANVAS_W / 2 - camX * 0.88;
+    const obBaseY = 472;
+    const obH = 265;
+    const obBaseW = 72;
+    const obTopW = 34;
+
+    // Stepped Temple Pedestal
+    ctx.fillStyle = "#7d5428";
+    ctx.fillRect(obX - 110, obBaseY, 220, 26);
+    ctx.fillRect(obX - 80, obBaseY - 20, 160, 22);
+    ctx.fillStyle = "#e3b354";
+    ctx.fillRect(obX - 80, obBaseY - 22, 160, 4);
+
+    // Obelisk Shaft
+    const obGrad = ctx.createLinearGradient(obX - 36, obBaseY - obH, obX + 36, obBaseY);
+    obGrad.addColorStop(0, "#f0c869");
+    obGrad.addColorStop(0.5, "#b38038");
+    obGrad.addColorStop(1, "#5c3b1e");
+    ctx.fillStyle = obGrad;
+    ctx.beginPath();
+    ctx.moveTo(obX - obBaseW / 2, obBaseY - 20);
+    ctx.lineTo(obX - obTopW / 2, obBaseY - obH + 38);
+    ctx.lineTo(obX, obBaseY - obH);
+    ctx.lineTo(obX + obTopW / 2, obBaseY - obH + 38);
+    ctx.lineTo(obX + obBaseW / 2, obBaseY - 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Illuminated Golden Inscriptions & Runes
+    if (runeGlow > 0.02) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 234, 130, ${0.4 + 0.6 * runeGlow})`;
+      ctx.shadowColor = "#69f5ff";
+      ctx.shadowBlur = 14 * runeGlow;
+      ctx.lineWidth = 2.5;
+      const runeCount = 7;
+      for (let r = 0; r < runeCount; r++) {
+        const frac = r / runeCount;
+        if (runeGlow < frac) break;
+        const ry = obBaseY - 46 - r * 26;
+        ctx.beginPath();
+        ctx.moveTo(obX - 10, ry);
+        ctx.lineTo(obX + 10, ry);
+        ctx.moveTo(obX, ry - 7);
+        ctx.lineTo(obX, ry + 7);
+        ctx.stroke();
+      }
+
+      // Celestial Sky Beam from Pyramidion Tip
+      const tipY = obBaseY - obH;
+      const beamGrad = ctx.createLinearGradient(obX, tipY, obX, 0);
+      beamGrad.addColorStop(0, `rgba(115, 248, 255, ${0.65 * runeGlow})`);
+      beamGrad.addColorStop(0.5, `rgba(255, 224, 120, ${0.32 * runeGlow})`);
+      beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(obX - 5, tipY);
+      ctx.lineTo(obX + 5, tipY);
+      ctx.lineTo(obX + 36, 0);
+      ctx.lineTo(obX - 36, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Travelling Magical Energy Pulses along Aqueduct into Obelisk
+      const pulseFrac = (t * 0.55) % 1;
+      [obX - 320 + pulseFrac * 300, obX + 320 - pulseFrac * 300].forEach((px) => {
+        const pg = ctx.createRadialGradient(px, aqY + 6, 2, px, aqY + 6, 22);
+        pg.addColorStop(0, "rgba(125, 252, 255, 0.95)");
+        pg.addColorStop(1, "rgba(125, 252, 255, 0)");
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(px, aqY + 6, 22, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // 4. Floating Golden Dust & Magical Motes
+  state.magicMotes.forEach((m, idx) => {
+    const mx = ((m.x + Math.sin(t * 0.8 + idx) * 18) + CANVAS_W) % CANVAS_W;
+    const my = ((m.y - t * 14) % CANVAS_H + CANVAS_H) % CANVAS_H;
+    ctx.fillStyle = idx % 2 === 0 ? "rgba(255, 218, 115, 0.55)" : "rgba(105, 245, 255, 0.5)";
+    ctx.beginPath();
+    ctx.arc(mx, my, m.r || 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
 function renderScene(ctx) {
+  if (state.mode === "intro") {
+    renderOpeningCinematic(ctx);
+    return;
+  }
+
   const lvl = state.level;
   const themeKey = lvl ? lvl.themeKey : "courtyard";
   const theme = THEMES[themeKey];

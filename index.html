@@ -88,32 +88,32 @@
         </div>
       </div>
 
-      <!-- Cinematic Opening Introduction Overlay -->
+      <!-- Cinematic Opening Sequence Overlay (Canvas-driven 4-Scene Intro) -->
       <div id="screen-intro" class="overlay-screen intro-overlay active">
-        <div class="intro-card">
+        <div id="intro-letterbox-top" class="intro-letterbox intro-letterbox-top"></div>
+        <div id="intro-letterbox-bottom" class="intro-letterbox intro-letterbox-bottom"></div>
+
+        <button id="btn-intro-skip" class="btn-skip intro-skip-corner" type="button">
+          Skip Intro ▸
+        </button>
+
+        <div id="intro-caption-wrap" class="intro-caption-wrap">
+          <p id="intro-scene-eyebrow" class="intro-scene-eyebrow">SCENE I · THE CELESTIAL SKY</p>
+          <p id="intro-scene-caption" class="intro-scene-caption">
+            Beneath a velvet canopy of ancient stars, a forgotten realm stirs...
+          </p>
+        </div>
+
+        <div id="intro-title-reveal" class="intro-title-reveal hidden">
           <p class="intro-eyebrow">CHRONICLES OF THE LOST KINGDOM</p>
           <h1 class="game-title intro-title">
             <span class="title-top">OBELISK-ETCHING</span>
             <span class="title-bottom">ARCHIMEDES</span>
           </h1>
           <div class="egyptian-divider"><span>✦ ☥ ✦</span></div>
-          <p class="intro-story">
-            For centuries, the golden aqueducts of the Ancient Kingdom have lain silent,
-            their sacred waters trapped beneath the desert sands.
-          </p>
-          <p class="intro-story intro-story-delay">
-            As Master Engineer, awaken the legendary bronze Archimedes Screws, outwit
-            ancient guardians, and channel living turquoise waters to ignite the
-            <strong>Eternal Obelisk</strong> once more.
-          </p>
-          <div class="intro-actions">
-            <button id="btn-intro-begin" class="btn-royal btn-royal-primary" type="button">
-              Begin Adventure
-            </button>
-            <button id="btn-intro-skip" class="btn-skip" type="button">
-              Skip Intro ▸
-            </button>
-          </div>
+          <button id="btn-intro-begin" class="btn-press-begin" type="button">
+            PRESS TO BEGIN
+          </button>
         </div>
       </div>
 
