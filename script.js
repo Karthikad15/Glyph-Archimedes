@@ -362,7 +362,7 @@ const LEVELS = [
     name: "Forgotten Oasis",
     themeKey: "courtyard",
     objective: "Activate both Archimedes Screws (1 & 2) to lift spring water to the Obelisk!",
-    secondaryObjective: { type: "reserve", minReserve: 18, label: "Preserve ≥ 18% Spring Reserve" },
+    secondaryObjective: { type: "reserve", minReserve: 18, label: "Preserve â‰¥ 18% Spring Reserve" },
     hint: "Turn on Screw 1 to fill the middle reservoir, then turn on Screw 2 to channel water into the Obelisk Well.",
     evaporationRate: 1.2,
     platforms: [
@@ -413,10 +413,10 @@ const LEVELS = [
         id: "sr_oasis",
         x: 117,
         y: 230,
-        glyph: "𓏤",
+        glyph: "ð“¤",
         relicId: "tablet",
         rewardReserve: 10,
-        discoveryText: "✦ Hidden Inscription Found: Tablet of Archimedes (+10% Spring Reserve!)",
+        discoveryText: "âœ¦ Hidden Inscription Found: Tablet of Archimedes (+10% Spring Reserve!)",
         unlocked: false,
       },
     ],
@@ -443,7 +443,7 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 745, y: 380, width: 56, height: 192, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "△"] },
+      { id: "ob1", x: 745, y: 380, width: 56, height: 192, basinId: "ob1_basin", symbols: ["â˜¥", "â˜€", "ð“‚€", "â—ˆ", "â–³"] },
     ],
   },
   {
@@ -526,10 +526,10 @@ const LEVELS = [
         id: "sr_aqueduct",
         x: 901,
         y: 255,
-        glyph: "◈",
+        glyph: "â—ˆ",
         relicId: "scarab",
         rewardReserve: 10,
-        discoveryText: "✦ Concealed Treasure Chamber: Golden Scarab Coffer (+10% Spring Reserve!)",
+        discoveryText: "âœ¦ Concealed Treasure Chamber: Golden Scarab Coffer (+10% Spring Reserve!)",
         unlocked: false,
       },
     ],
@@ -611,8 +611,8 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 615, y: 390, width: 46, height: 172, basinId: "ob1_basin", symbols: ["☥", "◈", "☀", "△"] },
-      { id: "ob2", x: 802, y: 390, width: 46, height: 172, basinId: "ob2_basin", symbols: ["𓂀", "◈", "☀", "☥"] },
+      { id: "ob1", x: 615, y: 390, width: 46, height: 172, basinId: "ob1_basin", symbols: ["â˜¥", "â—ˆ", "â˜€", "â–³"] },
+      { id: "ob2", x: 802, y: 390, width: 46, height: 172, basinId: "ob2_basin", symbols: ["ð“‚€", "â—ˆ", "â˜€", "â˜¥"] },
     ],
   },
   {
@@ -621,7 +621,7 @@ const LEVELS = [
     name: "The Guardian Citadel",
     themeKey: "aqueduct",
     objective: "Time all 4 Screws around the Guardian Sentry, trigger both Pressure Plates, & open Timed Gate G3!",
-    secondaryObjective: { type: "reserve", minReserve: 20, label: "Preserve ≥ 20% Spring Reserve" },
+    secondaryObjective: { type: "reserve", minReserve: 20, label: "Preserve â‰¥ 20% Spring Reserve" },
     hint: "Fill West & East mid-pools with Screws 1 & 3 to trigger Plates P1 & P2, open Timed Gate G3 with S1, then run Screws 2 & 4 when the Guardian passes!",
     evaporationRate: 1.15,
     platforms: [
@@ -713,10 +713,10 @@ const LEVELS = [
         id: "sr_citadel",
         x: 53,
         y: 265,
-        glyph: "𓂀",
+        glyph: "ð“‚€",
         relicId: "crest",
         rewardReserve: 10,
-        discoveryText: "✦ Hidden Guardian Relic: Anubis Sentinel Crest (+10% Spring Reserve!)",
+        discoveryText: "âœ¦ Hidden Guardian Relic: Anubis Sentinel Crest (+10% Spring Reserve!)",
         unlocked: false,
       },
     ],
@@ -776,8 +776,8 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 652, y: 390, width: 46, height: 174, basinId: "ob1_basin", symbols: ["☥", "☀", "◈", "△"] },
-      { id: "ob2", x: 832, y: 390, width: 46, height: 174, basinId: "ob2_basin", symbols: ["𓂀", "☀", "◈", "☥"] },
+      { id: "ob1", x: 652, y: 390, width: 46, height: 174, basinId: "ob1_basin", symbols: ["â˜¥", "â˜€", "â—ˆ", "â–³"] },
+      { id: "ob2", x: 832, y: 390, width: 46, height: 174, basinId: "ob2_basin", symbols: ["ð“‚€", "â˜€", "â—ˆ", "â˜¥"] },
     ],
   },
   {
@@ -897,10 +897,10 @@ const LEVELS = [
         id: "sr1",
         x: 917,
         y: 250,
-        glyph: "◈",
+        glyph: "â—ˆ",
         channelId: "ch_secret",
         relicId: "chalice",
-        discoveryText: "✦ Secret Water Chamber & Relic: Subterranean Lotus Chalice!",
+        discoveryText: "âœ¦ Secret Water Chamber & Relic: Subterranean Lotus Chalice!",
         unlocked: false,
       },
     ],
@@ -974,8 +974,8 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 478, y: 394, width: 46, height: 170, basinId: "ob1_basin", symbols: ["☥", "☀", "◈", "△"] },
-      { id: "ob2", x: 662, y: 394, width: 46, height: 170, basinId: "ob2_basin", symbols: ["𓂀", "☀", "◈", "☥"] },
+      { id: "ob1", x: 478, y: 394, width: 46, height: 170, basinId: "ob1_basin", symbols: ["â˜¥", "â˜€", "â—ˆ", "â–³"] },
+      { id: "ob2", x: 662, y: 394, width: 46, height: 170, basinId: "ob2_basin", symbols: ["ð“‚€", "â˜€", "â—ˆ", "â˜¥"] },
     ],
   },
   {
@@ -984,7 +984,7 @@ const LEVELS = [
     name: "The Eternal Obelisk",
     themeKey: "celestialOasis",
     objective: "Master 6 Screws, timed Gate G1, the Guardian, & awaken Solar, Lunar, and Eternal Obelisks!",
-    secondaryObjective: { type: "reserve", minReserve: 15, label: "Preserve ≥ 15% Spring Reserve" },
+    secondaryObjective: { type: "reserve", minReserve: 15, label: "Preserve â‰¥ 15% Spring Reserve" },
     hint: "Clear Sand, fill West Hub (1 & 3), open G1 with S1, fill Solar Obelisk (45%+) to unlock Eternal Gate G2 & East Bridge, then switch Diverter to ETERNAL and run 4, 5 & 6!",
     evaporationRate: 1.1,
     platforms: [
@@ -1116,10 +1116,10 @@ const LEVELS = [
         id: "sr_eternal",
         x: 52,
         y: 245,
-        glyph: "✦",
+        glyph: "âœ¦",
         relicId: "sundisc",
         rewardReserve: 12,
-        discoveryText: "✦ Celestial Artifact Awakened: Astral Sun-Disc (+12% Spring Reserve!)",
+        discoveryText: "âœ¦ Celestial Artifact Awakened: Astral Sun-Disc (+12% Spring Reserve!)",
         unlocked: false,
       },
     ],
@@ -1215,9 +1215,9 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 422, y: 394, width: 42, height: 156, basinId: "ob1_basin", symbols: ["☀", "☥", "◈", "△"] },
-      { id: "ob_eternal", x: 560, y: 394, width: 54, height: 196, basinId: "eternal_basin", symbols: ["☥", "☀", "𓂀", "◈", "✦"] },
-      { id: "ob2", x: 698, y: 394, width: 42, height: 156, basinId: "ob2_basin", symbols: ["𓂀", "◈", "☥", "✦"] },
+      { id: "ob1", x: 422, y: 394, width: 42, height: 156, basinId: "ob1_basin", symbols: ["â˜€", "â˜¥", "â—ˆ", "â–³"] },
+      { id: "ob_eternal", x: 560, y: 394, width: 54, height: 196, basinId: "eternal_basin", symbols: ["â˜¥", "â˜€", "ð“‚€", "â—ˆ", "âœ¦"] },
+      { id: "ob2", x: 698, y: 394, width: 42, height: 156, basinId: "ob2_basin", symbols: ["ð“‚€", "â—ˆ", "â˜¥", "âœ¦"] },
     ],
   },
   {
@@ -1336,7 +1336,7 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 788, y: 392, width: 54, height: 188, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "✦"] },
+      { id: "ob1", x: 788, y: 392, width: 54, height: 188, basinId: "ob1_basin", symbols: ["â˜¥", "â˜€", "ð“‚€", "â—ˆ", "âœ¦"] },
     ],
   },
 ];
@@ -1349,21 +1349,21 @@ const sound = new SoundEngine();
 const SAVE_KEY = "obelisk_archimedes_save_v1";
 
 const RELICS = [
-  { id: "tablet", icon: "𓏤", name: "Tablet of Archimedes", chamber: "I. Forgotten Oasis", lore: "An inscribed sandstone tablet detailing the earliest helical water-lift ratios." },
-  { id: "scarab", icon: "◈", name: "Golden Scarab Coffer", chamber: "II. Golden Aqueducts", lore: "A gilded royal chest hidden behind the eastern aqueduct colonnade." },
-  { id: "crest", icon: "𓂀", name: "Anubis Sentinel Crest", chamber: "III. Guardian Citadel", lore: "A bronze medallion worn by the ancient automata that guard the cisterns." },
-  { id: "chalice", icon: "☥", name: "Subterranean Lotus Chalice", chamber: "IV. Shattered Labyrinth", lore: "A turquoise-inlaid vessel recovered from the secret underground aquifer." },
-  { id: "sundisc", icon: "✦", name: "Astral Sun-Disc Artifact", chamber: "V. Eternal Obelisk", lore: "A celestial astrolabe core resonating with the Eternal Obelisk." },
+  { id: "tablet", icon: "ð“¤", name: "Tablet of Archimedes", chamber: "I. Forgotten Oasis", lore: "An inscribed sandstone tablet detailing the earliest helical water-lift ratios." },
+  { id: "scarab", icon: "â—ˆ", name: "Golden Scarab Coffer", chamber: "II. Golden Aqueducts", lore: "A gilded royal chest hidden behind the eastern aqueduct colonnade." },
+  { id: "crest", icon: "ð“‚€", name: "Anubis Sentinel Crest", chamber: "III. Guardian Citadel", lore: "A bronze medallion worn by the ancient automata that guard the cisterns." },
+  { id: "chalice", icon: "â˜¥", name: "Subterranean Lotus Chalice", chamber: "IV. Shattered Labyrinth", lore: "A turquoise-inlaid vessel recovered from the secret underground aquifer." },
+  { id: "sundisc", icon: "âœ¦", name: "Astral Sun-Disc Artifact", chamber: "V. Eternal Obelisk", lore: "A celestial astrolabe core resonating with the Eternal Obelisk." },
 ];
 
 const ACHIEVEMENTS = [
-  { id: "first_flow", icon: "💧", name: "First Flow", desc: "Complete Level 1: Forgotten Oasis." },
-  { id: "master_aqueducts", icon: "🏛", name: "Master of Aqueducts", desc: "Complete Level 2: Golden Aqueducts." },
-  { id: "guardian_strategist", icon: "🛡", name: "Guardian Strategist", desc: "Complete Level 3: Guardian Citadel." },
-  { id: "labyrinth_explorer", icon: "🧭", name: "Labyrinth Explorer", desc: "Complete Level 4: Shattered Labyrinth." },
-  { id: "eternal_architect", icon: "☀", name: "Eternal Architect", desc: "Complete Level 5: Eternal Obelisk." },
-  { id: "secret_seeker", icon: "✦", name: "Secret Seeker", desc: "Discover all 5 hidden ancient relics." },
-  { id: "bonus_master", icon: "★", name: "Perfectionist Engineer", desc: "Complete any optional bonus objective." },
+  { id: "first_flow", icon: "ðŸ’§", name: "First Flow", desc: "Complete Level 1: Forgotten Oasis." },
+  { id: "master_aqueducts", icon: "ðŸ›", name: "Master of Aqueducts", desc: "Complete Level 2: Golden Aqueducts." },
+  { id: "guardian_strategist", icon: "ðŸ›¡", name: "Guardian Strategist", desc: "Complete Level 3: Guardian Citadel." },
+  { id: "labyrinth_explorer", icon: "ðŸ§­", name: "Labyrinth Explorer", desc: "Complete Level 4: Shattered Labyrinth." },
+  { id: "eternal_architect", icon: "â˜€", name: "Eternal Architect", desc: "Complete Level 5: Eternal Obelisk." },
+  { id: "secret_seeker", icon: "âœ¦", name: "Secret Seeker", desc: "Discover all 5 hidden ancient relics." },
+  { id: "bonus_master", icon: "â˜…", name: "Perfectionist Engineer", desc: "Complete any optional bonus objective." },
 ];
 
 const DIFFICULTIES = {
@@ -1483,553 +1483,6 @@ function spawnEtchSparkle(x, y) {
   });
 }
 
-/* =========================================================
-   5. Offscreen-Cached Grand Kingdom Backdrop
-   ========================================================= */
-function buildStaticKingdomCache(themeKey) {
-  if (state.bgCache && state.bgCacheThemeKey === themeKey) {
-    return state.bgCache;
-  }
-
-  const theme = THEMES[themeKey];
-  const off = document.createElement("canvas");
-  off.width = CANVAS_W;
-  off.height = CANVAS_H;
-  const ctx = off.getContext("2d");
-
-  // 1. Far Misty Mountain Range
-  ctx.fillStyle = theme.mountainFar;
-  ctx.beginPath();
-  ctx.moveTo(0, 320);
-  const farPeaks = [
-    [70, 232], [155, 272], [250, 212], [355, 265], [460, 224],
-    [575, 275], [685, 215], [790, 262], [895, 222], [960, 268],
-  ];
-  farPeaks.forEach(([px, py]) => ctx.lineTo(px, py));
-  ctx.lineTo(CANVAS_W, CANVAS_H);
-  ctx.lineTo(0, CANVAS_H);
-  ctx.closePath();
-  ctx.fill();
-
-  // Atmospheric mist band over far mountains
-  const mistGrad1 = ctx.createLinearGradient(0, 210, 0, 330);
-  mistGrad1.addColorStop(0, "rgba(255,255,255,0)");
-  mistGrad1.addColorStop(1, theme.mistColor);
-  ctx.fillStyle = mistGrad1;
-  ctx.fillRect(0, 210, CANVAS_W, 120);
-
-  // 2. Distant Grand Pyramids with Golden Capstones
-  drawDetailedPyramid(ctx, 160, 315, 210, 138, theme);
-  drawDetailedPyramid(ctx, 325, 322, 135, 90, theme);
-  drawDetailedPyramid(ctx, 815, 318, 175, 114, theme);
-
-  // 3. Enormous Fantasy Ancient Kingdom Citadel (Palaces, Domes, Towers, Gates)
-  drawPalaceComplex(ctx, theme);
-
-  // 4. Midground Mountain & Oasis Terraces
-  ctx.fillStyle = theme.mountainNear;
-  ctx.beginPath();
-  ctx.moveTo(0, 360);
-  ctx.quadraticCurveTo(180, 315, 380, 355);
-  ctx.quadraticCurveTo(600, 390, 770, 342);
-  ctx.quadraticCurveTo(880, 320, CANVAS_W, 350);
-  ctx.lineTo(CANVAS_W, CANVAS_H);
-  ctx.lineTo(0, CANVAS_H);
-  ctx.closePath();
-  ctx.fill();
-
-  // 5. Lush Oasis Garden Banks
-  const gardenGrad = ctx.createLinearGradient(0, 345, 0, 440);
-  gardenGrad.addColorStop(0, theme.foliageLight);
-  gardenGrad.addColorStop(1, theme.foliageDark);
-  ctx.fillStyle = gardenGrad;
-  ctx.beginPath();
-  ctx.moveTo(0, 382);
-  ctx.quadraticCurveTo(170, 352, 340, 382);
-  ctx.quadraticCurveTo(540, 345, 740, 380);
-  ctx.quadraticCurveTo(860, 355, CANVAS_W, 376);
-  ctx.lineTo(CANVAS_W, CANVAS_H);
-  ctx.lineTo(0, CANVAS_H);
-  ctx.closePath();
-  ctx.fill();
-
-  // 6. Ancient Stone Bridge spanning the Oasis River
-  drawAncientBridge(ctx, 385, 370, 195, theme);
-
-  // 7. Guardian Statues flanking the Temple Entrance
-  drawGuardianStatue(ctx, 92, 378, 1, theme);
-  drawGuardianStatue(ctx, 868, 376, -1, theme);
-
-  state.bgCache = off;
-  state.bgCacheThemeKey = themeKey;
-  return off;
-}
-
-function drawDetailedPyramid(ctx, cx, baseY, width, height, theme) {
-  const apexY = baseY - height;
-  const leftX = cx - width / 2;
-  const rightX = cx + width / 2;
-  const ridgeX = cx + width * 0.1;
-
-  ctx.fillStyle = theme.pyramidLight;
-  ctx.beginPath();
-  ctx.moveTo(cx, apexY);
-  ctx.lineTo(rightX, baseY);
-  ctx.lineTo(ridgeX, baseY);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = theme.pyramidDark;
-  ctx.beginPath();
-  ctx.moveTo(cx, apexY);
-  ctx.lineTo(ridgeX, baseY);
-  ctx.lineTo(leftX, baseY);
-  ctx.closePath();
-  ctx.fill();
-
-  // Golden Capstone
-  const capH = height * 0.15;
-  ctx.fillStyle = theme.accentGold;
-  ctx.beginPath();
-  ctx.moveTo(cx, apexY);
-  ctx.lineTo(cx + (width * 0.08), apexY + capH);
-  ctx.lineTo(cx - (width * 0.06), apexY + capH);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawPalaceComplex(ctx, theme) {
-  // Left Grand Temple Palace with Dome & Towers
-  drawPalaceTower(ctx, 410, 212, 34, 130, theme);
-  drawPalaceTower(ctx, 565, 206, 36, 136, theme);
-
-  // Central Palace Hall & Golden Dome
-  ctx.fillStyle = theme.palaceMid;
-  ctx.fillRect(435, 242, 140, 105);
-  ctx.fillStyle = theme.palaceLight;
-  ctx.fillRect(440, 242, 65, 105);
-
-  // Golden Dome
-  ctx.fillStyle = theme.accentGold;
-  ctx.beginPath();
-  ctx.arc(505, 242, 38, Math.PI, 0);
-  ctx.fill();
-  ctx.fillStyle = "#fff2c2";
-  ctx.beginPath();
-  ctx.arc(496, 230, 12, Math.PI, 0);
-  ctx.fill();
-
-  // Spire finial
-  ctx.fillRect(503, 188, 4, 18);
-
-  // Arched Colonnade Windows
-  for (let wx = 452; wx <= 548; wx += 22) {
-    ctx.fillStyle = theme.palaceDark;
-    ctx.beginPath();
-    ctx.roundRect(wx, 265, 12, 24, [6, 6, 0, 0]);
-    ctx.fill();
-    ctx.fillStyle = theme.windowGlow;
-    ctx.globalAlpha = 0.72;
-    ctx.beginPath();
-    ctx.roundRect(wx + 2, 267, 8, 20, [4, 4, 0, 0]);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-
-  // Grand Staircase leading down to Oasis
-  for (let s = 0; s < 6; s++) {
-    ctx.fillStyle = s % 2 === 0 ? theme.palaceLight : theme.palaceMid;
-    ctx.fillRect(465 - s * 5, 315 + s * 6, 80 + s * 10, 6);
-  }
-
-  // Right Monumental Pylon Gate & Distant Obelisks
-  ctx.fillStyle = theme.palaceDark;
-  ctx.fillRect(655, 232, 34, 115);
-  ctx.fillRect(705, 232, 34, 115);
-  ctx.fillStyle = theme.palaceLight;
-  ctx.fillRect(650, 224, 94, 12);
-
-  // Distant Palace Obelisks
-  drawMiniObelisk(ctx, 638, 342, 16, 86, theme);
-  drawMiniObelisk(ctx, 756, 342, 16, 86, theme);
-
-  // Atmospheric Mist over Kingdom Base
-  const mist = ctx.createLinearGradient(0, 285, 0, 360);
-  mist.addColorStop(0, "rgba(255,255,255,0)");
-  mist.addColorStop(1, theme.mistColor);
-  ctx.fillStyle = mist;
-  ctx.fillRect(380, 285, 420, 75);
-}
-
-function drawPalaceTower(ctx, x, y, w, h, theme) {
-  ctx.fillStyle = theme.palaceDark;
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = theme.palaceLight;
-  ctx.fillRect(x, y, w * 0.45, h);
-
-  // Ornate Crown
-  ctx.fillStyle = theme.accentGold;
-  ctx.fillRect(x - 3, y - 6, w + 6, 7);
-  ctx.beginPath();
-  ctx.moveTo(x + w / 2, y - 24);
-  ctx.lineTo(x + w - 2, y - 6);
-  ctx.lineTo(x + 2, y - 6);
-  ctx.closePath();
-  ctx.fill();
-
-  // Glowing Tower Windows
-  for (let wy = y + 20; wy < y + h - 30; wy += 28) {
-    ctx.fillStyle = theme.windowGlow;
-    ctx.beginPath();
-    ctx.roundRect(x + w / 2 - 4, wy, 8, 14, [4, 4, 0, 0]);
-    ctx.fill();
-  }
-}
-
-function drawMiniObelisk(ctx, cx, baseY, w, h, theme) {
-  ctx.fillStyle = theme.palaceMid;
-  ctx.beginPath();
-  ctx.moveTo(cx - w / 2, baseY);
-  ctx.lineTo(cx - w * 0.3, baseY - h + 14);
-  ctx.lineTo(cx, baseY - h);
-  ctx.lineTo(cx + w * 0.3, baseY - h + 14);
-  ctx.lineTo(cx + w / 2, baseY);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = theme.accentGold;
-  ctx.beginPath();
-  ctx.moveTo(cx - w * 0.3, baseY - h + 14);
-  ctx.lineTo(cx, baseY - h);
-  ctx.lineTo(cx + w * 0.3, baseY - h + 14);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawAncientBridge(ctx, x, y, w, theme) {
-  ctx.fillStyle = theme.palaceMid;
-  ctx.fillRect(x, y, w, 14);
-  ctx.fillStyle = theme.accentGold;
-  ctx.fillRect(x, y, w, 3);
-
-  // Bridge Arches
-  ctx.fillStyle = theme.palaceDark;
-  for (let i = 0; i < 3; i++) {
-    const ax = x + 16 + i * 58;
-    ctx.fillRect(ax, y + 14, 14, 26);
-  }
-}
-
-function drawGuardianStatue(ctx, x, y, dir, theme) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(dir, 1);
-
-  // Pedestal
-  ctx.fillStyle = theme.palaceDark;
-  ctx.fillRect(-18, -14, 36, 14);
-  ctx.fillStyle = theme.accentGold;
-  ctx.fillRect(-20, -16, 40, 3);
-
-  // Seated Pharaoh/Anubis Silhouette
-  ctx.fillStyle = theme.palaceMid;
-  ctx.fillRect(-12, -52, 22, 38);
-  ctx.fillStyle = theme.palaceLight;
-  ctx.beginPath();
-  ctx.arc(0, -60, 10, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Royal Crown / Ears
-  ctx.fillStyle = theme.accentGold;
-  ctx.beginPath();
-  ctx.moveTo(-6, -68);
-  ctx.lineTo(0, -82);
-  ctx.lineTo(6, -68);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.restore();
-}
-
-/* =========================================================
-   6. Living World & Playable Scene Renderer
-   ========================================================= */
-function renderSky(ctx, theme) {
-  window.WorldRenderer.renderSky(ctx, theme, state);
-}
-
-function renderDistantArchitecture(ctx, themeKey, theme) {
-  window.WorldRenderer.renderDistantArchitecture(ctx, themeKey, theme, state);
-}
-
-function renderBackground(ctx, themeKey, theme) {
-  renderSky(ctx, theme);
-  renderDistantArchitecture(ctx, themeKey, theme);
-}
-
-function renderMidground(ctx, theme) {
-  window.WorldRenderer.renderMidground(ctx, theme, state);
-}
-
-function renderForeground(ctx, lvl, theme) {
-  if (!lvl) return;
-  drawTemplePlatforms(ctx, lvl, theme);
-  drawHangingVinesAndBraziers(ctx, lvl, theme);
-}
-
-function renderGameObjects(ctx, lvl, theme) {
-  if (lvl) {
-    drawChannels(ctx, lvl, theme);
-    if (window.PuzzleEngine) {
-      window.PuzzleEngine.renderMechanisms(ctx, lvl, theme, state.time);
-    }
-    drawBasins(ctx, lvl, theme);
-    drawObelisks(ctx, lvl, theme);
-    drawPumps(ctx, lvl, theme);
-    drawDiverters(ctx, lvl, theme);
-    drawSelectionHighlight(ctx, lvl);
-    drawTutorialHighlight(ctx, lvl);
-  }
-  drawParticles(ctx);
-  drawMagicalMotes(ctx);
-}
-
-function renderHUD() {
-  if (state.mode === GAME_STATES.PLAYING) {
-    updateHUD();
-  }
-}
-
-function renderScene(ctx) {
-  const lvl = state.level;
-  const themeKey = lvl ? lvl.themeKey : "courtyard";
-  const theme = THEMES[themeKey];
-
-  renderBackground(ctx, themeKey, theme);
-  renderMidground(ctx, theme);
-  renderForeground(ctx, lvl, theme);
-  renderGameObjects(ctx, lvl, theme);
-
-  if (state.celebrationFlash > 0) {
-    ctx.save();
-    ctx.fillStyle = `rgba(255, 232, 148, ${state.celebrationFlash * 0.38})`;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-    ctx.restore();
-  }
-
-  renderHUD();
-}
-
-function drawCinematicSky(ctx, theme) {
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_H * 0.78);
-  skyGrad.addColorStop(0, theme.skyStops[0]);
-  skyGrad.addColorStop(0.28, theme.skyStops[1]);
-  skyGrad.addColorStop(0.55, theme.skyStops[2]);
-  skyGrad.addColorStop(0.8, theme.skyStops[3]);
-  skyGrad.addColorStop(1, theme.skyStops[4]);
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-
-  // Twinkling Stars in upper sky
-  state.stars.forEach((s) => {
-    const twinkle = 0.45 + 0.55 * Math.sin(state.time * s.twinkleSpeed + s.phase);
-    ctx.fillStyle = `rgba(255, 248, 224, ${theme.starAlpha * twinkle})`;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // Massive Glowing Horizon Sun
-  const sx = theme.sunX;
-  const sy = theme.sunY;
-  const sunHalo = ctx.createRadialGradient(sx, sy, 18, sx, sy, 230);
-  sunHalo.addColorStop(0, theme.sunCore);
-  sunHalo.addColorStop(0.22, theme.sunGlow);
-  sunHalo.addColorStop(1, "rgba(255, 160, 60, 0)");
-  ctx.fillStyle = sunHalo;
-  ctx.beginPath();
-  ctx.arc(sx, sy, 230, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = theme.sunCore;
-  ctx.beginPath();
-  ctx.arc(sx, sy, 42, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Volumetric Sunlight Rays
-  ctx.save();
-  ctx.globalCompositeOperation = "screen";
-  for (let i = 0; i < 4; i++) {
-    const sway = Math.sin(state.time * 0.35 + i) * 18;
-    const rayGrad = ctx.createLinearGradient(sx, sy, sx - 280 + i * 160 + sway, CANVAS_H);
-    rayGrad.addColorStop(0, "rgba(255, 232, 160, 0.12)");
-    rayGrad.addColorStop(1, "rgba(255, 200, 100, 0)");
-    ctx.fillStyle = rayGrad;
-    ctx.beginPath();
-    ctx.moveTo(sx - 18, sy);
-    ctx.lineTo(sx + 18, sy);
-    ctx.lineTo(sx - 210 + i * 165 + sway, CANVAS_H);
-    ctx.lineTo(sx - 320 + i * 165 + sway, CANVAS_H);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-
-  // Drifting Dramatic Clouds with Golden Illuminated Edges
-  state.clouds.forEach((c) => {
-    ctx.save();
-    ctx.fillStyle = "rgba(74, 42, 68, 0.45)";
-    ctx.strokeStyle = "rgba(255, 214, 130, 0.52)";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.48, 0, 0, Math.PI * 2);
-    ctx.ellipse(c.x - c.w * 0.25, c.y + 4, c.w * 0.32, c.h * 0.38, 0, 0, Math.PI * 2);
-    ctx.ellipse(c.x + c.w * 0.28, c.y + 5, c.w * 0.3, c.h * 0.35, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(c.x, c.y + 2, c.w * 0.42, 0.15, Math.PI - 0.15);
-    ctx.stroke();
-    ctx.restore();
-  });
-}
-
-function drawBackgroundWaterfallsAndOasis(ctx, theme) {
-  // Distant Palace Waterfalls
-  const falls = [
-    { x: 422, y: 278, w: 12, h: 92 },
-    { x: 576, y: 274, w: 12, h: 96 },
-  ];
-  falls.forEach((f) => {
-    const fGrad = ctx.createLinearGradient(f.x, f.y, f.x, f.y + f.h);
-    fGrad.addColorStop(0, "#8ff9ff");
-    fGrad.addColorStop(1, theme.oasisTop);
-    ctx.fillStyle = fGrad;
-    ctx.fillRect(f.x, f.y, f.w, f.h);
-
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([8, 10]);
-    ctx.lineDashOffset = -state.time * 75;
-    ctx.beginPath();
-    ctx.moveTo(f.x + f.w * 0.5, f.y);
-    ctx.lineTo(f.x + f.w * 0.5, f.y + f.h);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Waterfall mist pool glow
-    ctx.fillStyle = "rgba(170, 252, 255, 0.38)";
-    ctx.beginPath();
-    ctx.ellipse(f.x + f.w * 0.5, f.y + f.h, 18 + Math.sin(state.time * 4) * 3, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // Reflective Turquoise Oasis River
-  const riverGrad = ctx.createLinearGradient(0, 382, 0, 455);
-  riverGrad.addColorStop(0, theme.oasisTop);
-  riverGrad.addColorStop(1, theme.oasisDeep);
-  ctx.fillStyle = riverGrad;
-  ctx.beginPath();
-  ctx.moveTo(0, 405);
-  ctx.quadraticCurveTo(240, 386, 480, 395);
-  ctx.quadraticCurveTo(720, 405, CANVAS_W, 388);
-  ctx.lineTo(CANVAS_W, 460);
-  ctx.lineTo(0, 460);
-  ctx.closePath();
-  ctx.fill();
-
-  // Animated Sun & Sky Shimmer on Oasis Water
-  ctx.save();
-  for (let i = 0; i < 14; i++) {
-    const rx = ((i * 78 + state.time * 18) % (CANVAS_W + 40)) - 20;
-    const ry = 402 + (i % 4) * 9;
-    ctx.strokeStyle = i % 3 === 0 ? "rgba(255, 232, 165, 0.45)" : "rgba(180, 252, 255, 0.42)";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(rx, ry);
-    ctx.lineTo(rx + 26 + Math.sin(state.time * 3 + i) * 8, ry);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawOasisNature(ctx, theme) {
-  // Swaying Palm Trees
-  drawPalmTree(ctx, 48, 392, 92, -0.14, theme);
-  drawPalmTree(ctx, 162, 388, 76, 0.12, theme);
-  drawPalmTree(ctx, 792, 386, 84, -0.1, theme);
-  drawPalmTree(ctx, 912, 390, 96, 0.15, theme);
-
-  // Exotic Glowing Lotus Flowers along the Oasis
-  const flowers = [132, 205, 315, 645, 735, 835];
-  flowers.forEach((fx, idx) => {
-    const fy = 396 + (idx % 2) * 8;
-    ctx.fillStyle = idx % 2 === 0 ? "#ff85b3" : "#78f5ff";
-    ctx.beginPath();
-    ctx.arc(fx, fy, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ffe885";
-    ctx.beginPath();
-    ctx.arc(fx, fy - 1, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // Distant Gliding Birds
-  ctx.strokeStyle = "rgba(42, 20, 28, 0.72)";
-  ctx.lineWidth = 1.6;
-  state.birds.forEach((b) => {
-    const wing = Math.sin(state.time * 7 + b.flapOffset) * 5 * b.scale;
-    ctx.beginPath();
-    ctx.moveTo(b.x - 7 * b.scale, b.y + wing);
-    ctx.quadraticCurveTo(b.x - 3 * b.scale, b.y - 3 * b.scale, b.x, b.y);
-    ctx.quadraticCurveTo(b.x + 3 * b.scale, b.y - 3 * b.scale, b.x + 7 * b.scale, b.y + wing);
-    ctx.stroke();
-  });
-
-  // Fluttering Glowing Butterflies
-  state.butterflies.forEach((bf) => {
-    const flutter = Math.abs(Math.sin(state.time * 12 + bf.phase));
-    ctx.fillStyle = bf.color;
-    ctx.globalAlpha = 0.85;
-    ctx.beginPath();
-    ctx.ellipse(bf.x - 2, bf.y, 3 * flutter + 1, 2.2, -0.4, 0, Math.PI * 2);
-    ctx.ellipse(bf.x + 2, bf.y, 3 * flutter + 1, 2.2, 0.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  });
-}
-
-function drawPalmTree(ctx, baseX, baseY, height, lean, theme) {
-  const sway = Math.sin(state.time * 1.4 + baseX * 0.03) * 5;
-  const topX = baseX + lean * height + sway;
-  const topY = baseY - height;
-
-  // Curved Trunk
-  ctx.strokeStyle = "#5c361d";
-  ctx.lineWidth = 7;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(baseX, baseY);
-  ctx.quadraticCurveTo(baseX + lean * height * 0.4, baseY - height * 0.55, topX, topY);
-  ctx.stroke();
-
-  // Emerald Fronds
-  for (let i = 0; i < 6; i++) {
-    const ang = -Math.PI * 0.9 + (i / 5) * Math.PI * 1.8 + sway * 0.015;
-    const len = 30 + (i % 2) * 8;
-    ctx.strokeStyle = i % 2 === 0 ? theme.foliageLight : theme.foliageDark;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(topX, topY);
-    ctx.quadraticCurveTo(
-      topX + Math.cos(ang) * len * 0.55,
-      topY + Math.sin(ang) * len * 0.35 - 6,
-      topX + Math.cos(ang) * len,
-      topY + Math.sin(ang) * len + 8
-    );
-    ctx.stroke();
-  }
-}
-
 function drawTemplePlatforms(ctx, lvl, theme) {
   lvl.platforms.forEach((plat) => {
     const grad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
@@ -2055,7 +1508,7 @@ function drawTemplePlatforms(ctx, lvl, theme) {
       ctx.font = "12px Georgia, serif";
       ctx.textAlign = "center";
       for (let yy = plat.y + 32; yy < plat.y + plat.h - 24; yy += 38) {
-        ctx.fillText("◈", plat.x + plat.w / 2, yy);
+        ctx.fillText("â—ˆ", plat.x + plat.w / 2, yy);
       }
       ctx.globalAlpha = 1;
     } else {
@@ -2618,7 +2071,7 @@ const TUTORIAL_STEPS = [
   },
   {
     title: "4. Gates, Switches & Diverters",
-    body: "In deeper chambers, click Sluice Diverters, Switches, Gates, and Sand piles—or use the Ancient Mechanism Console below.",
+    body: "In deeper chambers, click Sluice Diverters, Switches, Gates, and Sand pilesâ€”or use the Ancient Mechanism Console below.",
     targetType: "none",
   },
   {
@@ -2678,7 +2131,7 @@ function drawTutorialHighlight(ctx, lvl) {
   ctx.fillStyle = "#ffe07d";
   ctx.font = "bold 20px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("▼", tx, ty - pulse - 10 + bounce);
+  ctx.fillText("â–¼", tx, ty - pulse - 10 + bounce);
   ctx.restore();
 }
 
@@ -2878,7 +2331,7 @@ function updateSimulation(dt) {
         }
         if (cond.reason && state.time - lastBlockFeedbackTime > 4) {
           lastBlockFeedbackTime = state.time;
-          showFeedback(`${cond.reason} — water leaking!`);
+          showFeedback(`${cond.reason} â€” water leaking!`);
         }
         return;
       }
@@ -2914,7 +2367,7 @@ function updateSimulation(dt) {
           dest.level = Math.min(dest.capacity, dest.level + amount);
           if (dest.isOverflow && state.time - lastBlockFeedbackTime > 4) {
             lastBlockFeedbackTime = state.time;
-            showFeedback("Water is draining into the Sand Pit — redirect the Diverter!");
+            showFeedback("Water is draining into the Sand Pit â€” redirect the Diverter!");
           }
         }
         const endPt = ch.points[ch.points.length - 1];
@@ -3451,12 +2904,12 @@ function updateHUD() {
     const anyBlocked = lvl.channels.some((c) => c.blocked);
     const anyFlowing = lvl.channels.some((c) => c.flow > 0.2);
     const nextStatus = pct >= 100
-      ? "★ COMPLETE"
+      ? "â˜… COMPLETE"
       : anyBlocked
-      ? "⚠ BLOCKED"
+      ? "âš  BLOCKED"
       : anyFlowing
-      ? "✓ FLOWING"
-      : "⏸ STANDBY";
+      ? "âœ“ FLOWING"
+      : "â¸ STANDBY";
 
     if (lastHudCache.status !== nextStatus) {
       lastHudCache.status = nextStatus;
@@ -3501,7 +2954,7 @@ function triggerVictory(remainingSpring) {
   }
   saveProgress();
 
-  document.getElementById("victory-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+  document.getElementById("victory-stars").textContent = "â˜…".repeat(stars) + "â˜†".repeat(3 - stars);
   document.getElementById("btn-next-level").style.display = isFinal ? "none" : "inline-flex";
 
   const restartCampBtn = document.getElementById("btn-restart-campaign");
@@ -3512,7 +2965,7 @@ function triggerVictory(remainingSpring) {
     finalSummaryEl.innerHTML = LEVELS.slice(0, 5)
       .map((l, idx) => {
         const s = state.starsEarned[idx] || 0;
-        return `<div class="final-summary-row"><span>${l.numeral}. ${l.name}</span><span class="final-summary-stars">${"★".repeat(s) + "☆".repeat(3 - s)}</span></div>`;
+        return `<div class="final-summary-row"><span>${l.numeral}. ${l.name}</span><span class="final-summary-stars">${"â˜…".repeat(s) + "â˜†".repeat(3 - s)}</span></div>`;
       })
       .join("");
   } else {
@@ -3536,8 +2989,8 @@ function triggerVictory(remainingSpring) {
     if (sec) {
       bonusEl.classList.remove("hidden");
       bonusEl.textContent = sec.completed
-        ? `✦ Bonus Objective Complete: ${sec.label}`
-        : `○ Bonus Objective: ${sec.label}`;
+        ? `âœ¦ Bonus Objective Complete: ${sec.label}`
+        : `â—‹ Bonus Objective: ${sec.label}`;
       if (sec.completed && state.currentLevelIndex < 5) {
         state.bonusCompleted[state.currentLevelIndex] = true;
         unlockAchievement("bonus_master");
@@ -3654,7 +3107,7 @@ function loadProgress() {
     if (typeof data.soundEnabled === "boolean") {
       sound.enabled = data.soundEnabled;
       document.getElementById("sound-state-label").textContent = sound.enabled ? "ON" : "OFF";
-      document.getElementById("sound-icon-hud").textContent = sound.enabled ? "🔊" : "🔇";
+      document.getElementById("sound-icon-hud").textContent = sound.enabled ? "ðŸ”Š" : "ðŸ”‡";
     }
     if (typeof data.soundVolume === "number") {
       sound.setVolume(data.soundVolume);
@@ -3691,7 +3144,7 @@ function buildProgressScreen() {
     const card = document.createElement("div");
     card.className = "gallery-card" + (unlocked ? "" : " is-locked");
     card.innerHTML = `
-      <span class="gallery-icon">${unlocked ? ach.icon : "🔒"}</span>
+      <span class="gallery-icon">${unlocked ? ach.icon : "ðŸ”’"}</span>
       <div class="gallery-info">
         <strong>${ach.name}</strong>
         <p>${ach.desc}</p>
@@ -3731,11 +3184,11 @@ function buildLevelGrid() {
     const stars = state.starsEarned[idx];
     const diffLabel = difficulties[idx] || "Challenge";
     const rec = state.bestRecords[idx];
-    const recText = rec ? ` • Best: ${rec.bestReserve}% (${rec.bestTime}s)` : "";
+    const recText = rec ? ` â€¢ Best: ${rec.bestReserve}% (${rec.bestTime}s)` : "";
     const statusText = isLocked
-      ? "🔒 Locked"
+      ? "ðŸ”’ Locked"
       : stars > 0
-      ? `✓ Completed${recText}`
+      ? `âœ“ Completed${recText}`
       : "Unlocked";
 
     const btn = document.createElement("button");
@@ -3751,7 +3204,7 @@ function buildLevelGrid() {
       <div class="level-card-name">${lvl.name}</div>
       <div class="level-card-obj">${lvl.objective}</div>
       <div class="level-card-meta">
-        <span class="level-card-stars">${"★".repeat(stars) + "☆".repeat(3 - stars)}</span>
+        <span class="level-card-stars">${"â˜…".repeat(stars) + "â˜†".repeat(3 - stars)}</span>
         <span class="level-status">${statusText}</span>
       </div>
     `;
@@ -3777,7 +3230,7 @@ function toggleSound() {
     sound.startAmbience(state.level.themeKey);
   }
   document.getElementById("sound-state-label").textContent = sound.enabled ? "ON" : "OFF";
-  document.getElementById("sound-icon-hud").textContent = sound.enabled ? "🔊" : "🔇";
+  document.getElementById("sound-icon-hud").textContent = sound.enabled ? "ðŸ”Š" : "ðŸ”‡";
   saveProgress();
   if (sound.enabled) sound.playClick();
 }
@@ -3838,7 +3291,7 @@ function bindUIEvents() {
   document.getElementById("btn-tut-finish").addEventListener("click", () => {
     sound.playClick();
     endTutorial();
-    showFeedback("Tutorial complete — awaken the Obelisk!");
+    showFeedback("Tutorial complete â€” awaken the Obelisk!");
   });
 
   document.getElementById("btn-tut-skip").addEventListener("click", () => {
@@ -3879,6 +3332,16 @@ function bindUIEvents() {
   });
 
   document.getElementById("btn-instructions-back").addEventListener("click", () => {
+    sound.playClick();
+    showOverlay("screen-title");
+  });
+
+  document.getElementById("btn-credits").addEventListener("click", () => {
+    sound.playClick();
+    showOverlay("screen-credits");
+  });
+
+  document.getElementById("btn-credits-back").addEventListener("click", () => {
     sound.playClick();
     showOverlay("screen-title");
   });
@@ -4035,7 +3498,7 @@ function bindUIEvents() {
         document.getElementById("motion-state-label").textContent = "OFF";
         document.getElementById("keys-state-label").textContent = "SPACE / E";
         document.getElementById("sound-state-label").textContent = "ON";
-        document.getElementById("sound-icon-hud").textContent = "🔊";
+        document.getElementById("sound-icon-hud").textContent = "ðŸ”Š";
         document.getElementById("volume-slider").value = 80;
         document.getElementById("ambience-slider").value = 80;
         saveProgress();
