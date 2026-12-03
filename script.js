@@ -3043,6 +3043,16 @@ function updateHUD() {
   document.getElementById("hud-water-fill").style.width = `${pct}%`;
   document.getElementById("hud-water-text").textContent = `${pct}%`;
 
+  const cisternsEl = document.getElementById("hud-cisterns");
+  if (cisternsEl) {
+    cisternsEl.innerHTML = targets
+      .map((b, idx) => {
+        const bPct = Math.min(100, Math.round((b.level / b.capacity) * 100));
+        return `<span class="cistern-chip ${bPct >= 99 ? "is-full" : ""}">C${idx + 1}: ${bPct}%</span>`;
+      })
+      .join("");
+  }
+
   document.getElementById("hud-reserve-fill").style.width = `${resPct}%`;
   document.getElementById("hud-reserve-text").textContent = `${resPct}%`;
 
@@ -3164,10 +3174,13 @@ function loadProgress() {
 function buildLevelGrid() {
   const grid = document.getElementById("level-grid");
   grid.innerHTML = "";
+  const difficulties = ["Beginner", "Intermediate", "Challenging", "Hard", "Master", "Sandbox"];
+
   LEVELS.forEach((lvl, idx) => {
     const isDemo = lvl.numeral === "DEMO";
     const isLocked = !isDemo && idx > state.unlockedLevel;
     const stars = state.starsEarned[idx];
+    const diffLabel = difficulties[idx] || "Challenge";
     const statusText = isLocked
       ? "🔒 Locked"
       : stars > 0
@@ -3179,7 +3192,11 @@ function buildLevelGrid() {
     btn.className = "level-card" + (isLocked ? " is-locked" : "");
     btn.disabled = isLocked;
     btn.innerHTML = `
-      <div class="level-card-num">Chamber ${lvl.numeral}</div>
+      <div class="level-card-art art-${lvl.themeKey}"></div>
+      <div class="level-card-top">
+        <span class="level-card-num">Chamber ${lvl.numeral}</span>
+        <span class="difficulty-badge">${diffLabel}</span>
+      </div>
       <div class="level-card-name">${lvl.name}</div>
       <div class="level-card-obj">${lvl.objective}</div>
       <div class="level-card-meta">
@@ -3253,6 +3270,14 @@ function bindUIEvents() {
     sound.playClick();
     state.highParticles = !state.highParticles;
     document.getElementById("particles-state-label").textContent = state.highParticles ? "HIGH" : "LOW";
+  });
+
+  document.getElementById("btn-settings-reset").addEventListener("click", () => {
+    sound.playClick();
+    state.unlockedLevel = 0;
+    state.starsEarned = Array(LEVELS.length).fill(0);
+    saveProgress();
+    showFeedback("Campaign progress reset.");
   });
 
   document.getElementById("btn-settings-back").addEventListener("click", () => {

@@ -374,6 +374,13 @@ body {
   filter: brightness(1.1);
 }
 
+.btn-royal:active,
+.icon-btn:active,
+.mech-btn:active {
+  transform: translateY(1px) scale(0.98);
+  filter: brightness(0.95);
+}
+
 .btn-royal-primary {
   background: linear-gradient(180deg, rgba(31, 68, 145, 0.95), rgba(12, 30, 77, 0.98));
   box-shadow:
@@ -510,6 +517,67 @@ body {
 
 .level-card.is-locked .level-status {
   color: #9aa7c7;
+}
+
+.hud-cisterns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cistern-chip {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(12, 28, 68, 0.9);
+  border: 1px solid rgba(76, 242, 255, 0.45);
+  color: #d6fbff;
+}
+
+.cistern-chip.is-full {
+  border-color: var(--gold-bright);
+  color: var(--gold-light);
+}
+
+.level-card-art {
+  height: 10px;
+  border-radius: 5px;
+  margin-bottom: 6px;
+  border: 1px solid rgba(255, 241, 184, 0.25);
+}
+
+.art-courtyard {
+  background: linear-gradient(90deg, #1b2859, #e88446, #2de2d6);
+}
+.art-twinObelisks {
+  background: linear-gradient(90deg, #312357, #f4c867, #28d6cf);
+}
+.art-aqueduct {
+  background: linear-gradient(90deg, #1e2752, #b85c52, #36e8dc);
+}
+.art-sanctum {
+  background: linear-gradient(90deg, #3d1642, #cf4f38, #27d6d9);
+}
+.art-celestialOasis {
+  background: linear-gradient(90deg, #060d24, #694985, #4cf5e8);
+}
+
+.level-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.difficulty-badge {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(76, 242, 255, 0.14);
+  color: var(--cyan-glow);
+  text-transform: uppercase;
 }
 
 /* Instructions & Settings */
