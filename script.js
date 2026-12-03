@@ -1394,6 +1394,8 @@ const state = {
   tutorialStep: 0,
   settingsReturnScreen: "screen-title",
   finale: { active: false, timer: 0, duration: 4.4 },
+  pointer: { x: -999, y: -999 },
+  worldActivity: 0,
   highParticles: true,
   dpr: 1,
   parallax: { x: 0, targetX: 0 },
@@ -1507,6 +1509,7 @@ function renderForeground(ctx, lvl, theme) {
   if (!lvl) return;
   drawTemplePlatforms(ctx, lvl, theme);
   drawHangingVinesAndBraziers(ctx, lvl, theme);
+  drawReactiveCrystals(ctx, lvl, theme);
 }
 
 function renderGameObjects(ctx, lvl, theme) {
@@ -1610,9 +1613,9 @@ function drawTemplePlatforms(ctx, lvl, theme) {
       ctx.fillRect(plat.x - 4, plat.y, plat.w + 8, 8);
       ctx.fillRect(plat.x - 4, plat.y + plat.h - 10, plat.w + 8, 10);
 
-      // Glowing Carved Runes on Pillars
+      // Glowing Carved Runes on Pillars (illuminate as cisterns fill & channels flow)
       ctx.fillStyle = theme.runeColor;
-      ctx.globalAlpha = 0.45 + 0.25 * Math.sin(state.time * 2.5 + plat.x);
+      ctx.globalAlpha = Math.min(1, 0.4 + state.worldActivity * 0.4 + 0.2 * Math.sin(state.time * 2.5 + plat.x));
       ctx.font = "12px Georgia, serif";
       ctx.textAlign = "center";
       for (let yy = plat.y + 32; yy < plat.y + plat.h - 24; yy += 38) {
@@ -1703,6 +1706,31 @@ function drawHangingVinesAndBraziers(ctx, lvl, theme) {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.restore();
+    });
+}
+
+function drawReactiveCrystals(ctx, lvl, theme) {
+  const anyFlow = lvl.channels.some((c) => c.flow > 0.2);
+  lvl.platforms
+    .filter((p) => p.style === "ledge")
+    .forEach((ledge, idx) => {
+      const cx = ledge.x + 14;
+      const cy = ledge.y - 6;
+      const nearPointer = Math.hypot(state.pointer.x - cx, state.pointer.y - cy) < 95;
+      const boost = nearPointer || anyFlow ? 1 : 0;
+      const bob = Math.sin(state.time * (2.2 + boost * 2) + idx) * (2 + boost * 2);
+
+      ctx.save();
+      ctx.fillStyle = boost ? "#8af7ff" : theme.runeColor;
+      ctx.globalAlpha = boost ? 0.92 : 0.62;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 10 + bob);
+      ctx.lineTo(cx + 6, cy + bob);
+      ctx.lineTo(cx, cy + 7 + bob);
+      ctx.lineTo(cx - 6, cy + bob);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     });
 }
@@ -2553,6 +2581,9 @@ function updateSimulation(dt) {
   updateHUD();
 
   const overallProgress = totalTargetCap > 0 ? totalTargetFill / totalTargetCap : 0;
+  const anyFlow = lvl.channels.some((c) => c.flow > 0.2) ? 0.55 : 0;
+  const targetActivity = Math.min(1, Math.max(overallProgress, anyFlow));
+  state.worldActivity += (targetActivity - state.worldActivity) * Math.min(1, dt * 4);
   const diffThreshold = (DIFFICULTIES[state.difficulty] || DIFFICULTIES.adventurer).stuckThreshold;
   if (overallProgress < 0.01) {
     state.stuckTimer = (state.stuckTimer || 0) + dt;
@@ -2917,6 +2948,8 @@ function handleCanvasClick(e) {
 
 function handleCanvasMove(e) {
   const pos = getCanvasCoords(e);
+  state.pointer.x = pos.x;
+  state.pointer.y = pos.y;
   // Subtle parallax camera target based on pointer position (-14..+14)
   state.parallax.targetX = ((pos.x / CANVAS_W) - 0.5) * -28;
 

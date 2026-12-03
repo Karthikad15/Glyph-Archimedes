@@ -662,12 +662,13 @@ window.WorldRenderer = (function () {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 4. Giant Waterfalls from Floating Islands & Aqueduct
+    // 4. Giant Waterfalls from Floating Islands & Aqueduct (react to active water channels)
+    const activity = state.worldActivity || 0;
     const falls = [
-      { x: 132, y: 184, w: 10, h: 204 },
-      { x: 422, y: 286, w: 12, h: 102 },
-      { x: 576, y: 286, w: 12, h: 102 },
-      { x: 814, y: 168, w: 10, h: 216 },
+      { x: 132, y: 184, w: 10 + activity * 4, h: 204 },
+      { x: 422, y: 286, w: 12 + activity * 4, h: 102 },
+      { x: 576, y: 286, w: 12 + activity * 4, h: 102 },
+      { x: 814, y: 168, w: 10 + activity * 4, h: 216 },
     ];
     falls.forEach((f) => {
       const fGrad = ctx.createLinearGradient(f.x, f.y, f.x, f.y + f.h);
@@ -676,20 +677,38 @@ window.WorldRenderer = (function () {
       ctx.fillStyle = fGrad;
       ctx.fillRect(f.x, f.y, f.w, f.h);
 
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.65 + activity * 0.28})`;
       ctx.lineWidth = 2;
       ctx.setLineDash([8, 10]);
-      ctx.lineDashOffset = -t * 80;
+      ctx.lineDashOffset = -t * (80 + activity * 85);
       ctx.beginPath();
       ctx.moveTo(f.x + f.w * 0.5, f.y);
       ctx.lineTo(f.x + f.w * 0.5, f.y + f.h);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = "rgba(180, 252, 255, 0.42)";
+      ctx.fillStyle = `rgba(180, 252, 255, ${0.42 + activity * 0.3})`;
       ctx.beginPath();
-      ctx.ellipse(f.x + f.w * 0.5, f.y + f.h, 18 + Math.sin(t * 4) * 3, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(f.x + f.w * 0.5, f.y + f.h, 18 + activity * 8 + Math.sin(t * 4) * 3, 5 + activity * 2, 0, 0, Math.PI * 2);
       ctx.fill();
+    });
+
+    // Animated Statue Eyes & Floating Magical Lanterns
+    const eyePulse = 0.45 + 0.55 * Math.sin(t * 3 + activity * 4);
+    ctx.fillStyle = `rgba(120, 250, 255, ${eyePulse})`;
+    ctx.beginPath();
+    ctx.arc(87, 318, 2.2, 0, Math.PI * 2);
+    ctx.arc(873, 316, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    [265, 695].forEach((lx, idx) => {
+      const ly = 338 + Math.sin(t * 1.9 + idx * 2) * 5;
+      ctx.fillStyle = "rgba(255, 224, 130, 0.25)";
+      ctx.beginPath();
+      ctx.arc(lx, ly, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffe89e";
+      ctx.fillRect(lx - 3, ly - 5, 6, 10);
     });
 
     // 5. Reflective Turquoise Oasis River
