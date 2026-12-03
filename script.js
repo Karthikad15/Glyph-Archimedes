@@ -658,129 +658,167 @@ const LEVELS = [
     numeral: "IV",
     name: "The Shattered Labyrinth",
     themeKey: "sanctum",
-    objective: "Time Gate G1 across the Moving Platform, and seek the glowing Secret Rune!",
-    hint: "Open Timed Gate G1 with Switch S1 when ready, pump through the Moving Platform, and click the glowing Rune on the right pillar!",
-    evaporationRate: 1.35,
+    objective: "Stage 1: Fill West Obelisk to trigger Plate P1 & connect the East Bridge. Stage 2: Fill East Obelisk!",
+    hint: "Clear the Sand pile, use Screws 1 & 3, open Timed Gate G1 with S1, and fill West Obelisk (45%+) to lower the East Rotating Bridge for Screws 4 & 5!",
+    evaporationRate: 1.15,
     platforms: [
       { x: 20, y: 472, w: 920, h: 68, style: "floor" },
-      { x: 180, y: 325, w: 280, h: 30, style: "ledge" },
-      { x: 470, y: 200, w: 410, h: 30, style: "ledge" },
-      { x: 890, y: 110, w: 34, h: 362, style: "pillar" },
+      { x: 195, y: 325, w: 225, h: 30, style: "ledge" },
+      { x: 645, y: 325, w: 215, h: 30, style: "ledge" },
+      { x: 375, y: 192, w: 320, h: 28, style: "ledge" },
+      { x: 900, y: 110, w: 34, h: 362, style: "pillar" },
     ],
     braziers: [
-      { x: 907, y: 104 },
-      { x: 195, y: 319 },
+      { x: 917, y: 104 },
+      { x: 210, y: 319 },
     ],
     basins: [
-      { id: "spring", x: 45, y: 394, w: 155, h: 78, level: 100, capacity: 100, isSource: true },
-      { id: "mid_pool", x: 265, y: 268, w: 135, h: 57, level: 0, capacity: 80 },
-      { id: "ob1_basin", x: 495, y: 394, w: 145, h: 78, level: 0, capacity: 36, isTarget: true },
-      { id: "ob2_basin", x: 720, y: 394, w: 150, h: 78, level: 0, capacity: 36, isTarget: true },
+      { id: "spring_west", x: 40, y: 394, w: 135, h: 78, level: 65, capacity: 65, isSource: true },
+      { id: "mid_hub", x: 235, y: 268, w: 130, h: 57, level: 0, capacity: 75, leakRate: 0.2 },
+      { id: "ob1_basin", x: 410, y: 394, w: 135, h: 78, level: 0, capacity: 38, isTarget: true },
+      { id: "ob2_basin", x: 595, y: 394, w: 135, h: 78, level: 0, capacity: 38, isTarget: true },
+      { id: "east_hub", x: 690, y: 268, w: 115, h: 57, level: 0, capacity: 65 },
+      { id: "spring_east", x: 805, y: 394, w: 120, h: 78, level: 55, capacity: 55, isSource: true },
     ],
     pumps: [
       {
         id: "p1",
         key: "1",
-        x1: 165,
-        y1: 430,
-        x2: 245,
-        y2: 265,
-        fromBasin: "spring",
-        toChannel: "ch_1",
+        x1: 150,
+        y1: 428,
+        x2: 225,
+        y2: 258,
+        fromBasin: "spring_west",
+        toChannel: "ch_w1",
         rate: 18,
         active: false,
       },
       {
         id: "p2",
         key: "2",
-        x1: 375,
-        y1: 294,
-        x2: 490,
-        y2: 178,
-        fromBasin: "mid_pool",
-        toChannel: "ch_2",
-        rate: 18,
+        x1: 345,
+        y1: 292,
+        x2: 400,
+        y2: 170,
+        fromBasin: "mid_hub",
+        toChannel: "ch_w2",
+        rate: 19,
         active: false,
       },
       {
         id: "p3",
         key: "3",
-        x1: 120,
-        y1: 425,
-        x2: 215,
-        y2: 265,
-        fromBasin: "spring",
-        toChannel: "ch_1b",
+        x1: 110,
+        y1: 424,
+        x2: 205,
+        y2: 258,
+        fromBasin: "spring_west",
+        toChannel: "ch_w1b",
         rate: 14,
         active: false,
       },
+      {
+        id: "p4",
+        key: "4",
+        x1: 825,
+        y1: 426,
+        x2: 785,
+        y2: 258,
+        fromBasin: "spring_east",
+        toChannel: "ch_e1",
+        rate: 18,
+        active: false,
+      },
+      {
+        id: "p5",
+        key: "5",
+        x1: 710,
+        y1: 292,
+        x2: 675,
+        y2: 170,
+        fromBasin: "east_hub",
+        toChannel: "ch_e2",
+        rate: 19,
+        active: false,
+      },
     ],
-    diverters: [
-      { id: "div1", x: 565, y: 164, state: 0, labels: ["WEST", "EAST"] },
+    diverters: [],
+    sandBlockages: [
+      { id: "sb1", x: 262, y: 256, hp: 2, cleared: false },
     ],
     switches: [
-      { id: "sw1", x: 520, y: 140, usesLeft: 4, active: false, targetId: "g1", label: "S1" },
+      { id: "sw1", x: 435, y: 132, usesLeft: 4, active: false, targetId: "g1", label: "S1" },
     ],
     gates: [
-      { id: "g1", x: 520, y: 178, open: false, timed: true, duration: 14, timer: 0, manual: false, label: "G1" },
+      { id: "g1", x: 435, y: 170, open: false, timed: true, duration: 15, timer: 0, manual: false, label: "G1" },
     ],
     movingPlatforms: [
-      { id: "mp1", x1: 650, y1: 178, x2: 710, y2: 178, x: 680, y: 178, w: 66, h: 16, speed: 1.0, targetT: 0.5, tolerance: 0.48, aligned: true },
+      { id: "mp1", x1: 460, y1: 170, x2: 505, y2: 170, x: 482, y: 170, w: 62, h: 16, speed: 1.0, targetT: 0.5, tolerance: 0.48, aligned: true },
+    ],
+    pressurePlates: [
+      { id: "pp1", x: 478, y: 390, basinId: "ob1_basin", threshold: 0.45, targetId: "rb1", active: false, label: "P1" },
+    ],
+    rotatingBridges: [
+      { id: "rb1", x: 585, y: 170, length: 82, angle: -0.65, connected: false, label: "Bridge" },
+    ],
+    windZones: [
+      { id: "wz1", x: 560, y: 170, w: 80, strength: 0.5, freq: 1.5, penalty: 0.2 },
     ],
     secretRunes: [
-      { id: "sr1", x: 907, y: 245, glyph: "◈", channelId: "ch_secret", unlocked: false },
+      { id: "sr1", x: 917, y: 250, glyph: "◈", channelId: "ch_secret", unlocked: false },
     ],
     channels: [
       {
-        id: "ch_1",
+        id: "ch_w1",
+        blockageId: "sb1",
         points: [
-          { x: 245, y: 265 },
-          { x: 330, y: 265 },
-          { x: 330, y: 274 },
+          { x: 225, y: 258 },
+          { x: 300, y: 258 },
+          { x: 300, y: 274 },
         ],
-        toBasin: "mid_pool",
+        toBasin: "mid_hub",
         flow: 0,
       },
       {
-        id: "ch_1b",
+        id: "ch_w1b",
         points: [
-          { x: 215, y: 265 },
-          { x: 315, y: 265 },
-          { x: 315, y: 274 },
+          { x: 205, y: 258 },
+          { x: 290, y: 258 },
+          { x: 290, y: 274 },
         ],
-        toBasin: "mid_pool",
+        toBasin: "mid_hub",
         flow: 0,
       },
       {
-        id: "ch_2",
+        id: "ch_w2",
         gateId: "g1",
+        movingPlatformId: "mp1",
         points: [
-          { x: 490, y: 178 },
-          { x: 565, y: 178 },
-        ],
-        toDiverter: "div1",
-        flow: 0,
-      },
-      {
-        id: "ch_west",
-        fromDiverter: "div1",
-        diverterState: 0,
-        points: [
-          { x: 565, y: 178 },
-          { x: 565, y: 398 },
+          { x: 400, y: 170 },
+          { x: 478, y: 170 },
+          { x: 478, y: 398 },
         ],
         toBasin: "ob1_basin",
         flow: 0,
       },
       {
-        id: "ch_east",
-        fromDiverter: "div1",
-        diverterState: 1,
-        movingPlatformId: "mp1",
+        id: "ch_e1",
         points: [
-          { x: 565, y: 178 },
-          { x: 795, y: 178 },
-          { x: 795, y: 398 },
+          { x: 785, y: 258 },
+          { x: 745, y: 258 },
+          { x: 745, y: 274 },
+        ],
+        toBasin: "east_hub",
+        flow: 0,
+      },
+      {
+        id: "ch_e2",
+        bridgeId: "rb1",
+        windZoneId: "wz1",
+        points: [
+          { x: 675, y: 170 },
+          { x: 662, y: 170 },
+          { x: 662, y: 398 },
         ],
         toBasin: "ob2_basin",
         flow: 0,
@@ -788,19 +826,19 @@ const LEVELS = [
       {
         id: "ch_secret",
         hidden: true,
-        fromBasin: "spring",
+        fromBasin: "spring_east",
         gravityRate: 7,
         points: [
-          { x: 195, y: 445 },
-          { x: 795, y: 445 },
+          { x: 805, y: 445 },
+          { x: 662, y: 445 },
         ],
         toBasin: "ob2_basin",
         flow: 0,
       },
     ],
     obelisks: [
-      { id: "ob1", x: 565, y: 394, width: 46, height: 170, basinId: "ob1_basin", symbols: ["☥", "☀", "◈", "△"] },
-      { id: "ob2", x: 795, y: 394, width: 46, height: 170, basinId: "ob2_basin", symbols: ["𓂀", "☀", "◈", "☥"] },
+      { id: "ob1", x: 478, y: 394, width: 46, height: 170, basinId: "ob1_basin", symbols: ["☥", "☀", "◈", "△"] },
+      { id: "ob2", x: 662, y: 394, width: 46, height: 170, basinId: "ob2_basin", symbols: ["𓂀", "☀", "◈", "☥"] },
     ],
   },
   {
@@ -2312,10 +2350,12 @@ function updateSimulation(dt) {
     b.visualLevel += (b.level - b.visualLevel) * Math.min(1, dt * 10);
   });
 
-  const spring = lvl.basins.find((b) => b.isSource);
-  if (spring && spring.level > 0) {
-    spring.level = Math.max(0, spring.level - lvl.evaporationRate * dt);
-  }
+  const springs = lvl.basins.filter((b) => b.isSource);
+  springs.forEach((sp) => {
+    if (sp.level > 0) {
+      sp.level = Math.max(0, sp.level - lvl.evaporationRate * dt);
+    }
+  });
 
   // Pump-driven water transfer (affected by source water pressure)
   lvl.pumps.forEach((pump) => {
@@ -2440,8 +2480,12 @@ function updateSimulation(dt) {
     state.stuckTimer = 0;
   }
 
+  const totalSpringLevel = springs.reduce((s, b) => s + b.level, 0);
+  const totalSpringCap = springs.reduce((s, b) => s + b.capacity, 0);
+  const springPct = totalSpringCap > 0 ? (totalSpringLevel / totalSpringCap) * 100 : 0;
+
   if (overallProgress >= 0.995) {
-    triggerVictory(spring ? spring.level : 0);
+    triggerVictory(springPct);
     return;
   }
 
@@ -2449,7 +2493,7 @@ function updateSimulation(dt) {
     .filter((b) => !b.isSource && !b.isTarget && !b.isOverflow)
     .reduce((acc, b) => acc + b.level, 0);
 
-  if (spring && spring.level <= 0.1 && midWater <= 0.5) {
+  if (springs.length > 0 && totalSpringLevel <= 0.1 && midWater <= 0.5) {
     triggerGameOver();
   }
 }
@@ -2834,8 +2878,10 @@ function updateHUD() {
   const totalCap = targets.reduce((sum, b) => sum + b.capacity, 0);
   const pct = totalCap > 0 ? Math.round((totalFill / totalCap) * 100) : 0;
 
-  const spring = lvl.basins.find((b) => b.isSource);
-  const resPct = spring ? Math.round((spring.level / spring.capacity) * 100) : 0;
+  const springs = lvl.basins.filter((b) => b.isSource);
+  const totalSpringLevel = springs.reduce((s, b) => s + b.level, 0);
+  const totalSpringCap = springs.reduce((s, b) => s + b.capacity, 0);
+  const resPct = totalSpringCap > 0 ? Math.round((totalSpringLevel / totalSpringCap) * 100) : 0;
 
   document.getElementById("hud-water-fill").style.width = `${pct}%`;
   document.getElementById("hud-water-text").textContent = `${pct}%`;
@@ -2890,10 +2936,13 @@ function triggerVictory(remainingSpring) {
   const isFinal = state.currentLevelIndex >= LEVELS.length - 2;
   document.getElementById("btn-next-level").style.display = isFinal ? "none" : "inline-flex";
   const isCitadel = state.currentLevelIndex === 2;
+  const isLabyrinth = state.currentLevelIndex === 3;
   document.getElementById("victory-summary").textContent = isFinal
     ? "You have awakened every Obelisk in the Celestial Oasis of Eternity!"
     : isCitadel
     ? `The Guardian Citadel yields to your mastery! (${Math.round(remainingSpring)}% spring reserve remaining)`
+    : isLabyrinth
+    ? `The Shattered Labyrinth is conquered! Level 5 unlocked with ${Math.round(remainingSpring)}% reserve.`
     : `Chamber ${state.level.numeral} awakened with ${Math.round(remainingSpring)}% spring reserve remaining.`;
 
   sound.playVictory();
