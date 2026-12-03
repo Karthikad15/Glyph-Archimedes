@@ -231,22 +231,46 @@ window.WorldRenderer = (function () {
     ctx.closePath();
     ctx.fill();
 
-    // 2. Distant Floating Sky-Islands with Miniature Temples
-    drawFloatingIsland(ctx, 138, 178, 92, 30, theme);
-    drawFloatingIsland(ctx, 818, 162, 104, 34, theme);
-
-    // 3. Grand Pyramids & Monumental Rotunda
-    drawDetailedPyramid(ctx, 210, 316, 175, 118, theme);
-    drawCircularRotunda(ctx, 685, 318, 96, 82, theme);
-
-    // 4. Multi-Level Megacity Palace Complex
-    drawMegacityPalaces(ctx, theme);
-
-    // 5. Elevated Multi-Arch Aqueduct Crossing the City
-    drawElevatedAqueduct(ctx, 0, 286, W, 32, theme);
-
-    // 6. Giant Suspended Bridge
-    drawSuspendedBridge(ctx, 240, 226, 480, theme);
+    // 2. Level-Specific Distant Sky & Architectural Landmarks
+    if (themeKey === "courtyard") {
+      // Level 1: Peaceful Golden Oasis — Twin Pyramids & Lush Pavilion
+      drawDetailedPyramid(ctx, 200, 318, 195, 132, theme);
+      drawDetailedPyramid(ctx, 735, 322, 165, 108, theme);
+      drawMegacityPalaces(ctx, theme);
+    } else if (themeKey === "twinObelisks") {
+      // Level 2: Golden Aqueducts — Double-Tiered Elevated Water City
+      drawFloatingIsland(ctx, 145, 172, 92, 28, theme);
+      drawDetailedPyramid(ctx, 225, 316, 155, 105, theme);
+      drawCircularRotunda(ctx, 725, 318, 104, 86, theme);
+      drawMegacityPalaces(ctx, theme);
+      drawElevatedAqueduct(ctx, 0, 232, W, 24, theme);
+      drawElevatedAqueduct(ctx, 0, 286, W, 32, theme);
+      drawSuspendedBridge(ctx, 210, 212, 540, theme);
+    } else if (themeKey === "aqueduct") {
+      // Level 3: Guardian Citadel — Enormous Statue-Filled Fortress Temple
+      drawDetailedPyramid(ctx, 185, 316, 160, 106, theme);
+      drawMegacityPalaces(ctx, theme);
+      drawElevatedAqueduct(ctx, 0, 286, W, 32, theme);
+      drawGuardianStatue(ctx, 305, 376, 1, theme);
+      drawGuardianStatue(ctx, 655, 376, -1, theme);
+    } else if (themeKey === "sanctum") {
+      // Level 4: Shattered Labyrinth — Broken Bridges & Underground Vaulted Ruins
+      drawFloatingIsland(ctx, 155, 182, 86, 30, theme);
+      drawFloatingIsland(ctx, 815, 174, 94, 34, theme);
+      drawMegacityPalaces(ctx, theme);
+      drawBrokenBridge(ctx, 210, 238, 540, theme);
+      drawUndergroundVaults(ctx, theme);
+    } else {
+      // Level 5: Eternal Obelisk — Grand Celestial Temple & Floating Islands
+      drawFloatingIsland(ctx, 138, 174, 96, 32, theme);
+      drawFloatingIsland(ctx, 480, 128, 78, 24, theme);
+      drawFloatingIsland(ctx, 818, 160, 106, 36, theme);
+      drawDetailedPyramid(ctx, 210, 316, 175, 118, theme);
+      drawCircularRotunda(ctx, 685, 318, 96, 82, theme);
+      drawMegacityPalaces(ctx, theme);
+      drawElevatedAqueduct(ctx, 0, 286, W, 32, theme);
+      drawSuspendedBridge(ctx, 240, 226, 480, theme);
+    }
 
     // 7. Atmospheric Mist Layer
     const mist = ctx.createLinearGradient(0, 250, 0, 365);
@@ -453,6 +477,35 @@ window.WorldRenderer = (function () {
 
     ctx.fillStyle = theme.palaceMid;
     ctx.fillRect(x1, y + 12, w, 5);
+  }
+
+  function drawBrokenBridge(ctx, x1, y, w, theme) {
+    const gapStart = x1 + w * 0.42;
+    const gapEnd = x1 + w * 0.58;
+    ctx.fillStyle = theme.palaceMid;
+    ctx.fillRect(x1, y, gapStart - x1, 10);
+    ctx.fillRect(gapEnd, y, x1 + w - gapEnd, 10);
+    ctx.fillStyle = theme.accentGold;
+    ctx.fillRect(x1, y, gapStart - x1, 2.5);
+    ctx.fillRect(gapEnd, y, x1 + w - gapEnd, 2.5);
+  }
+
+  function drawUndergroundVaults(ctx, theme) {
+    ctx.fillStyle = theme.palaceDark;
+    for (let vx = 40; vx < W - 40; vx += 110) {
+      ctx.beginPath();
+      ctx.arc(vx + 45, 368, 36, Math.PI, 0);
+      ctx.fill();
+      // Glowing crystal stalactites inside vaults
+      ctx.fillStyle = theme.runeColor;
+      ctx.beginPath();
+      ctx.moveTo(vx + 41, 336);
+      ctx.lineTo(vx + 49, 336);
+      ctx.lineTo(vx + 45, 352);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = theme.palaceDark;
+    }
   }
 
   function drawGuardianStatue(ctx, x, y, dir, theme) {
