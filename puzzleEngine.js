@@ -19,9 +19,26 @@ window.PuzzleEngine = (function () {
   function updateMechanisms(lvl, dt, time, onFeedback) {
     if (!lvl) return;
 
-    // 1. Timed / Adjustable Water Gates + Smooth Gate Animation
+    // 1. Timed / Conditional Water Gates + Smooth Gate Animation
     if (lvl.gates) {
       lvl.gates.forEach((g) => {
+        if (g.requiresPressure || g.requiresSwitch) {
+          let pressureOk = true;
+          let switchOk = true;
+          if (g.requiresPressure) {
+            const b = lvl.basins.find((x) => x.id === g.requiresPressure.basinId);
+            pressureOk = b ? b.level / b.capacity >= g.requiresPressure.threshold : false;
+          }
+          if (g.requiresSwitch && lvl.switches) {
+            const sw = lvl.switches.find((x) => x.id === g.requiresSwitch);
+            switchOk = sw ? sw.active : false;
+          }
+          const wasOpen = g.open;
+          g.open = pressureOk && switchOk;
+          if (g.open && !wasOpen && onFeedback) {
+            onFeedback(`Conditional Gate "${g.label}" unlocked!`);
+          }
+        }
         if (g.timed && g.open && g.timer > 0) {
           g.timer = Math.max(0, g.timer - dt);
           if (g.timer === 0) {
@@ -222,6 +239,9 @@ window.PuzzleEngine = (function () {
           sw.usesLeft -= 1;
           sw.active = !sw.active;
           applyTargetLink(lvl, sw.targetId, sw.active);
+          if (sw.linkedTargetId) {
+            applyTargetLink(lvl, sw.linkedTargetId, !sw.active);
+          }
           return {
             handled: true,
             soundType: "switch",
@@ -560,10 +580,65 @@ window.PuzzleEngine = (function () {
     }
   }
 
+  /**
+   * Generates a progress-aware logical hint based on current puzzle state.
+   */
+  function getContextualHint(lvl) {
+    if (!lvl) return "";
+    if (lvl.sandBlockages) {
+      const blocked = lvl.sandBlockages.find((s) => !s.cleared);
+      if (blocked) return "A sand blockage is obstructing a channel — click it to clear the path!";
+    }
+    if (lvl.diverters) {
+      for (const d of lvl.diverters) {
+        const activeOut = lvl.channels.find((c) => c.fromDiverter === d.id && c.diverterState === d.state);
+        if (activeOut && activeOut.toBasin) {
+          const b = lvl.basins.find((x) => x.id === activeOut.toBasin);
+          if (b && b.isOverflow) {
+            return `Diverter "${d.labels[d.state]}" is currently routing water into a Sand Pit! Switch it first.`;
+          }
+        }
+      }
+    }
+    if (lvl.gates) {
+      const closedGate = lvl.gates.find((g) => !g.open);
+      if (closedGate) {
+        if (closedGate.requiresPressure) {
+          return `Gate "${closedGate.label}" requires a reservoir to reach ${Math.round(closedGate.requiresPressure.threshold * 100)}% pressure.`;
+        }
+        return `Gate "${closedGate.label}" is sealed — check its linked Switch or Pressure Plate.`;
+      }
+    }
+    if (lvl.pumps && lvl.pumps.every((p) => !p.active)) {
+      return "Activate an Archimedes Screw (click or press 1–6) to start lifting water.";
+    }
+    return lvl.hint || lvl.objective;
+  }
+
+  /**
+   * Evaluates optional secondary objective if defined on a level.
+   */
+  function evaluateSecondaryObjective(lvl, remainingSpring) {
+    if (!lvl || !lvl.secondaryObjective) return null;
+    const sec = lvl.secondaryObjective;
+    let completed = false;
+    if (sec.type === "reserve") {
+      completed = remainingSpring >= (sec.minReserve || 25);
+    } else if (sec.type === "no_waste") {
+      const pit = lvl.basins.find((b) => b.isOverflow);
+      completed = !pit || pit.level < 1;
+    } else if (sec.type === "secret_rune") {
+      completed = Boolean(lvl.secretRunes && lvl.secretRunes.some((r) => r.unlocked));
+    }
+    return { label: sec.label, completed };
+  }
+
   return {
     updateMechanisms,
     evaluateChannelConditions,
     handleMechanismClick,
     renderMechanisms,
+    getContextualHint,
+    evaluateSecondaryObjective,
   };
 })();

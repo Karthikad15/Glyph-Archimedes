@@ -354,6 +354,7 @@ const LEVELS = [
     name: "Forgotten Oasis",
     themeKey: "courtyard",
     objective: "Activate both Archimedes Screws (1 & 2) to lift spring water to the Obelisk!",
+    secondaryObjective: { type: "reserve", minReserve: 18, label: "Preserve ≥ 18% Spring Reserve" },
     hint: "Turn on Screw 1 to fill the middle reservoir, then turn on Screw 2 to channel water into the Obelisk Well.",
     evaporationRate: 1.2,
     platforms: [
@@ -431,6 +432,7 @@ const LEVELS = [
     name: "Golden Aqueducts",
     themeKey: "twinObelisks",
     objective: "Route water away from the Sand Pit, open Timed Gate G1, & fill both Obelisks!",
+    secondaryObjective: { type: "no_waste", label: "Avoid wasting water in the Sand Pit" },
     hint: "Use Screws 1 & 3 to fill the mid-pool, switch Diverter 1 to AQUEDUCT, open Timed Gate G1 with S1, then toggle LEFT/RIGHT!",
     evaporationRate: 1.25,
     platforms: [
@@ -587,6 +589,7 @@ const LEVELS = [
     name: "The Guardian Citadel",
     themeKey: "aqueduct",
     objective: "Time all 4 Screws around the Guardian Sentry, trigger both Pressure Plates, & open Timed Gate G3!",
+    secondaryObjective: { type: "reserve", minReserve: 20, label: "Preserve ≥ 20% Spring Reserve" },
     hint: "Fill West & East mid-pools with Screws 1 & 3 to trigger Plates P1 & P2, open Timed Gate G3 with S1, then run Screws 2 & 4 when the Guardian passes!",
     evaporationRate: 1.15,
     platforms: [
@@ -739,6 +742,7 @@ const LEVELS = [
     name: "The Shattered Labyrinth",
     themeKey: "sanctum",
     objective: "Stage 1: Fill West Obelisk to trigger Plate P1 & connect the East Bridge. Stage 2: Fill East Obelisk!",
+    secondaryObjective: { type: "secret_rune", label: "Unlock the Hidden Secret Aquifer Rune" },
     hint: "Clear the Sand pile, use Screws 1 & 3, open Timed Gate G1 with S1, and fill West Obelisk (45%+) to lower the East Rotating Bridge for Screws 4 & 5!",
     evaporationRate: 1.15,
     platforms: [
@@ -927,6 +931,7 @@ const LEVELS = [
     name: "The Eternal Obelisk",
     themeKey: "celestialOasis",
     objective: "Master 6 Screws, timed Gate G1, the Guardian, & awaken Solar, Lunar, and Eternal Obelisks!",
+    secondaryObjective: { type: "reserve", minReserve: 15, label: "Preserve ≥ 15% Spring Reserve" },
     hint: "Clear Sand, fill West Hub (1 & 3), open G1 with S1, fill Solar Obelisk (45%+) to unlock Eternal Gate G2 & East Bridge, then switch Diverter to ETERNAL and run 4, 5 & 6!",
     evaporationRate: 1.1,
     platforms: [
@@ -2678,6 +2683,10 @@ function updateSimulation(dt) {
           }
         } else {
           dest.level = Math.min(dest.capacity, dest.level + amount);
+          if (dest.isOverflow && state.time - lastBlockFeedbackTime > 4) {
+            lastBlockFeedbackTime = state.time;
+            showFeedback("Water is draining into the Sand Pit — redirect the Diverter!");
+          }
         }
         const endPt = ch.points[ch.points.length - 1];
         if (Math.random() < 0.45) {
@@ -3094,7 +3103,10 @@ function handleKeyDown(e) {
   // Hint (H) & Restart (R)
   if (e.key === "h" || e.key === "H") {
     sound.playClick();
-    showFeedback(`Hint: ${state.level.hint || state.level.objective}`);
+    const msg = window.PuzzleEngine
+      ? window.PuzzleEngine.getContextualHint(state.level)
+      : state.level.hint || state.level.objective;
+    showFeedback(`Hint: ${msg}`);
   } else if (e.key === "r" || e.key === "R") {
     sound.playClick();
     transitionTo(() => {
@@ -3226,6 +3238,19 @@ function triggerVictory(remainingSpring) {
     : isLabyrinth
     ? `The Shattered Labyrinth is conquered! Level 5 unlocked with ${Math.round(remainingSpring)}% reserve.`
     : `Chamber ${state.level.numeral} awakened with ${Math.round(remainingSpring)}% spring reserve remaining.`;
+
+  const bonusEl = document.getElementById("victory-bonus");
+  if (bonusEl && window.PuzzleEngine) {
+    const sec = window.PuzzleEngine.evaluateSecondaryObjective(state.level, remainingSpring);
+    if (sec) {
+      bonusEl.classList.remove("hidden");
+      bonusEl.textContent = sec.completed
+        ? `✦ Bonus Objective Complete: ${sec.label}`
+        : `○ Bonus Objective: ${sec.label}`;
+    } else {
+      bonusEl.classList.add("hidden");
+    }
+  }
 
   sound.playVictory();
   setTimeout(() => {
@@ -3399,7 +3424,9 @@ function bindUIEvents() {
   document.getElementById("btn-hud-hint").addEventListener("click", () => {
     if (state.mode !== "playing" || !state.level) return;
     sound.playClick();
-    const hint = state.level.hint || state.level.objective;
+    const hint = window.PuzzleEngine
+      ? window.PuzzleEngine.getContextualHint(state.level)
+      : state.level.hint || state.level.objective;
     showFeedback(`Hint: ${hint}`);
   });
 
