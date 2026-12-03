@@ -3182,11 +3182,16 @@ function handleKeyDown(e) {
     if (state.mode === "playing") {
       sound.playClick();
       state.mode = "paused";
+      sound.stopAmbience();
       showOverlay("screen-pause");
     } else if (state.mode === "paused") {
       sound.playClick();
       state.mode = "playing";
+      if (state.level) sound.startAmbience(state.level.themeKey);
       showOverlay(null);
+    } else if (e.key === "Escape" && state.mode === "title") {
+      sound.playClick();
+      showOverlay("screen-title");
     }
     return;
   }
@@ -3464,6 +3469,8 @@ function saveProgress() {
         difficulty: state.difficulty,
         reducedMotion: state.reducedMotion,
         activateAltKeys: state.activateAltKeys,
+        soundEnabled: sound.enabled,
+        soundVolume: sound.volume,
       })
     );
   } catch (e) {}
@@ -3503,6 +3510,16 @@ function loadProgress() {
     }
     if (typeof data.activateAltKeys === "boolean") {
       state.activateAltKeys = data.activateAltKeys;
+    }
+    if (typeof data.soundEnabled === "boolean") {
+      sound.enabled = data.soundEnabled;
+      document.getElementById("sound-state-label").textContent = sound.enabled ? "ON" : "OFF";
+      document.getElementById("sound-icon-hud").textContent = sound.enabled ? "🔊" : "🔇";
+    }
+    if (typeof data.soundVolume === "number") {
+      sound.setVolume(data.soundVolume);
+      const volSlider = document.getElementById("volume-slider");
+      if (volSlider) volSlider.value = Math.round(sound.volume * 100);
     }
   } catch (e) {}
 }
@@ -3616,6 +3633,7 @@ function toggleSound() {
   }
   document.getElementById("sound-state-label").textContent = sound.enabled ? "ON" : "OFF";
   document.getElementById("sound-icon-hud").textContent = sound.enabled ? "🔊" : "🔇";
+  saveProgress();
   if (sound.enabled) sound.playClick();
 }
 
@@ -3685,6 +3703,7 @@ function bindUIEvents() {
 
   document.getElementById("volume-slider").addEventListener("input", (e) => {
     sound.setVolume(Number(e.target.value) / 100);
+    saveProgress();
   });
 
   document.getElementById("btn-settings-particles").addEventListener("click", () => {
