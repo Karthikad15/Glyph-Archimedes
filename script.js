@@ -3294,7 +3294,7 @@ function updateHUD() {
 function triggerVictory(remainingSpring) {
   state.mode = "victory";
   sound.stopAmbience();
-  const isFinal = state.currentLevelIndex >= LEVELS.length - 2;
+  const isFinal = state.currentLevelIndex === 4;
   state.celebrationFlash = isFinal ? 1.35 : 1.0;
 
   if (state.level && state.level.obelisks) {
@@ -3660,7 +3660,13 @@ function bindUIEvents() {
   });
 
   let pendingConfirmAction = null;
+  let confirmPrevMode = null;
   function askConfirm(title, message, onConfirm) {
+    confirmPrevMode = state.mode;
+    if (state.mode === "playing") {
+      state.mode = "paused";
+      sound.stopAmbience();
+    }
     document.getElementById("confirm-title").textContent = title;
     document.getElementById("confirm-message").textContent = message;
     pendingConfirmAction = onConfirm;
@@ -3671,6 +3677,7 @@ function bindUIEvents() {
     sound.playClick();
     const fn = pendingConfirmAction;
     pendingConfirmAction = null;
+    confirmPrevMode = null;
     showOverlay(null);
     if (fn) fn();
   });
@@ -3678,9 +3685,17 @@ function bindUIEvents() {
   document.getElementById("btn-confirm-no").addEventListener("click", () => {
     sound.playClick();
     pendingConfirmAction = null;
-    if (state.mode === "playing") showOverlay(null);
-    else if (state.mode === "paused") showOverlay("screen-pause");
-    else showOverlay("screen-settings");
+    const prev = confirmPrevMode;
+    confirmPrevMode = null;
+    if (prev === "playing") {
+      state.mode = "playing";
+      if (state.level) sound.startAmbience(state.level.themeKey);
+      showOverlay(null);
+    } else if (prev === "paused") {
+      showOverlay("screen-pause");
+    } else {
+      showOverlay("screen-settings");
+    }
   });
 
   document.getElementById("btn-settings-difficulty").addEventListener("click", () => {
@@ -3746,12 +3761,14 @@ function bindUIEvents() {
     if (state.mode !== "playing") return;
     sound.playClick();
     state.mode = "paused";
+    sound.stopAmbience();
     showOverlay("screen-pause");
   });
 
   document.getElementById("btn-pause-resume").addEventListener("click", () => {
     sound.playClick();
     state.mode = "playing";
+    if (state.level) sound.startAmbience(state.level.themeKey);
     showOverlay(null);
   });
 
@@ -3781,6 +3798,9 @@ function bindUIEvents() {
       document.getElementById("hud-bar").classList.add("hidden");
       document.getElementById("control-panel").classList.add("hidden");
       document.getElementById("objective-toast").classList.add("hidden");
+      document.getElementById("level-intro-banner").classList.add("hidden");
+      document.getElementById("feedback-toast").classList.add("hidden");
+      document.getElementById("achievement-banner").classList.add("hidden");
       loadLevel(0, false);
       showOverlay("screen-title");
     });
