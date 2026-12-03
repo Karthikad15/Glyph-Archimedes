@@ -1365,7 +1365,7 @@ const DIFFICULTIES = {
 };
 
 const state = {
-  mode: "title",
+  mode: "intro",
   currentLevelIndex: 0,
   unlockedLevel: 0,
   level: null,
@@ -3178,6 +3178,14 @@ function handleCanvasMove(e) {
 function handleKeyDown(e) {
   if (!state.level) return;
 
+  if (state.mode === "intro") {
+    if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      finishIntro();
+    }
+    return;
+  }
+
   if (e.key === "p" || e.key === "P" || e.key === "Escape") {
     if (state.mode === "playing") {
       sound.playClick();
@@ -3637,11 +3645,23 @@ function toggleSound() {
   if (sound.enabled) sound.playClick();
 }
 
+function finishIntro() {
+  if (state.mode !== "intro") return;
+  sound.playClick();
+  transitionTo(() => {
+    state.mode = "title";
+    showOverlay("screen-title");
+  });
+}
+
 function bindUIEvents() {
   const canvas = document.getElementById("game-canvas");
   canvas.addEventListener("click", handleCanvasClick);
   canvas.addEventListener("mousemove", handleCanvasMove);
   window.addEventListener("keydown", handleKeyDown);
+
+  document.getElementById("btn-intro-begin").addEventListener("click", finishIntro);
+  document.getElementById("btn-intro-skip").addEventListener("click", finishIntro);
 
   document.getElementById("btn-start").addEventListener("click", () => {
     sound.playClick();
@@ -3930,9 +3950,11 @@ function setupCanvas() {
 
 function update(dt) {
   state.time += dt;
-  // Smooth parallax easing (disabled when Reduced Motion is active)
+  // Smooth parallax easing (gentle drift during intro, disabled when Reduced Motion is active)
   if (state.reducedMotion) {
     state.parallax.x = 0;
+  } else if (state.mode === "intro") {
+    state.parallax.x = Math.sin(state.time * 0.45) * 14;
   } else {
     state.parallax.x += (state.parallax.targetX - state.parallax.x) * Math.min(1, dt * 4);
   }
@@ -4004,7 +4026,7 @@ function init() {
   document.getElementById("motion-state-label").textContent = state.reducedMotion ? "ON" : "OFF";
   document.getElementById("keys-state-label").textContent = state.activateAltKeys ? "F / ENTER" : "SPACE / E";
   initLivingWorld();
-  loadLevel(0, false);
+  loadLevel(4, false);
   bindUIEvents();
   requestAnimationFrame(gameLoop);
 }
