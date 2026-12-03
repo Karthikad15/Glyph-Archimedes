@@ -113,6 +113,11 @@ window.PuzzleEngine = (function () {
   function evaluateChannelConditions(lvl, ch) {
     let multiplier = 1;
 
+    // Hidden pathway check
+    if (ch.hidden) {
+      return { allowed: false, multiplier: 0, reason: null };
+    }
+
     // Gate check
     if (ch.gateId && lvl.gates) {
       const gate = lvl.gates.find((g) => g.id === ch.gateId);
@@ -245,6 +250,24 @@ window.PuzzleEngine = (function () {
       }
     }
 
+    // 5. Secret Runes (unlock hidden pathways)
+    if (lvl.secretRunes) {
+      for (const sr of lvl.secretRunes) {
+        if (!sr.unlocked && Math.hypot(x - sr.x, y - sr.y) <= 22) {
+          sr.unlocked = true;
+          if (lvl.channels && sr.channelId) {
+            const secretCh = lvl.channels.find((c) => c.id === sr.channelId);
+            if (secretCh) secretCh.hidden = false;
+          }
+          return {
+            handled: true,
+            soundType: "switch",
+            message: "Secret Aquifer Pathway revealed!",
+          };
+        }
+      }
+    }
+
     return { handled: false };
   }
 
@@ -253,6 +276,22 @@ window.PuzzleEngine = (function () {
    */
   function renderMechanisms(ctx, lvl, theme, time) {
     if (!lvl) return;
+
+    // Secret Runes (glowing cyan-gold glyphs concealing hidden conduits)
+    if (lvl.secretRunes) {
+      lvl.secretRunes.forEach((sr) => {
+        ctx.save();
+        const pulse = 0.55 + 0.45 * Math.sin(time * 3.5);
+        ctx.shadowColor = sr.unlocked ? "#ffe07d" : "#5cf2ff";
+        ctx.shadowBlur = sr.unlocked ? 14 : 10 * pulse;
+        ctx.fillStyle = sr.unlocked ? "#ffe07d" : `rgba(110, 248, 255, ${0.6 + 0.4 * pulse})`;
+        ctx.font = "bold 18px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(sr.glyph || "◈", sr.x, sr.y);
+        ctx.restore();
+      });
+    }
 
     // Moving Platforms
     if (lvl.movingPlatforms) {

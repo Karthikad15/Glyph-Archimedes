@@ -274,6 +274,7 @@ const LEVELS = [
     name: "The Celestial Oasis",
     themeKey: "courtyard",
     objective: "Click the Archimedes Screw (or press 1) to lift spring water to the Obelisk.",
+    hint: "Click the bronze Archimedes Screw on the left (or press 1) to start pumping water.",
     evaporationRate: 1.4,
     platforms: [
       { x: 24, y: 450, w: 912, h: 90, style: "floor" },
@@ -325,7 +326,8 @@ const LEVELS = [
     numeral: "II",
     name: "The Golden Aqueducts",
     themeKey: "twinObelisks",
-    objective: "Pump water up, then toggle the Sluice Diverter to fill both Sacred Obelisks.",
+    objective: "Open Gate G1 with Switch S1, pump water up, & toggle the Diverter to fill both Obelisks.",
+    hint: "Click Switch S1 to open Gate G1, then turn on Screw 1 and switch the Diverter between LEFT and RIGHT.",
     evaporationRate: 1.4,
     platforms: [
       { x: 20, y: 460, w: 920, h: 80, style: "floor" },
@@ -359,9 +361,16 @@ const LEVELS = [
     diverters: [
       { id: "div1", x: 475, y: 222, state: 0, labels: ["LEFT", "RIGHT"] },
     ],
+    switches: [
+      { id: "sw1", x: 390, y: 196, usesLeft: 5, active: false, targetId: "g1", label: "S1" },
+    ],
+    gates: [
+      { id: "g1", x: 390, y: 235, open: false, timed: false, manual: false, label: "G1" },
+    ],
     channels: [
       {
         id: "ch_main",
+        gateId: "g1",
         points: [
           { x: 340, y: 235 },
           { x: 475, y: 235 },
@@ -450,9 +459,19 @@ const LEVELS = [
     diverters: [
       { id: "div1", x: 585, y: 150, state: 1, labels: ["PIT", "OBELISK"] },
     ],
+    sandBlockages: [
+      { id: "sb1", x: 335, y: 256, hp: 2, cleared: false },
+    ],
+    pressurePlates: [
+      { id: "pp1", x: 392, y: 262, basinId: "mid_pool", threshold: 0.25, targetId: "rb1", active: false, label: "PLATE" },
+    ],
+    rotatingBridges: [
+      { id: "rb1", x: 625, y: 162, length: 85, angle: -0.65, connected: false, label: "Bridge" },
+    ],
     channels: [
       {
         id: "ch_tier1",
+        blockageId: "sb1",
         points: [
           { x: 295, y: 260 },
           { x: 385, y: 260 },
@@ -485,6 +504,7 @@ const LEVELS = [
         id: "ch_obelisk",
         fromDiverter: "div1",
         diverterState: 1,
+        bridgeId: "rb1",
         points: [
           { x: 585, y: 162 },
           { x: 795, y: 162 },
@@ -503,7 +523,8 @@ const LEVELS = [
     numeral: "IV",
     name: "The Shattered Labyrinth",
     themeKey: "sanctum",
-    objective: "Use all 3 Screws and the Diverter to awaken the Grand Twin Obelisks!",
+    objective: "Time Gate G1 across the Moving Platform, and seek the glowing Secret Rune!",
+    hint: "Open Timed Gate G1 with Switch S1 when ready, pump through the Moving Platform, and click the glowing Rune on the right pillar!",
     evaporationRate: 1.35,
     platforms: [
       { x: 20, y: 472, w: 920, h: 68, style: "floor" },
@@ -562,6 +583,18 @@ const LEVELS = [
     diverters: [
       { id: "div1", x: 565, y: 164, state: 0, labels: ["WEST", "EAST"] },
     ],
+    switches: [
+      { id: "sw1", x: 520, y: 140, usesLeft: 4, active: false, targetId: "g1", label: "S1" },
+    ],
+    gates: [
+      { id: "g1", x: 520, y: 178, open: false, timed: true, duration: 14, timer: 0, manual: false, label: "G1" },
+    ],
+    movingPlatforms: [
+      { id: "mp1", x1: 650, y1: 178, x2: 710, y2: 178, x: 680, y: 178, w: 66, h: 16, speed: 1.0, targetT: 0.5, tolerance: 0.48, aligned: true },
+    ],
+    secretRunes: [
+      { id: "sr1", x: 907, y: 245, glyph: "◈", channelId: "ch_secret", unlocked: false },
+    ],
     channels: [
       {
         id: "ch_1",
@@ -585,6 +618,7 @@ const LEVELS = [
       },
       {
         id: "ch_2",
+        gateId: "g1",
         points: [
           { x: 490, y: 178 },
           { x: 565, y: 178 },
@@ -607,10 +641,23 @@ const LEVELS = [
         id: "ch_east",
         fromDiverter: "div1",
         diverterState: 1,
+        movingPlatformId: "mp1",
         points: [
           { x: 565, y: 178 },
           { x: 795, y: 178 },
           { x: 795, y: 398 },
+        ],
+        toBasin: "ob2_basin",
+        flow: 0,
+      },
+      {
+        id: "ch_secret",
+        hidden: true,
+        fromBasin: "spring",
+        gravityRate: 7,
+        points: [
+          { x: 195, y: 445 },
+          { x: 795, y: 445 },
         ],
         toBasin: "ob2_basin",
         flow: 0,
@@ -626,8 +673,9 @@ const LEVELS = [
     numeral: "V",
     name: "The Eternal Obelisk",
     themeKey: "celestialOasis",
-    objective: "Route water across 2 Diverters & 2 Screws to awaken the Celestial Twin Obelisks!",
-    evaporationRate: 1.3,
+    objective: "Trigger the Pressure Plate, open Timed Gate G1, & route SOLAR/LUNAR channels!",
+    hint: "Pump into the mid-pool to connect the Rotating Bridge, open Gate G1 with Switch S1, and toggle SOLAR/LUNAR.",
+    evaporationRate: 1.25,
     platforms: [
       { x: 20, y: 472, w: 920, h: 68, style: "floor" },
       { x: 185, y: 325, w: 230, h: 30, style: "ledge" },
@@ -676,6 +724,21 @@ const LEVELS = [
       { id: "div1", x: 465, y: 152, state: 1, labels: ["VOID", "SANCTUM"] },
       { id: "div2", x: 615, y: 152, state: 0, labels: ["SOLAR", "LUNAR"] },
     ],
+    pressurePlates: [
+      { id: "pp1", x: 310, y: 264, basinId: "mid_pool", threshold: 0.25, targetId: "rb1", active: false, label: "PLATE" },
+    ],
+    rotatingBridges: [
+      { id: "rb1", x: 490, y: 164, length: 90, angle: -0.65, connected: false, label: "Bridge" },
+    ],
+    switches: [
+      { id: "sw1", x: 580, y: 128, usesLeft: 4, active: false, targetId: "g1", label: "S1" },
+    ],
+    gates: [
+      { id: "g1", x: 580, y: 164, open: false, timed: true, duration: 14, timer: 0, manual: false, label: "G1" },
+    ],
+    windZones: [
+      { id: "wz1", x: 640, y: 164, w: 95, strength: 0.5, freq: 1.4, penalty: 0.2 },
+    ],
     channels: [
       {
         id: "ch_1",
@@ -711,6 +774,8 @@ const LEVELS = [
         id: "ch_bridge",
         fromDiverter: "div1",
         diverterState: 1,
+        bridgeId: "rb1",
+        gateId: "g1",
         points: [
           { x: 465, y: 164 },
           { x: 615, y: 164 },
@@ -733,6 +798,7 @@ const LEVELS = [
         id: "ch_lunar",
         fromDiverter: "div2",
         diverterState: 1,
+        windZoneId: "wz1",
         points: [
           { x: 615, y: 164 },
           { x: 802, y: 164 },
@@ -1629,6 +1695,7 @@ function getPointAlongPolyline(pts, tNorm) {
 
 function drawChannels(ctx, lvl, theme) {
   lvl.channels.forEach((ch) => {
+    if (ch.hidden) return;
     const pts = ch.points;
     if (pts.length < 2) return;
 
@@ -2038,6 +2105,8 @@ function loadLevel(index, showHUD = true) {
   state.waterParticles = [];
   state.etchParticles = [];
   state.lastEtchedSteps = {};
+  state.stuckTimer = 0;
+  state.stuckHintShown = false;
 
   state.level.pumps.forEach((p) => {
     p.phase = 0;
@@ -2210,6 +2279,16 @@ function updateSimulation(dt) {
   updateHUD();
 
   const overallProgress = totalTargetCap > 0 ? totalTargetFill / totalTargetCap : 0;
+  if (overallProgress < 0.01) {
+    state.stuckTimer = (state.stuckTimer || 0) + dt;
+    if (state.stuckTimer > 14 && !state.stuckHintShown) {
+      state.stuckHintShown = true;
+      showFeedback("Stuck? Press H or click ? for a puzzle hint!");
+    }
+  } else {
+    state.stuckTimer = 0;
+  }
+
   if (overallProgress >= 0.995) {
     triggerVictory(spring ? spring.level : 0);
     return;
