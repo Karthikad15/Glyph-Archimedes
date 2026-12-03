@@ -1372,6 +1372,39 @@ const DIFFICULTIES = {
   master: { label: "MASTER", evapMult: 1.2, stuckThreshold: 22 },
 };
 
+const LEVEL_STORIES = [
+  {
+    emblem: "☥",
+    chapter: "CHAPTER I — FORGOTTEN OASIS",
+    inscription: "“Where the waters sleep, the sandstone remembers.”",
+    body: "The outer oasis has lain dry for centuries beneath drifting golden dunes. Awaken the first bronze Archimedes Screws to lift the trapped spring water and ignite the courtyard Obelisk.",
+  },
+  {
+    emblem: "◈",
+    chapter: "CHAPTER II — GOLDEN AQUEDUCTS",
+    inscription: "“Two rivers of light once crowned the elevated city.”",
+    body: "You enter the grand elevated aqueduct network that once nourished the entire kingdom. Master the directional sluice gates and timed channels to feed both sacred cisterns.",
+  },
+  {
+    emblem: "𓂀",
+    chapter: "CHAPTER III — GUARDIAN CITADEL",
+    inscription: "“Bronze sentinels keep watch over the royal springs.”",
+    body: "Ancient automaton Guardians still patrol these fortress terraces, halting any mechanism caught in their gaze. Time your screw activations and trigger the pressure plates to unlock the citadel.",
+  },
+  {
+    emblem: "△",
+    chapter: "CHAPTER IV — SHATTERED LABYRINTH",
+    inscription: "“The great tremor broke the bridges, yet the deep springs endure.”",
+    body: "A forgotten cataclysm fractured these subterranean halls, leaving broken bridges and sand-choked conduits. Coordinate both springs across the moving ruins to restore the flow.",
+  },
+  {
+    emblem: "✦",
+    chapter: "CHAPTER V — THE ETERNAL OBELISK",
+    inscription: "“Solar, Lunar, and Eternal waters unite to awaken the sky.”",
+    body: "At the heart of the celestial temple stands the Eternal Obelisk—a beacon built to harmonize the kingdom's waters with the stars. Unite all six screws and awaken the lost civilization!",
+  },
+];
+
 const state = {
   mode: "intro",
   currentLevelIndex: 0,
@@ -1396,6 +1429,7 @@ const state = {
   finale: { active: false, timer: 0, duration: 4.4 },
   pointer: { x: -999, y: -999 },
   worldActivity: 0,
+  seenStories: [],
   highParticles: true,
   dpr: 1,
   parallax: { x: 0, targetX: 0 },
@@ -2427,6 +2461,16 @@ function loadLevel(index, showHUD = true) {
 
     updateHUD();
     renderControlPanel();
+
+    if (!state.tutorialActive && index < LEVEL_STORIES.length && !state.seenStories.includes(index)) {
+      const st = LEVEL_STORIES[index];
+      state.mode = "story";
+      document.getElementById("story-emblem").textContent = st.emblem;
+      document.getElementById("story-chapter").textContent = st.chapter;
+      document.getElementById("story-inscription").textContent = st.inscription;
+      document.getElementById("story-body").textContent = st.body;
+      showOverlay("screen-story");
+    }
   }
 }
 
@@ -3000,6 +3044,14 @@ function handleKeyDown(e) {
     return;
   }
 
+  if (state.mode === "story") {
+    if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      finishStoryScene();
+    }
+    return;
+  }
+
   if (state.mode === "finale") {
     if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
       e.preventDefault();
@@ -3322,6 +3374,7 @@ function saveProgress() {
         soundEnabled: sound.enabled,
         soundVolume: sound.volume,
         ambienceVolume: sound.ambienceVolume,
+        seenStories: state.seenStories,
       })
     );
   } catch (e) {}
@@ -3376,6 +3429,9 @@ function loadProgress() {
       sound.setAmbienceVolume(data.ambienceVolume);
       const ambSlider = document.getElementById("ambience-slider");
       if (ambSlider) ambSlider.value = Math.round(sound.ambienceVolume * 100);
+    }
+    if (Array.isArray(data.seenStories)) {
+      state.seenStories = data.seenStories;
     }
   } catch (e) {}
 }
@@ -3495,6 +3551,17 @@ function toggleSound() {
   if (sound.enabled) sound.playClick();
 }
 
+function finishStoryScene() {
+  if (state.mode !== "story") return;
+  sound.playClick();
+  if (!state.seenStories.includes(state.currentLevelIndex)) {
+    state.seenStories.push(state.currentLevelIndex);
+    saveProgress();
+  }
+  state.mode = "playing";
+  showOverlay(null);
+}
+
 function finishIntro() {
   if (state.mode !== "intro") return;
   sound.playClick();
@@ -3512,6 +3579,8 @@ function bindUIEvents() {
 
   document.getElementById("btn-intro-begin").addEventListener("click", finishIntro);
   document.getElementById("btn-intro-skip").addEventListener("click", finishIntro);
+  document.getElementById("btn-story-continue").addEventListener("click", finishStoryScene);
+  document.getElementById("btn-story-skip").addEventListener("click", finishStoryScene);
   document.getElementById("btn-skip-finale").addEventListener("click", () => {
     sound.playClick();
     finishFinale();
@@ -3736,6 +3805,7 @@ function bindUIEvents() {
         state.unlockedAchievements = [];
         state.bonusCompleted = Array(5).fill(false);
         state.bestRecords = {};
+        state.seenStories = [];
         saveProgress();
         showOverlay("screen-settings");
         showFeedback("Campaign progress reset.");
