@@ -506,110 +506,151 @@ const LEVELS = [
     numeral: "III",
     name: "The Guardian Citadel",
     themeKey: "aqueduct",
-    objective: "Chain two Archimedes Screws across tiers and avoid the dry Sand Pit!",
-    evaporationRate: 1.45,
+    objective: "Time all 4 Screws around the Guardian Sentry, trigger both Pressure Plates, & open Timed Gate G3!",
+    hint: "Fill West & East mid-pools with Screws 1 & 3 to trigger Plates P1 & P2, open Timed Gate G3 with S1, then run Screws 2 & 4 when the Guardian passes!",
+    evaporationRate: 1.15,
     platforms: [
       { x: 20, y: 468, w: 920, h: 72, style: "floor" },
-      { x: 230, y: 325, w: 300, h: 32, style: "ledge" },
-      { x: 520, y: 185, w: 360, h: 32, style: "ledge" },
-      { x: 36, y: 130, w: 32, h: 338, style: "pillar" },
+      { x: 225, y: 325, w: 335, h: 30, style: "ledge" },
+      { x: 410, y: 185, w: 485, h: 30, style: "ledge" },
+      { x: 36, y: 120, w: 34, h: 348, style: "pillar" },
+      { x: 900, y: 115, w: 34, h: 353, style: "pillar" },
     ],
     braziers: [
-      { x: 52, y: 124 },
-      { x: 865, y: 179 },
+      { x: 53, y: 114 },
+      { x: 917, y: 109 },
     ],
     basins: [
-      { id: "spring", x: 70, y: 390, w: 160, h: 78, level: 100, capacity: 100, isSource: true },
-      { id: "mid_pool", x: 320, y: 265, w: 145, h: 60, level: 0, capacity: 80 },
-      { id: "sand_pit", x: 530, y: 408, w: 110, h: 60, level: 0, capacity: 999, isOverflow: true },
-      { id: "ob1_basin", x: 710, y: 388, w: 170, h: 80, level: 0, capacity: 72, isTarget: true },
+      { id: "spring", x: 55, y: 390, w: 145, h: 78, level: 100, capacity: 100, isSource: true },
+      { id: "mid_left", x: 245, y: 270, w: 125, h: 55, level: 0, capacity: 65 },
+      { id: "mid_right", x: 410, y: 270, w: 125, h: 55, level: 0, capacity: 65 },
+      { id: "ob1_basin", x: 585, y: 390, w: 135, h: 78, level: 0, capacity: 35, isTarget: true },
+      { id: "ob2_basin", x: 765, y: 390, w: 135, h: 78, level: 0, capacity: 35, isTarget: true },
     ],
     pumps: [
       {
         id: "p1",
         key: "1",
-        x1: 195,
-        y1: 425,
-        x2: 295,
-        y2: 260,
+        x1: 170,
+        y1: 424,
+        x2: 245,
+        y2: 258,
         fromBasin: "spring",
-        toChannel: "ch_tier1",
+        toChannel: "ch_mid_l",
         rate: 18,
         active: false,
       },
       {
         id: "p2",
         key: "2",
-        x1: 440,
+        x1: 350,
         y1: 292,
-        x2: 545,
-        y2: 162,
-        fromBasin: "mid_pool",
-        toChannel: "ch_tier2",
-        rate: 18,
+        x2: 430,
+        y2: 168,
+        fromBasin: "mid_left",
+        toChannel: "ch_ob1",
+        rate: 19,
+        active: false,
+      },
+      {
+        id: "p3",
+        key: "3",
+        x1: 125,
+        y1: 418,
+        x2: 395,
+        y2: 258,
+        fromBasin: "spring",
+        toChannel: "ch_mid_r",
+        rate: 17,
+        active: false,
+      },
+      {
+        id: "p4",
+        key: "4",
+        x1: 515,
+        y1: 292,
+        x2: 595,
+        y2: 168,
+        fromBasin: "mid_right",
+        toChannel: "ch_ob2",
+        rate: 19,
         active: false,
       },
     ],
-    diverters: [
-      { id: "div1", x: 585, y: 150, state: 1, labels: ["PIT", "OBELISK"] },
-    ],
-    sandBlockages: [
-      { id: "sb1", x: 335, y: 256, hp: 2, cleared: false },
-    ],
+    diverters: [],
     pressurePlates: [
-      { id: "pp1", x: 392, y: 262, basinId: "mid_pool", threshold: 0.25, targetId: "rb1", active: false, label: "PLATE" },
+      { id: "pp1", x: 305, y: 264, basinId: "mid_left", threshold: 0.25, targetId: "g1", active: false, label: "P1" },
+      { id: "pp2", x: 472, y: 264, basinId: "mid_right", threshold: 0.25, targetId: "g2", active: false, label: "P2" },
     ],
-    rotatingBridges: [
-      { id: "rb1", x: 625, y: 162, length: 85, angle: -0.65, connected: false, label: "Bridge" },
+    switches: [
+      { id: "sw1", x: 740, y: 132, usesLeft: 5, active: false, targetId: "g3", label: "S1" },
+    ],
+    gates: [
+      { id: "g1", x: 520, y: 168, open: false, timed: false, manual: false, label: "G1" },
+      { id: "g2", x: 675, y: 168, open: false, timed: false, manual: false, label: "G2" },
+      { id: "g3", x: 740, y: 168, open: false, timed: true, duration: 15, timer: 0, manual: false, label: "G3" },
+    ],
+    sentries: [
+      { id: "s1", x1: 315, x2: 610, x: 340, y: 230, speed: 52, dir: 1, radius: 34, label: "GUARDIAN" },
     ],
     channels: [
       {
-        id: "ch_tier1",
-        blockageId: "sb1",
+        id: "ch_mid_l",
         points: [
-          { x: 295, y: 260 },
-          { x: 385, y: 260 },
-          { x: 385, y: 270 },
+          { x: 245, y: 258 },
+          { x: 305, y: 258 },
+          { x: 305, y: 274 },
         ],
-        toBasin: "mid_pool",
+        toBasin: "mid_left",
         flow: 0,
       },
       {
-        id: "ch_tier2",
+        id: "ch_mid_r",
         points: [
-          { x: 545, y: 162 },
-          { x: 585, y: 162 },
+          { x: 395, y: 258 },
+          { x: 472, y: 258 },
+          { x: 472, y: 274 },
         ],
-        toDiverter: "div1",
+        toBasin: "mid_right",
         flow: 0,
       },
       {
-        id: "ch_waste",
-        fromDiverter: "div1",
-        diverterState: 0,
+        id: "ch_ob1",
+        gateId: "g1",
         points: [
-          { x: 585, y: 162 },
-          { x: 585, y: 412 },
-        ],
-        toBasin: "sand_pit",
-        flow: 0,
-      },
-      {
-        id: "ch_obelisk",
-        fromDiverter: "div1",
-        diverterState: 1,
-        bridgeId: "rb1",
-        points: [
-          { x: 585, y: 162 },
-          { x: 795, y: 162 },
-          { x: 795, y: 392 },
+          { x: 430, y: 168 },
+          { x: 652, y: 168 },
+          { x: 652, y: 394 },
         ],
         toBasin: "ob1_basin",
         flow: 0,
       },
+      {
+        id: "ch_ob2",
+        gateId: "g2",
+        points: [
+          { x: 595, y: 168 },
+          { x: 740, y: 168 },
+        ],
+        toBasin: null,
+        toChannel: "ch_ob2_end",
+        flow: 0,
+      },
+      {
+        id: "ch_ob2_end",
+        gateId: "g3",
+        points: [
+          { x: 740, y: 168 },
+          { x: 832, y: 168 },
+          { x: 832, y: 394 },
+        ],
+        toBasin: "ob2_basin",
+        flow: 0,
+      },
     ],
     obelisks: [
-      { id: "ob1", x: 795, y: 388, width: 56, height: 195, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "△"] },
+      { id: "ob1", x: 652, y: 390, width: 46, height: 174, basinId: "ob1_basin", symbols: ["☥", "☀", "◈", "△"] },
+      { id: "ob2", x: 832, y: 390, width: 46, height: 174, basinId: "ob2_basin", symbols: ["𓂀", "☀", "◈", "☥"] },
     ],
   },
   {
@@ -2337,6 +2378,11 @@ function updateSimulation(dt) {
           outCh.flow += ch.flow / outChannels.length;
         });
       }
+    } else if (ch.toChannel) {
+      const nextCh = getChannel(ch.toChannel);
+      if (nextCh) {
+        nextCh.flow += ch.flow;
+      }
     } else if (ch.toBasin) {
       const dest = getBasin(ch.toBasin);
       if (dest) {
@@ -2843,8 +2889,11 @@ function triggerVictory(remainingSpring) {
   document.getElementById("victory-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   const isFinal = state.currentLevelIndex >= LEVELS.length - 2;
   document.getElementById("btn-next-level").style.display = isFinal ? "none" : "inline-flex";
+  const isCitadel = state.currentLevelIndex === 2;
   document.getElementById("victory-summary").textContent = isFinal
     ? "You have awakened every Obelisk in the Celestial Oasis of Eternity!"
+    : isCitadel
+    ? `The Guardian Citadel yields to your mastery! (${Math.round(remainingSpring)}% spring reserve remaining)`
     : `Chamber ${state.level.numeral} awakened with ${Math.round(remainingSpring)}% spring reserve remaining.`;
 
   sound.playVictory();

@@ -85,6 +85,35 @@ window.PuzzleEngine = (function () {
         b.level = Math.max(0, b.level - b.leakRate * dt);
       }
     });
+
+    // 7. Guardian Sentry Patrols (disrupt active pumps in scan range)
+    if (lvl.sentries) {
+      lvl.sentries.forEach((s) => {
+        if (s.dir === undefined) s.dir = 1;
+        s.x += s.speed * s.dir * dt;
+        if (s.x >= s.x2) {
+          s.x = s.x2;
+          s.dir = -1;
+        } else if (s.x <= s.x1) {
+          s.x = s.x1;
+          s.dir = 1;
+        }
+
+        if (lvl.pumps) {
+          lvl.pumps.forEach((p) => {
+            if (!p.active) return;
+            const pmx = (p.x1 + p.x2) / 2;
+            const pmy = (p.y1 + p.y2) / 2;
+            if (Math.abs(s.x - pmx) <= (s.radius || 38) && Math.abs(s.y - pmy) <= 55) {
+              p.active = false;
+              if (onFeedback) {
+                onFeedback(`Guardian Sentry halted Screw ${p.key}! Wait for it to pass.`);
+              }
+            }
+          });
+        }
+      });
+    }
   }
 
   /**
@@ -472,6 +501,56 @@ window.PuzzleEngine = (function () {
           ctx.lineTo(wz.x + Math.min(wz.w, offset + 26), wy - 3);
           ctx.stroke();
         }
+        ctx.restore();
+      });
+    }
+
+    // Guardian Sentries (Patrol Track, Scan Cone & Sentinel Body)
+    if (lvl.sentries) {
+      lvl.sentries.forEach((s) => {
+        ctx.save();
+        // Visible patrol track
+        ctx.strokeStyle = "rgba(255, 195, 92, 0.35)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(s.x1, s.y + 18);
+        ctx.lineTo(s.x2, s.y + 18);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Scanning aura
+        const rad = s.radius || 38;
+        const scanGrad = ctx.createRadialGradient(s.x, s.y, 4, s.x, s.y, rad);
+        scanGrad.addColorStop(0, "rgba(255, 96, 72, 0.38)");
+        scanGrad.addColorStop(1, "rgba(255, 96, 72, 0)");
+        ctx.fillStyle = scanGrad;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sentinel Armored Body
+        ctx.fillStyle = "#4d271a";
+        ctx.strokeStyle = "#ffd35c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(s.x - 10, s.y - 12, 20, 28, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Eye / Crown
+        ctx.fillStyle = "#ff5c47";
+        ctx.shadowColor = "#ff5c47";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(s.x + (s.dir || 1) * 4, s.y - 4, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ffd7b5";
+        ctx.font = "bold 9px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(s.label || "GUARDIAN", s.x, s.y - 20);
         ctx.restore();
       });
     }
