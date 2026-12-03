@@ -26,9 +26,19 @@ class SoundEngine {
     this.ambienceVolume = 0.8;
     this.ctx = null;
     this.masterGain = null;
+    this.sfxGain = null;
+    this.ambienceMasterGain = null;
     this.ambienceOsc = null;
     this.ambienceGain = null;
     this.waterGain = null;
+    this.lastPlayed = {};
+  }
+
+  canPlay(key, minGapMs = 60) {
+    const now = performance.now();
+    if (this.lastPlayed[key] && now - this.lastPlayed[key] < minGapMs) return false;
+    this.lastPlayed[key] = now;
+    return true;
   }
 
   ensureContext() {
@@ -38,8 +48,16 @@ class SoundEngine {
       if (AudioCtx) {
         this.ctx = new AudioCtx();
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.enabled ? this.volume : 0;
+        this.masterGain.gain.value = this.enabled ? 1 : 0;
         this.masterGain.connect(this.ctx.destination);
+
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = this.volume;
+        this.sfxGain.connect(this.masterGain);
+
+        this.ambienceMasterGain = this.ctx.createGain();
+        this.ambienceMasterGain.gain.value = this.ambienceVolume;
+        this.ambienceMasterGain.connect(this.masterGain);
       }
     }
     if (this.ctx && this.ctx.state === "suspended") {
@@ -50,21 +68,24 @@ class SoundEngine {
 
   setVolume(val) {
     this.volume = Math.max(0, Math.min(1, val));
+    if (this.sfxGain && this.ctx) {
+      this.sfxGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
+    }
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.enabled ? this.volume : 0, this.ctx.currentTime, 0.05);
+      this.masterGain.gain.setTargetAtTime(this.enabled ? 1 : 0, this.ctx.currentTime, 0.05);
     }
   }
 
   setAmbienceVolume(val) {
     this.ambienceVolume = Math.max(0, Math.min(1, val));
-    if (this.ambienceGain && this.ctx && this.enabled) {
-      this.ambienceGain.gain.setTargetAtTime(0.024 * this.ambienceVolume, this.ctx.currentTime, 0.1);
+    if (this.ambienceMasterGain && this.ctx) {
+      this.ambienceMasterGain.gain.setTargetAtTime(this.ambienceVolume, this.ctx.currentTime, 0.08);
     }
   }
 
   startAmbience(themeKey) {
     const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain) return;
+    if (!ctx || !this.ambienceMasterGain) return;
     const freqs = {
       courtyard: 146.83,
       twinObelisks: 164.81,
@@ -80,11 +101,11 @@ class SoundEngine {
       this.ambienceOsc.type = "sine";
       this.ambienceGain.gain.value = 0.001;
       this.ambienceOsc.connect(this.ambienceGain);
-      this.ambienceGain.connect(this.masterGain);
+      this.ambienceGain.connect(this.ambienceMasterGain);
       this.ambienceOsc.start();
     }
     this.ambienceOsc.frequency.setTargetAtTime(freq, ctx.currentTime, 0.25);
-    this.ambienceGain.gain.setTargetAtTime(0.024 * this.ambienceVolume, ctx.currentTime, 0.4);
+    this.ambienceGain.gain.setTargetAtTime(0.024, ctx.currentTime, 0.4);
 
     if (!this.waterGain) {
       const bufSize = ctx.sampleRate * 2;
@@ -104,7 +125,7 @@ class SoundEngine {
       this.waterGain.gain.value = 0.0;
       noise.connect(filter);
       filter.connect(this.waterGain);
-      this.waterGain.connect(this.masterGain);
+      this.waterGain.connect(this.ambienceMasterGain);
       noise.start();
     }
   }
@@ -125,7 +146,7 @@ class SoundEngine {
 
   playTone(freq, duration, type = "sine", volume = 0.08, slideTo = null) {
     const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain) return;
+    if (!ctx || !this.sfxGain) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -141,17 +162,39 @@ class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     osc.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(this.sfxGain);
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
 
+  playHover() {
+    if (!this.ctx || !this.canPlay("hover", 120)) return;
+    this.playTone(760, 0.035, "sine", 0.02, 880);
+  }
+
   playTransition() {
+    if (!this.canPlay("transition", 150)) return;
     this.playTone(280, 0.28, "sine", 0.05, 520);
   }
 
   playClick() {
+    if (!this.canPlay("click", 45)) return;
     this.playTone(420, 0.08, "triangle", 0.07, 260);
+  }
+
+  playGate(open) {
+    this.playTone(open ? 140 : 210, 0.22, "triangle", 0.06, open ? 240 : 110);
+  }
+
+  playPressurePlate() {
+    this.playTone(330, 0.25, "sine", 0.07, 495);
+  }
+
+  playFinalAwakening() {
+    const notes = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99];
+    notes.forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 0.65, "triangle", 0.08), i * 110);
+    });
   }
 
   playPumpToggle(active) {
@@ -2502,7 +2545,11 @@ function updateSimulation(dt) {
   });
 
   if (window.PuzzleEngine) {
-    window.PuzzleEngine.updateMechanisms(lvl, dt, state.time, showFeedback);
+    window.PuzzleEngine.updateMechanisms(lvl, dt, state.time, (msg) => {
+      showFeedback(msg);
+      if (msg && msg.includes("Pressure Plate")) sound.playPressurePlate();
+      else if (msg && msg.includes("Gate")) sound.playGate(!msg.includes("shut") && !msg.includes("closed"));
+    });
   }
 
   lvl.diverters.forEach((d) => {
@@ -2997,9 +3044,16 @@ function handleCanvasClick(e) {
       } else if (mechRes.soundType === "switch" || mechRes.soundType === "diverter") {
         sound.playDiverter();
         if (state.level && state.level.gates) {
+          let anyOpen = false;
           state.level.gates.forEach((g) => {
-            if (g.open) spawnEnergyPulse(pos.x, pos.y, g.x, g.y);
+            if (g.open) {
+              anyOpen = true;
+              spawnEnergyPulse(pos.x, pos.y, g.x, g.y);
+            }
           });
+          if (mechRes.soundType === "switch" && state.level.gates.length) {
+            sound.playGate(anyOpen);
+          }
         }
       } else sound.playClick();
       spawnClickRipple(pos.x, pos.y, mechRes.soundType === "error" ? "#e05a47" : mechRes.soundType === "relic" ? "#ffe07d" : "#69f5ff");
@@ -3313,8 +3367,8 @@ function triggerVictory(remainingSpring) {
   }
   saveProgress();
 
-  sound.playVictory();
   if (isFinal) {
+    sound.playFinalAwakening();
     state.mode = "finale";
     state.finale.active = true;
     state.finale.timer = 0;
@@ -3322,6 +3376,7 @@ function triggerVictory(remainingSpring) {
     document.getElementById("objective-toast").classList.add("hidden");
     focusCameraAt(560, 2.5);
   } else {
+    sound.playVictory();
     setTimeout(() => {
       if (state.mode === "victory") {
         showOverlay("screen-victory");
@@ -3576,6 +3631,12 @@ function bindUIEvents() {
   canvas.addEventListener("click", handleCanvasClick);
   canvas.addEventListener("mousemove", handleCanvasMove);
   window.addEventListener("keydown", handleKeyDown);
+
+  document.addEventListener("mouseover", (e) => {
+    if (e.target && e.target.closest && e.target.closest(".btn-royal, .icon-btn, .mech-btn, .level-card")) {
+      sound.playHover();
+    }
+  });
 
   document.getElementById("btn-intro-begin").addEventListener("click", finishIntro);
   document.getElementById("btn-intro-skip").addEventListener("click", finishIntro);
