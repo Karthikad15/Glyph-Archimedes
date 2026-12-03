@@ -1604,6 +1604,29 @@ function drawHangingVinesAndBraziers(ctx, lvl, theme) {
   });
 }
 
+function getPointAlongPolyline(pts, tNorm) {
+  let totalLen = 0;
+  const segLens = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const l = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    segLens.push(l);
+    totalLen += l;
+  }
+  if (totalLen === 0) return pts[0];
+  let dist = tNorm * totalLen;
+  for (let i = 0; i < segLens.length; i++) {
+    if (dist <= segLens[i] || i === segLens.length - 1) {
+      const localT = segLens[i] > 0 ? dist / segLens[i] : 0;
+      return {
+        x: pts[i].x + (pts[i + 1].x - pts[i].x) * localT,
+        y: pts[i].y + (pts[i + 1].y - pts[i].y) * localT,
+      };
+    }
+    dist -= segLens[i];
+  }
+  return pts[pts.length - 1];
+}
+
 function drawChannels(ctx, lvl, theme) {
   lvl.channels.forEach((ch) => {
     const pts = ch.points;
@@ -1625,16 +1648,36 @@ function drawChannels(ctx, lvl, theme) {
     ctx.stroke();
 
     if (ch.flow > 0.2) {
+      const flowWidth = Math.min(11, 5 + ch.flow * 0.22);
+      const flowSpeed = 70 + ch.flow * 2.2;
+
       ctx.strokeStyle = "#199ee0";
-      ctx.lineWidth = 9;
+      ctx.lineWidth = flowWidth;
       ctx.stroke();
 
       ctx.strokeStyle = "#7cf5ff";
-      ctx.lineWidth = 4;
+      ctx.lineWidth = Math.max(2.5, flowWidth * 0.45);
       ctx.setLineDash([12, 14]);
-      ctx.lineDashOffset = -state.time * 95;
+      ctx.lineDashOffset = -state.time * flowSpeed;
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Animated Glowing Water Parcels
+      ctx.fillStyle = "#c4fdff";
+      for (let i = 0; i < 3; i++) {
+        const tNorm = ((state.time * (0.45 + ch.flow * 0.01) + i / 3) % 1);
+        const pt = getPointAlongPolyline(pts, tNorm);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (ch.blocked) {
+      // Visual Backed-Up / Leakage Indicator at channel entry
+      const pulse = 5 + Math.sin(state.time * 8) * 2;
+      ctx.fillStyle = "rgba(255, 168, 76, 0.75)";
+      ctx.beginPath();
+      ctx.arc(pts[0].x, pts[0].y, pulse, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   });
@@ -1645,7 +1688,8 @@ function drawBasins(ctx, lvl, theme) {
     ctx.fillStyle = "#150e09";
     ctx.fillRect(b.x, b.y, b.w, b.h);
 
-    const fillRatio = Math.max(0, Math.min(1, b.level / b.capacity));
+    if (b.visualLevel === undefined) b.visualLevel = b.level;
+    const fillRatio = Math.max(0, Math.min(1, b.visualLevel / b.capacity));
     const waterH = (b.h - 8) * fillRatio;
 
     if (waterH > 1) {
@@ -2026,12 +2070,15 @@ function getDiverter(id) {
   return state.level.diverters.find((d) => d.id === id);
 }
 
+let lastBlockFeedbackTime = -10;
+
 function updateSimulation(dt) {
   const lvl = state.level;
   if (!lvl) return;
 
   lvl.channels.forEach((ch) => {
     ch.flow = 0;
+    ch.blocked = false;
   });
 
   if (window.PuzzleEngine) {
@@ -2044,17 +2091,26 @@ function updateSimulation(dt) {
     d.animAngle += (target - d.animAngle) * Math.min(1, dt * 12);
   });
 
+  // Smooth water-level visual interpolation
+  lvl.basins.forEach((b) => {
+    if (b.visualLevel === undefined) b.visualLevel = b.level;
+    b.visualLevel += (b.level - b.visualLevel) * Math.min(1, dt * 10);
+  });
+
   const spring = lvl.basins.find((b) => b.isSource);
   if (spring && spring.level > 0) {
     spring.level = Math.max(0, spring.level - lvl.evaporationRate * dt);
   }
 
+  // Pump-driven water transfer (affected by source water pressure)
   lvl.pumps.forEach((pump) => {
     const sourceBasin = getBasin(pump.fromBasin);
     const targetChannel = getChannel(pump.toChannel);
     if (pump.active && sourceBasin && sourceBasin.level > 0.2) {
-      pump.phase += dt * 7.5;
-      const transfer = Math.min(sourceBasin.level, pump.rate * dt);
+      const pressure = 0.72 + 0.42 * (sourceBasin.level / sourceBasin.capacity);
+      pump.phase += dt * (5.5 + 3.5 * pressure);
+      const effectiveRate = pump.rate * pressure;
+      const transfer = Math.min(sourceBasin.level, effectiveRate * dt);
       sourceBasin.level -= transfer;
       if (targetChannel) {
         targetChannel.flow += transfer / dt;
@@ -2065,12 +2121,33 @@ function updateSimulation(dt) {
     }
   });
 
+  // Gravity-fed multi-reservoir transfer channels
+  lvl.channels.forEach((ch) => {
+    if (!ch.fromBasin) return;
+    const src = getBasin(ch.fromBasin);
+    if (src && src.level > 0.2) {
+      const rate = (ch.gravityRate || 12) * (0.5 + 0.5 * (src.level / src.capacity));
+      const transfer = Math.min(src.level, rate * dt);
+      src.level -= transfer;
+      ch.flow += transfer / dt;
+    }
+  });
+
   lvl.channels.forEach((ch) => {
     if (ch.flow <= 0) return;
 
     if (window.PuzzleEngine) {
       const cond = window.PuzzleEngine.evaluateChannelConditions(lvl, ch);
       if (!cond.allowed) {
+        ch.blocked = true;
+        ch.flow = 0;
+        if (Math.random() < 0.3) {
+          spawnWaterSplash(ch.points[0].x, ch.points[0].y + 6, 1);
+        }
+        if (cond.reason && state.time - lastBlockFeedbackTime > 4) {
+          lastBlockFeedbackTime = state.time;
+          showFeedback(`${cond.reason} — water leaking!`);
+        }
         return;
       }
       ch.flow *= cond.multiplier;
@@ -2090,7 +2167,15 @@ function updateSimulation(dt) {
       const dest = getBasin(ch.toBasin);
       if (dest) {
         const amount = ch.flow * dt;
-        dest.level = Math.min(dest.capacity, dest.level + amount);
+        const space = Math.max(0, dest.capacity - dest.level);
+        if (space <= 0.05 && !dest.isOverflow) {
+          // Overflow leakage when target cistern is already full
+          if (Math.random() < 0.35) {
+            spawnWaterSplash(dest.x + dest.w / 2, dest.y, 1);
+          }
+        } else {
+          dest.level = Math.min(dest.capacity, dest.level + amount);
+        }
         const endPt = ch.points[ch.points.length - 1];
         if (Math.random() < 0.45) {
           spawnWaterSplash(endPt.x, endPt.y, 1);
