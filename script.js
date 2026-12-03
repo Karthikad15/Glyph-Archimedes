@@ -1358,12 +1358,19 @@ const ACHIEVEMENTS = [
   { id: "bonus_master", icon: "★", name: "Perfectionist Engineer", desc: "Complete any optional bonus objective." },
 ];
 
+const DIFFICULTIES = {
+  explorer: { label: "EXPLORER", evapMult: 0.65, stuckThreshold: 8 },
+  adventurer: { label: "ADVENTURER", evapMult: 1.0, stuckThreshold: 14 },
+  master: { label: "MASTER", evapMult: 1.2, stuckThreshold: 22 },
+};
+
 const state = {
   mode: "title",
   currentLevelIndex: 0,
   unlockedLevel: 0,
   level: null,
   time: 0,
+  levelTime: 0,
   lastTimestamp: 0,
   hoverTarget: null,
   selectedId: null,
@@ -1371,6 +1378,10 @@ const state = {
   collectedRelics: [],
   unlockedAchievements: [],
   bonusCompleted: Array(5).fill(false),
+  bestRecords: {},
+  difficulty: "adventurer",
+  reducedMotion: false,
+  activateAltKeys: false,
   highParticles: true,
   dpr: 1,
   parallax: { x: 0, targetX: 0 },
@@ -2603,6 +2614,7 @@ function loadLevel(index, showHUD = true) {
   state.lastEtchedSteps = {};
   state.stuckTimer = 0;
   state.stuckHintShown = false;
+  state.levelTime = 0;
 
   state.level.pumps.forEach((p) => {
     p.phase = 0;
@@ -2676,10 +2688,13 @@ function updateSimulation(dt) {
     b.visualLevel += (b.level - b.visualLevel) * Math.min(1, dt * 10);
   });
 
+  const diffCfg = DIFFICULTIES[state.difficulty] || DIFFICULTIES.adventurer;
+  state.levelTime += dt;
+
   const springs = lvl.basins.filter((b) => b.isSource);
   springs.forEach((sp) => {
     if (sp.level > 0) {
-      sp.level = Math.max(0, sp.level - lvl.evaporationRate * dt);
+      sp.level = Math.max(0, sp.level - lvl.evaporationRate * diffCfg.evapMult * dt);
     }
   });
 
@@ -2808,9 +2823,10 @@ function updateSimulation(dt) {
   updateHUD();
 
   const overallProgress = totalTargetCap > 0 ? totalTargetFill / totalTargetCap : 0;
+  const diffThreshold = (DIFFICULTIES[state.difficulty] || DIFFICULTIES.adventurer).stuckThreshold;
   if (overallProgress < 0.01) {
     state.stuckTimer = (state.stuckTimer || 0) + dt;
-    if (state.stuckTimer > 14 && !state.stuckHintShown) {
+    if (state.stuckTimer > diffThreshold && !state.stuckHintShown) {
       state.stuckHintShown = true;
       showFeedback("Stuck? Press H or click ? for a puzzle hint!");
     }
@@ -3179,8 +3195,11 @@ function handleKeyDown(e) {
     return;
   }
 
-  // Activate selected mechanism with Space, Enter, or E
-  if (e.key === " " || e.key === "Enter" || e.key === "e" || e.key === "E") {
+  // Activate selected mechanism with configured keys
+  const isActKey = state.activateAltKeys
+    ? e.key === "f" || e.key === "F" || e.key === "Enter"
+    : e.key === " " || e.key === "Enter" || e.key === "e" || e.key === "E";
+  if (isActKey) {
     e.preventDefault();
     const items = getAllInteractives();
     const selected = items.find((i) => i.id === state.selectedId) || items[0];
@@ -3257,16 +3276,16 @@ function updateHUD() {
     const anyFlowing = lvl.channels.some((c) => c.flow > 0.2);
     statusEl.classList.remove("is-flowing", "is-blocked");
     if (pct >= 100) {
-      statusEl.textContent = "COMPLETE";
+      statusEl.textContent = "★ COMPLETE";
       statusEl.classList.add("is-flowing");
     } else if (anyBlocked) {
-      statusEl.textContent = "BLOCKED";
+      statusEl.textContent = "⚠ BLOCKED";
       statusEl.classList.add("is-blocked");
     } else if (anyFlowing) {
-      statusEl.textContent = "FLOWING";
+      statusEl.textContent = "✓ FLOWING";
       statusEl.classList.add("is-flowing");
     } else {
-      statusEl.textContent = "STANDBY";
+      statusEl.textContent = "⏸ STANDBY";
     }
     sound.setWaterFlowing(anyFlowing && state.mode === "playing");
   }
@@ -3288,11 +3307,17 @@ function triggerVictory(remainingSpring) {
     });
   }
 
+  const wasAlreadyCompleted = state.starsEarned[state.currentLevelIndex] > 0;
   const stars = remainingSpring >= 32 ? 3 : remainingSpring >= 14 ? 2 : 1;
   state.starsEarned[state.currentLevelIndex] = Math.max(
     state.starsEarned[state.currentLevelIndex],
     stars
   );
+  const prevRec = state.bestRecords[state.currentLevelIndex] || { bestReserve: 0, bestTime: 9999 };
+  state.bestRecords[state.currentLevelIndex] = {
+    bestReserve: Math.max(prevRec.bestReserve, Math.round(remainingSpring)),
+    bestTime: Math.min(prevRec.bestTime, Number(state.levelTime.toFixed(1))),
+  };
   if (state.currentLevelIndex < 4) {
     state.unlockedLevel = Math.max(state.unlockedLevel, state.currentLevelIndex + 1);
   }
@@ -3401,6 +3426,10 @@ function saveProgress() {
         collectedRelics: state.collectedRelics,
         unlockedAchievements: state.unlockedAchievements,
         bonusCompleted: state.bonusCompleted,
+        bestRecords: state.bestRecords,
+        difficulty: state.difficulty,
+        reducedMotion: state.reducedMotion,
+        activateAltKeys: state.activateAltKeys,
       })
     );
   } catch (e) {}
@@ -3427,6 +3456,19 @@ function loadProgress() {
     }
     if (Array.isArray(data.bonusCompleted)) {
       state.bonusCompleted = data.bonusCompleted;
+    }
+    if (data.bestRecords && typeof data.bestRecords === "object") {
+      state.bestRecords = data.bestRecords;
+    }
+    if (data.difficulty && DIFFICULTIES[data.difficulty]) {
+      state.difficulty = data.difficulty;
+    }
+    if (typeof data.reducedMotion === "boolean") {
+      state.reducedMotion = data.reducedMotion;
+      document.body.classList.toggle("reduced-motion", state.reducedMotion);
+    }
+    if (typeof data.activateAltKeys === "boolean") {
+      state.activateAltKeys = data.activateAltKeys;
     }
   } catch (e) {}
 }
@@ -3492,10 +3534,12 @@ function buildLevelGrid() {
     const isLocked = !isDemo && idx > state.unlockedLevel;
     const stars = state.starsEarned[idx];
     const diffLabel = difficulties[idx] || "Challenge";
+    const rec = state.bestRecords[idx];
+    const recText = rec ? ` • Best: ${rec.bestReserve}% (${rec.bestTime}s)` : "";
     const statusText = isLocked
       ? "🔒 Locked"
       : stars > 0
-      ? "✓ Completed"
+      ? `✓ Completed${recText}`
       : "Unlocked";
 
     const btn = document.createElement("button");
@@ -3615,15 +3659,71 @@ function bindUIEvents() {
     document.getElementById("particles-state-label").textContent = state.highParticles ? "HIGH" : "LOW";
   });
 
+  let pendingConfirmAction = null;
+  function askConfirm(title, message, onConfirm) {
+    document.getElementById("confirm-title").textContent = title;
+    document.getElementById("confirm-message").textContent = message;
+    pendingConfirmAction = onConfirm;
+    showOverlay("screen-confirm");
+  }
+
+  document.getElementById("btn-confirm-yes").addEventListener("click", () => {
+    sound.playClick();
+    const fn = pendingConfirmAction;
+    pendingConfirmAction = null;
+    showOverlay(null);
+    if (fn) fn();
+  });
+
+  document.getElementById("btn-confirm-no").addEventListener("click", () => {
+    sound.playClick();
+    pendingConfirmAction = null;
+    if (state.mode === "playing") showOverlay(null);
+    else if (state.mode === "paused") showOverlay("screen-pause");
+    else showOverlay("screen-settings");
+  });
+
+  document.getElementById("btn-settings-difficulty").addEventListener("click", () => {
+    sound.playClick();
+    const order = ["explorer", "adventurer", "master"];
+    const next = order[(order.indexOf(state.difficulty) + 1) % order.length];
+    state.difficulty = next;
+    document.getElementById("difficulty-state-label").textContent = DIFFICULTIES[next].label;
+    saveProgress();
+  });
+
+  document.getElementById("btn-settings-motion").addEventListener("click", () => {
+    sound.playClick();
+    state.reducedMotion = !state.reducedMotion;
+    document.body.classList.toggle("reduced-motion", state.reducedMotion);
+    document.getElementById("motion-state-label").textContent = state.reducedMotion ? "ON" : "OFF";
+    saveProgress();
+  });
+
+  document.getElementById("btn-settings-keys").addEventListener("click", () => {
+    sound.playClick();
+    state.activateAltKeys = !state.activateAltKeys;
+    document.getElementById("keys-state-label").textContent = state.activateAltKeys ? "F / ENTER" : "SPACE / E";
+    saveProgress();
+  });
+
   document.getElementById("btn-settings-reset").addEventListener("click", () => {
     sound.playClick();
-    state.unlockedLevel = 0;
-    state.starsEarned = Array(LEVELS.length).fill(0);
-    state.collectedRelics = [];
-    state.unlockedAchievements = [];
-    state.bonusCompleted = Array(5).fill(false);
-    saveProgress();
-    showFeedback("Campaign progress reset.");
+    askConfirm(
+      "Reset Campaign Progress?",
+      "This will clear unlocked chambers, stars, relics, achievements, and best records.",
+      () => {
+        state.unlockedLevel = 0;
+        state.starsEarned = Array(LEVELS.length).fill(0);
+        state.collectedRelics = [];
+        state.unlockedAchievements = [];
+        state.bonusCompleted = Array(5).fill(false);
+        state.bestRecords = {};
+        saveProgress();
+        showOverlay("screen-settings");
+        showFeedback("Campaign progress reset.");
+      }
+    );
   });
 
   document.getElementById("btn-settings-back").addEventListener("click", () => {
@@ -3657,17 +3757,19 @@ function bindUIEvents() {
 
   document.getElementById("btn-pause-restart").addEventListener("click", () => {
     sound.playClick();
-    transitionTo(() => {
-      showOverlay(null);
-      loadLevel(state.currentLevelIndex, true);
+    askConfirm("Restart Chamber?", "All current water progress in this chamber will reset.", () => {
+      transitionTo(() => {
+        loadLevel(state.currentLevelIndex, true);
+      });
     });
   });
 
   document.getElementById("btn-hud-restart").addEventListener("click", () => {
     sound.playClick();
-    transitionTo(() => {
-      showOverlay(null);
-      loadLevel(state.currentLevelIndex, true);
+    askConfirm("Restart Chamber?", "All current water progress in this chamber will reset.", () => {
+      transitionTo(() => {
+        loadLevel(state.currentLevelIndex, true);
+      });
     });
   });
 
@@ -3755,8 +3857,12 @@ function setupCanvas() {
 
 function update(dt) {
   state.time += dt;
-  // Smooth parallax easing
-  state.parallax.x += (state.parallax.targetX - state.parallax.x) * Math.min(1, dt * 4);
+  // Smooth parallax easing (disabled when Reduced Motion is active)
+  if (state.reducedMotion) {
+    state.parallax.x = 0;
+  } else {
+    state.parallax.x += (state.parallax.targetX - state.parallax.x) * Math.min(1, dt * 4);
+  }
 
   if (state.mode === GAME_STATES.PLAYING) {
     updateSimulation(dt);
@@ -3807,6 +3913,9 @@ function init() {
 
   window.addEventListener("resize", setupCanvas);
   loadProgress();
+  document.getElementById("difficulty-state-label").textContent = DIFFICULTIES[state.difficulty].label;
+  document.getElementById("motion-state-label").textContent = state.reducedMotion ? "ON" : "OFF";
+  document.getElementById("keys-state-label").textContent = state.activateAltKeys ? "F / ENTER" : "SPACE / E";
   initLivingWorld();
   loadLevel(0, false);
   bindUIEvents();

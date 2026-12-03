@@ -903,6 +903,21 @@ body {
   letter-spacing: 0.08em;
 }
 
+/* Accessibility: Keyboard Focus & Reduced Motion */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--cyan-glow);
+  outline-offset: 2px;
+}
+
+body.reduced-motion *,
+body.reduced-motion *::before,
+body.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 .transition-curtain {
   position: absolute;
   inset: 0;

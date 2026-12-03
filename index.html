@@ -220,6 +220,12 @@
           <h2 class="modal-title">Settings</h2>
           <div class="settings-list">
             <div class="setting-row">
+              <span>Difficulty Mode</span>
+              <button id="btn-settings-difficulty" class="btn-royal btn-small" type="button">
+                <span id="difficulty-state-label">ADVENTURER</span>
+              </button>
+            </div>
+            <div class="setting-row">
               <span>Sound Effects & Chimes</span>
               <button id="btn-settings-sound" class="btn-royal btn-small" type="button">
                 <span id="sound-state-label">ON</span>
@@ -233,6 +239,18 @@
               <span>Atmospheric Particles</span>
               <button id="btn-settings-particles" class="btn-royal btn-small" type="button">
                 <span id="particles-state-label">HIGH</span>
+              </button>
+            </div>
+            <div class="setting-row">
+              <span>Reduced Motion (Accessibility)</span>
+              <button id="btn-settings-motion" class="btn-royal btn-small" type="button">
+                <span id="motion-state-label">OFF</span>
+              </button>
+            </div>
+            <div class="setting-row">
+              <span>Activate Key Binding</span>
+              <button id="btn-settings-keys" class="btn-royal btn-small" type="button">
+                <span id="keys-state-label">SPACE / E</span>
               </button>
             </div>
             <div class="setting-row">
@@ -292,6 +310,19 @@
             <button id="btn-retry" class="btn-royal btn-royal-primary" type="button">Try Again</button>
             <button id="btn-gameover-levels" class="btn-royal" type="button">Level Selection</button>
             <button id="btn-gameover-menu" class="btn-royal" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confirmation Dialog Overlay -->
+      <div id="screen-confirm" class="overlay-screen" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="modal-card">
+          <div class="egyptian-divider"><span>◈ CONFIRM ACTION ◈</span></div>
+          <h2 id="confirm-title" class="modal-title">Confirm?</h2>
+          <p id="confirm-message" class="modal-summary">Are you sure?</p>
+          <div class="modal-actions">
+            <button id="btn-confirm-yes" class="btn-royal btn-royal-primary" type="button">Confirm</button>
+            <button id="btn-confirm-no" class="btn-royal" type="button">Cancel</button>
           </div>
         </div>
       </div>
