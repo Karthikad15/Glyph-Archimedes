@@ -1,6 +1,23 @@
 "use strict";
 
 /**
+ * Safe roundRect polyfill for older Canvas2D implementations.
+ */
+if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+    const r = Array.isArray(radii) ? radii[0] || 0 : radii || 0;
+    this.beginPath();
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+    return this;
+  };
+}
+
+/**
  * worldRenderer.js
  * Modular multi-layered fantasy-Egyptian megacity & water-engineering renderer.
  * Optimized with offscreen caching for static megacity geometry + 60fps animated layers.

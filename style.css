@@ -449,7 +449,9 @@ body {
 .modal-card {
   width: 100%;
   max-width: 520px;
-  padding: 26px 30px;
+  max-height: 92%;
+  overflow-y: auto;
+  padding: 24px 28px;
   text-align: center;
   background: linear-gradient(180deg, rgba(16, 33, 77, 0.95), rgba(7, 15, 38, 0.97));
   border: 2px solid var(--gold-bright);
@@ -916,6 +918,18 @@ body.reduced-motion *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+button,
+#game-canvas {
+  touch-action: manipulation;
+}
+
+/* Fit HUD + 16:9 Stage + Control Panel cleanly on smaller laptop screens */
+@media (max-height: 790px) and (min-width: 680px) {
+  .game-container {
+    max-width: min(980px, calc((100vh - 185px) * 1.777));
+  }
 }
 
 .transition-curtain {
