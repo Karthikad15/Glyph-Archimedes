@@ -1363,6 +1363,14 @@ function renderScene(ctx) {
   renderMidground(ctx, theme);
   renderForeground(ctx, lvl, theme);
   renderGameObjects(ctx, lvl, theme);
+
+  if (state.celebrationFlash > 0) {
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 232, 148, ${state.celebrationFlash * 0.38})`;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.restore();
+  }
+
   renderHUD();
 }
 
@@ -2350,6 +2358,10 @@ function updateLivingWorld(dt) {
     r.radius += 58 * dt;
     return r.life > 0;
   });
+
+  if (state.celebrationFlash > 0) {
+    state.celebrationFlash = Math.max(0, state.celebrationFlash - dt * 1.4);
+  }
 }
 
 /* =========================================================
@@ -2687,10 +2699,40 @@ function updateHUD() {
 
   document.getElementById("hud-reserve-fill").style.width = `${resPct}%`;
   document.getElementById("hud-reserve-text").textContent = `${resPct}%`;
+
+  const statusEl = document.getElementById("hud-puzzle-status");
+  if (statusEl) {
+    const anyBlocked = lvl.channels.some((c) => c.blocked);
+    const anyFlowing = lvl.channels.some((c) => c.flow > 0.2);
+    statusEl.classList.remove("is-flowing", "is-blocked");
+    if (pct >= 100) {
+      statusEl.textContent = "COMPLETE";
+      statusEl.classList.add("is-flowing");
+    } else if (anyBlocked) {
+      statusEl.textContent = "BLOCKED";
+      statusEl.classList.add("is-blocked");
+    } else if (anyFlowing) {
+      statusEl.textContent = "FLOWING";
+      statusEl.classList.add("is-flowing");
+    } else {
+      statusEl.textContent = "STANDBY";
+    }
+  }
 }
 
 function triggerVictory(remainingSpring) {
   state.mode = "victory";
+  state.celebrationFlash = 1.0;
+
+  if (state.level && state.level.obelisks) {
+    state.level.obelisks.forEach((ob) => {
+      spawnClickRipple(ob.x, ob.y - ob.height * 0.5, "#ffe07d");
+      for (let i = 0; i < 18; i++) {
+        spawnEtchSparkle(ob.x, ob.y - 30 - Math.random() * (ob.height - 40));
+      }
+    });
+  }
+
   const stars = remainingSpring >= 32 ? 3 : remainingSpring >= 14 ? 2 : 1;
   state.starsEarned[state.currentLevelIndex] = Math.max(
     state.starsEarned[state.currentLevelIndex],
@@ -2698,14 +2740,18 @@ function triggerVictory(remainingSpring) {
   );
 
   document.getElementById("victory-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
-  const isFinal = state.currentLevelIndex >= LEVELS.length - 1;
+  const isFinal = state.currentLevelIndex >= LEVELS.length - 2;
   document.getElementById("btn-next-level").style.display = isFinal ? "none" : "inline-flex";
   document.getElementById("victory-summary").textContent = isFinal
     ? "You have awakened every Obelisk in the Celestial Oasis of Eternity!"
     : `Chamber ${state.level.numeral} awakened with ${Math.round(remainingSpring)}% spring reserve remaining.`;
 
   sound.playVictory();
-  showOverlay("screen-victory");
+  setTimeout(() => {
+    if (state.mode === "victory") {
+      showOverlay("screen-victory");
+    }
+  }, 550);
 }
 
 function triggerGameOver() {

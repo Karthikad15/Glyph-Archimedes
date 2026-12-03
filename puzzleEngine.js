@@ -297,6 +297,10 @@ window.PuzzleEngine = (function () {
     if (lvl.movingPlatforms) {
       lvl.movingPlatforms.forEach((mp) => {
         ctx.save();
+        if (mp.aligned) {
+          ctx.shadowColor = "#ffd35c";
+          ctx.shadowBlur = 12;
+        }
         ctx.fillStyle = mp.aligned ? theme.stoneLight : theme.stoneBase;
         ctx.strokeStyle = mp.aligned ? "#69f5ff" : theme.accentGold;
         ctx.lineWidth = 2.5;
@@ -316,6 +320,10 @@ window.PuzzleEngine = (function () {
     if (lvl.rotatingBridges) {
       lvl.rotatingBridges.forEach((rb) => {
         ctx.save();
+        if (rb.connected) {
+          ctx.shadowColor = "#ffd35c";
+          ctx.shadowBlur = 14;
+        }
         ctx.translate(rb.x, rb.y);
         ctx.rotate(rb.angle);
         ctx.fillStyle = theme.stoneBase;
@@ -331,6 +339,10 @@ window.PuzzleEngine = (function () {
     if (lvl.gates) {
       lvl.gates.forEach((g) => {
         ctx.save();
+        if (g.open) {
+          ctx.shadowColor = "#ffd35c";
+          ctx.shadowBlur = 14;
+        }
         ctx.fillStyle = g.open ? "rgba(76, 242, 255, 0.25)" : "#8c3b2b";
         ctx.strokeStyle = theme.accentGold;
         ctx.lineWidth = 2;
@@ -382,6 +394,10 @@ window.PuzzleEngine = (function () {
     if (lvl.switches) {
       lvl.switches.forEach((sw) => {
         ctx.save();
+        if (sw.active && sw.usesLeft > 0) {
+          ctx.shadowColor = "#ffd35c";
+          ctx.shadowBlur = 14;
+        }
         ctx.fillStyle = sw.usesLeft > 0 ? (sw.active ? "#2ca8e6" : "#18326e") : "#3b2c26";
         ctx.strokeStyle = sw.usesLeft > 0 ? theme.accentGold : "#7a6358";
         ctx.lineWidth = 2;

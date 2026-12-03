@@ -545,6 +545,49 @@ body {
   margin: 4px 0 10px;
 }
 
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--gold-light);
+  background: rgba(24, 50, 110, 0.85);
+  border: 1px solid var(--gold-warm);
+}
+
+.status-pill.is-flowing {
+  color: #cffeff;
+  border-color: var(--cyan-glow);
+  box-shadow: 0 0 10px rgba(76, 242, 255, 0.35);
+}
+
+.status-pill.is-blocked {
+  color: #ffd7b5;
+  border-color: #ff9c47;
+  box-shadow: 0 0 10px rgba(255, 156, 71, 0.35);
+}
+
+.victory-card {
+  animation: victoryGlow 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes victoryGlow {
+  from {
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 22px rgba(244, 200, 91, 0.25);
+  }
+  to {
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 42px rgba(76, 242, 255, 0.4);
+  }
+}
+
+.gameover-card {
+  border-color: #e06b53;
+}
+
 .transition-curtain {
   position: absolute;
   inset: 0;
