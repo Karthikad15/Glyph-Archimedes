@@ -7,16 +7,234 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div class="page-backdrop" aria-hidden="true"></div>
+
   <main id="game-container" class="game-container">
-    <header class="game-header">
-      <h1>Obelisk-Etching Archimedes</h1>
+    <!-- Top Gameplay HUD Bar (Dark Royal-Blue & Gold) -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Game HUD">
+      <div class="hud-group hud-level">
+        <span class="hud-label">CURRENT LEVEL</span>
+        <span id="hud-level-name" class="hud-value">I. The Celestial Oasis</span>
+      </div>
+
+      <div class="hud-group hud-objective">
+        <span class="hud-label">WATER COLLECTED</span>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="hud-water-fill" class="progress-fill"></div>
+          <span id="hud-water-text" class="progress-text">0%</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-reserve">
+        <span class="hud-label">SPRING RESERVE</span>
+        <div class="progress-track reserve-track">
+          <div id="hud-reserve-fill" class="progress-fill reserve-fill"></div>
+          <span id="hud-reserve-text" class="progress-text">100%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-hud-pause" class="icon-btn" type="button" title="Pause Game" aria-label="Pause Game">
+          ❚❚
+        </button>
+        <button id="btn-hud-restart" class="icon-btn" type="button" title="Restart Level" aria-label="Restart Level">
+          ↻
+        </button>
+        <button id="btn-hud-sound" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
+          <span id="sound-icon-hud">🔊</span>
+        </button>
+        <button id="btn-hud-menu" class="icon-btn" type="button" title="Main Menu" aria-label="Main Menu">
+          ☰
+        </button>
+      </div>
     </header>
 
-    <canvas id="game-canvas" width="960" height="540">
-      Your browser does not support the HTML5 Canvas element.
-    </canvas>
+    <!-- Canvas Stage & Overlays -->
+    <section class="stage-wrapper">
+      <canvas id="game-canvas" width="960" height="540">
+        Your browser does not support the HTML5 Canvas element.
+      </canvas>
+
+      <!-- Current Objective Banner -->
+      <div id="objective-toast" class="objective-toast hidden">
+        <span class="toast-glyph">◈</span>
+        <span id="objective-text">Activate the Archimedes Screw to channel water to the Obelisk.</span>
+      </div>
+
+      <!-- Title Screen Overlay (Transparent over living Megacity Canvas) -->
+      <div id="screen-title" class="overlay-screen title-overlay active">
+        <div class="title-showcase">
+          <h1 class="game-title">
+            <span class="title-top">OBELISK-ETCHING</span>
+            <span class="title-bottom">ARCHIMEDES</span>
+          </h1>
+
+          <!-- Decorative Golden Wing Motif + Glowing Blue Water Crystal -->
+          <div class="winged-crystal" aria-hidden="true">
+            <svg viewBox="0 0 260 64" class="wing-svg">
+              <defs>
+                <linearGradient id="goldWingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fff4c4" />
+                  <stop offset="50%" stop-color="#f2c155" />
+                  <stop offset="100%" stop-color="#9e6418" />
+                </linearGradient>
+                <linearGradient id="crystalGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#c4fcff" />
+                  <stop offset="50%" stop-color="#33dcff" />
+                  <stop offset="100%" stop-color="#0b67b5" />
+                </linearGradient>
+              </defs>
+              <!-- Left Wing -->
+              <path d="M114 32 C88 18, 46 10, 12 16 C38 24, 62 28, 108 35 Z" fill="url(#goldWingGrad)" />
+              <path d="M112 37 C84 29, 52 26, 24 31 C48 36, 74 38, 108 40 Z" fill="url(#goldWingGrad)" opacity="0.88" />
+              <path d="M110 42 C86 38, 64 38, 42 43 C64 46, 86 45, 108 45 Z" fill="url(#goldWingGrad)" opacity="0.72" />
+              <!-- Right Wing -->
+              <path d="M146 32 C172 18, 214 10, 248 16 C222 24, 198 28, 152 35 Z" fill="url(#goldWingGrad)" />
+              <path d="M148 37 C176 29, 208 26, 236 31 C212 36, 186 38, 152 40 Z" fill="url(#goldWingGrad)" opacity="0.88" />
+              <path d="M150 42 C174 38, 196 38, 218 43 C196 46, 174 45, 152 45 Z" fill="url(#goldWingGrad)" opacity="0.72" />
+              <!-- Golden Collar & Glowing Blue Water Crystal -->
+              <polygon points="130,8 145,32 130,56 115,32" fill="url(#crystalGrad)" stroke="#fff4c4" stroke-width="2" />
+              <polygon points="130,13 139,32 130,48 121,32" fill="#9cf9ff" opacity="0.55" />
+            </svg>
+          </div>
+
+          <p class="subtitle-eyebrow">A PHYSICS PUZZLE ADVENTURE</p>
+
+          <nav class="menu-buttons" aria-label="Main Menu">
+            <button id="btn-start" class="btn-royal btn-royal-primary" type="button">
+              START ADVENTURE
+            </button>
+            <button id="btn-levels" class="btn-royal" type="button">
+              LEVEL SELECTION
+            </button>
+            <button id="btn-instructions" class="btn-royal" type="button">
+              HOW TO PLAY
+            </button>
+            <button id="btn-settings" class="btn-royal" type="button">
+              SETTINGS
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Level Selection Overlay -->
+      <div id="screen-levels" class="overlay-screen">
+        <div class="modal-card">
+          <div class="egyptian-divider"><span>◈ KINGDOM CHAMBERS ◈</span></div>
+          <h2 class="modal-title">Level Selection</h2>
+          <div id="level-grid" class="level-grid"></div>
+          <button id="btn-levels-back" class="btn-royal" type="button">Back to Title</button>
+        </div>
+      </div>
+
+      <!-- How To Play Overlay -->
+      <div id="screen-instructions" class="overlay-screen">
+        <div class="modal-card">
+          <div class="egyptian-divider"><span>◈ SCROLL OF ARCHIMEDES ◈</span></div>
+          <h2 class="modal-title">How to Play</h2>
+          <div class="instructions-list">
+            <div class="instruction-item">
+              <span class="inst-badge">1</span>
+              <div>
+                <strong>Operate Archimedes Screws</strong>
+                <p>Click any bronze screw pump (or press <code>1</code>, <code>2</code>, <code>3</code>) to rotate its spiral blades and lift turquoise water upward.</p>
+              </div>
+            </div>
+            <div class="instruction-item">
+              <span class="inst-badge">2</span>
+              <div>
+                <strong>Direct Sluice Channels</strong>
+                <p>Click glowing sluice diverters to redirect water between aqueduct branches and avoid dry sand pits.</p>
+              </div>
+            </div>
+            <div class="instruction-item">
+              <span class="inst-badge">3</span>
+              <div>
+                <strong>Etch the Sacred Obelisks</strong>
+                <p>Fill every target obelisk cistern to 100% before the spring reserve runs dry.</p>
+              </div>
+            </div>
+          </div>
+          <button id="btn-instructions-back" class="btn-royal btn-royal-primary" type="button">Return</button>
+        </div>
+      </div>
+
+      <!-- Settings Overlay -->
+      <div id="screen-settings" class="overlay-screen">
+        <div class="modal-card">
+          <div class="egyptian-divider"><span>◈ SANCTUM SETTINGS ◈</span></div>
+          <h2 class="modal-title">Settings</h2>
+          <div class="settings-list">
+            <div class="setting-row">
+              <span>Sound Effects & Chimes</span>
+              <button id="btn-settings-sound" class="btn-royal btn-small" type="button">
+                <span id="sound-state-label">ON</span>
+              </button>
+            </div>
+            <div class="setting-row">
+              <span>Atmospheric Particles</span>
+              <button id="btn-settings-particles" class="btn-royal btn-small" type="button">
+                <span id="particles-state-label">HIGH</span>
+              </button>
+            </div>
+          </div>
+          <button id="btn-settings-back" class="btn-royal btn-royal-primary" type="button">Done</button>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="screen-pause" class="overlay-screen">
+        <div class="modal-card">
+          <div class="egyptian-divider"><span>◈ TIME SUSPENDED ◈</span></div>
+          <h2 class="modal-title">Game Paused</h2>
+          <p class="modal-summary">The waters await your command.</p>
+          <div class="modal-actions">
+            <button id="btn-pause-resume" class="btn-royal btn-royal-primary" type="button">Resume</button>
+            <button id="btn-pause-restart" class="btn-royal" type="button">Restart</button>
+            <button id="btn-pause-menu" class="btn-royal" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory Overlay -->
+      <div id="screen-victory" class="overlay-screen">
+        <div class="modal-card victory-card">
+          <div class="egyptian-divider"><span>✦ OBELISK AWAKENED ✦</span></div>
+          <h2 class="modal-title">Chamber Complete!</h2>
+          <div id="victory-stars" class="stars-row" aria-label="Star Rating">★★★</div>
+          <p id="victory-summary" class="modal-summary">
+            The sacred glyphs glow with eternal light.
+          </p>
+          <div class="modal-actions">
+            <button id="btn-next-level" class="btn-royal btn-royal-primary" type="button">Next Chamber</button>
+            <button id="btn-victory-replay" class="btn-royal" type="button">Replay</button>
+            <button id="btn-victory-menu" class="btn-royal" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="screen-gameover" class="overlay-screen">
+        <div class="modal-card gameover-card">
+          <div class="egyptian-divider"><span>◈ SPRING DEPLETED ◈</span></div>
+          <h2 class="modal-title">The Sands Claim the Flow</h2>
+          <p class="modal-summary">
+            The spring reserve ran dry before all obelisks were etched. Adjust your pump timing and sluice paths!
+          </p>
+          <div class="modal-actions">
+            <button id="btn-retry" class="btn-royal btn-royal-primary" type="button">Try Again</button>
+            <button id="btn-gameover-levels" class="btn-royal" type="button">Level Selection</button>
+            <button id="btn-gameover-menu" class="btn-royal" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smooth Level Transition Curtain -->
+      <div id="transition-curtain" class="transition-curtain"></div>
+    </section>
   </main>
 
+  <script src="worldRenderer.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

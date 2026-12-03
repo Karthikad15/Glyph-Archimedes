@@ -2,74 +2,2371 @@
 
 /**
  * Obelisk-Etching Archimedes
- * Entry point and canvas initialization.
+ * Pure HTML5 Canvas, CSS, and Vanilla JS 2D Fantasy-Egyptian Physics Puzzle Game.
  */
 
-const GAME_CONFIG = {
-  title: "Obelisk-Etching Archimedes",
-  width: 960,
-  height: 540,
+const CANVAS_W = 960;
+const CANVAS_H = 540;
+
+const GAME_STATES = {
+  MAIN_MENU: "title",
+  PLAYING: "playing",
+  PAUSED: "paused",
+  LEVEL_COMPLETED: "victory",
+  GAME_OVER: "gameover",
 };
 
-/**
- * Renders a simple placeholder screen to verify that the
- * HTML5 Canvas, CSS, and JavaScript are connected properly.
- *
- * @param {CanvasRenderingContext2D} ctx
- */
-function renderPlaceholder(ctx) {
-  ctx.clearRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
+/* =========================================================
+   1. Web Audio Synthesizer (Zero External Dependencies)
+   ========================================================= */
+class SoundEngine {
+  constructor() {
+    this.enabled = true;
+    this.ctx = null;
+  }
 
-  // Background
-  ctx.fillStyle = "#20242c";
-  ctx.fillRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
+  ensureContext() {
+    if (!this.enabled) return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
 
-  // Subtle inner frame
-  ctx.strokeStyle = "#3a4150";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(16, 16, GAME_CONFIG.width - 32, GAME_CONFIG.height - 32);
+  playTone(freq, duration, type = "sine", volume = 0.08, slideTo = null) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
 
-  // Title text
-  ctx.fillStyle = "#e6c98a";
-  ctx.font = "bold 32px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(
-    GAME_CONFIG.title,
-    GAME_CONFIG.width / 2,
-    GAME_CONFIG.height / 2 - 16
-  );
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    }
 
-  // Status subtitle
-  ctx.fillStyle = "#a9b2c3";
-  ctx.font = "16px system-ui, sans-serif";
-  ctx.fillText(
-    "Project initialized — ready for gameplay implementation",
-    GAME_CONFIG.width / 2,
-    GAME_CONFIG.height / 2 + 24
-  );
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  playClick() {
+    this.playTone(420, 0.08, "triangle", 0.07, 260);
+  }
+
+  playPumpToggle(active) {
+    if (active) {
+      this.playTone(180, 0.18, "sawtooth", 0.05, 320);
+      setTimeout(() => this.playTone(520, 0.14, "sine", 0.06, 680), 60);
+    } else {
+      this.playTone(300, 0.14, "triangle", 0.05, 140);
+    }
+  }
+
+  playDiverter() {
+    this.playTone(260, 0.12, "square", 0.04, 390);
+  }
+
+  playEtchChime(step) {
+    const notes = [392, 440, 523.25, 587.33, 659.25, 783.99];
+    const freq = notes[Math.min(step, notes.length - 1)];
+    this.playTone(freq, 0.28, "sine", 0.07);
+  }
+
+  playVictory() {
+    const chord = [392, 493.88, 587.33, 783.99];
+    chord.forEach((f, idx) => {
+      setTimeout(() => this.playTone(f, 0.45, "triangle", 0.08), idx * 95);
+    });
+  }
+
+  playGameOver() {
+    this.playTone(220, 0.4, "sawtooth", 0.06, 110);
+    setTimeout(() => this.playTone(164.8, 0.55, "sine", 0.07, 98), 180);
+  }
 }
 
-/**
- * Initializes the game canvas once the DOM is ready.
- */
-function init() {
-  const canvas = document.getElementById("game-canvas");
-  if (!canvas) {
-    console.error("Game canvas element (#game-canvas) not found.");
+/* =========================================================
+   2. Fantasy-Egyptian Temple Area Themes
+   ========================================================= */
+const THEMES = {
+  courtyard: {
+    skyStops: ["#0d1638", "#342259", "#9e3f5c", "#e88446", "#ffd57e"],
+    nebulaA: "rgba(92, 198, 255, 0.22)",
+    nebulaB: "rgba(255, 168, 120, 0.2)",
+    auroraColor: "rgba(88, 245, 224, 0.65)",
+    moonX: 165,
+    moonY: 88,
+    moonColor: "rgba(130, 235, 255, 0.45)",
+    sunX: 700,
+    sunY: 162,
+    sunCore: "#fff5cc",
+    sunGlow: "rgba(255, 206, 107, 0.55)",
+    starAlpha: 0.55,
+    mistColor: "rgba(255, 198, 130, 0.22)",
+    mountainFar: "#3b2c4f",
+    mountainNear: "#5c3540",
+    pyramidLight: "#e0a259",
+    pyramidDark: "#7d4534",
+    palaceLight: "#d99b52",
+    palaceMid: "#9c6035",
+    palaceDark: "#532c22",
+    windowGlow: "#ffe28a",
+    oasisTop: "#2de2d6",
+    oasisDeep: "#0e5e73",
+    foliageDark: "#164e3f",
+    foliageLight: "#2ea36a",
+    stoneLight: "#e3aa66",
+    stoneBase: "#a86c39",
+    stoneDark: "#4a2815",
+    accentGold: "#f7cf72",
+    runeColor: "#63f2ff",
+  },
+  twinObelisks: {
+    skyStops: ["#0d1636", "#312357", "#8f3b5b", "#db6d48", "#ffc16e"],
+    nebulaA: "rgba(255, 194, 102, 0.2)",
+    nebulaB: "rgba(186, 102, 255, 0.2)",
+    auroraColor: "rgba(255, 198, 105, 0.55)",
+    moonX: 785,
+    moonY: 82,
+    moonColor: "rgba(255, 214, 135, 0.4)",
+    sunX: 250,
+    sunY: 155,
+    sunCore: "#ffefc2",
+    sunGlow: "rgba(255, 184, 92, 0.52)",
+    starAlpha: 0.6,
+    mistColor: "rgba(245, 166, 122, 0.22)",
+    mountainFar: "#32254a",
+    mountainNear: "#4f2c3c",
+    pyramidLight: "#d4914e",
+    pyramidDark: "#6e3b30",
+    palaceLight: "#cc8b4a",
+    palaceMid: "#8a5230",
+    palaceDark: "#47241e",
+    windowGlow: "#ffd975",
+    oasisTop: "#28d6cf",
+    oasisDeep: "#0c4e69",
+    foliageDark: "#14473b",
+    foliageLight: "#299464",
+    stoneLight: "#d69a58",
+    stoneBase: "#996033",
+    stoneDark: "#422313",
+    accentGold: "#f4c867",
+    runeColor: "#5eeeff",
+  },
+  aqueduct: {
+    skyStops: ["#09132b", "#1e2752", "#593463", "#b85c52", "#f2a463"],
+    nebulaA: "rgba(255, 122, 138, 0.22)",
+    nebulaB: "rgba(110, 178, 255, 0.2)",
+    auroraColor: "rgba(166, 138, 255, 0.55)",
+    moonX: 150,
+    moonY: 78,
+    moonColor: "rgba(205, 190, 255, 0.42)",
+    sunX: 480,
+    sunY: 168,
+    sunCore: "#ffe4b5",
+    sunGlow: "rgba(242, 164, 99, 0.48)",
+    starAlpha: 0.72,
+    mistColor: "rgba(186, 152, 196, 0.2)",
+    mountainFar: "#222547",
+    mountainNear: "#3c2a42",
+    pyramidLight: "#bd8355",
+    pyramidDark: "#5c3435",
+    palaceLight: "#ba8152",
+    palaceMid: "#7d4d38",
+    palaceDark: "#3e2221",
+    windowGlow: "#ffcf70",
+    oasisTop: "#36e8dc",
+    oasisDeep: "#0d5575",
+    foliageDark: "#11423a",
+    foliageLight: "#258c63",
+    stoneLight: "#c78e58",
+    stoneBase: "#8a5735",
+    stoneDark: "#381f13",
+    accentGold: "#efc062",
+    runeColor: "#6bf7ff",
+  },
+  sanctum: {
+    skyStops: ["#120924", "#3d1642", "#872348", "#cf4f38", "#ff9e52"],
+    nebulaA: "rgba(125, 245, 210, 0.22)",
+    nebulaB: "rgba(255, 110, 145, 0.24)",
+    auroraColor: "rgba(94, 245, 194, 0.6)",
+    moonX: 210,
+    moonY: 84,
+    moonColor: "rgba(165, 255, 224, 0.42)",
+    sunX: 740,
+    sunY: 172,
+    sunCore: "#ffd694",
+    sunGlow: "rgba(255, 130, 66, 0.55)",
+    starAlpha: 0.78,
+    mistColor: "rgba(224, 114, 98, 0.22)",
+    mountainFar: "#2b1636",
+    mountainNear: "#471b2d",
+    pyramidLight: "#c97447",
+    pyramidDark: "#5e2524",
+    palaceLight: "#c77646",
+    palaceMid: "#823d2a",
+    palaceDark: "#3d1816",
+    windowGlow: "#ffbe59",
+    oasisTop: "#27d6d9",
+    oasisDeep: "#0e4366",
+    foliageDark: "#154236",
+    foliageLight: "#298a5b",
+    stoneLight: "#d1844d",
+    stoneBase: "#8f4e2b",
+    stoneDark: "#3b1b0e",
+    accentGold: "#ffd269",
+    runeColor: "#75f8ff",
+  },
+  celestialOasis: {
+    skyStops: ["#060d24", "#12214d", "#2c3875", "#694985", "#d48872"],
+    nebulaA: "rgba(88, 225, 255, 0.26)",
+    nebulaB: "rgba(255, 210, 120, 0.24)",
+    auroraColor: "rgba(105, 250, 255, 0.75)",
+    moonX: 205,
+    moonY: 76,
+    moonColor: "rgba(135, 245, 255, 0.5)",
+    sunX: 520,
+    sunY: 145,
+    sunCore: "#fff4d9",
+    sunGlow: "rgba(170, 210, 255, 0.45)",
+    starAlpha: 0.95,
+    mistColor: "rgba(128, 196, 224, 0.2)",
+    mountainFar: "#162142",
+    mountainNear: "#272d54",
+    pyramidLight: "#c49c6e",
+    pyramidDark: "#4a3e5e",
+    palaceLight: "#cfa56b",
+    palaceMid: "#7d5b4f",
+    palaceDark: "#332536",
+    windowGlow: "#73f5ff",
+    oasisTop: "#4cf5e8",
+    oasisDeep: "#0c5785",
+    foliageDark: "#0f4a43",
+    foliageLight: "#27a87c",
+    stoneLight: "#d9b073",
+    stoneBase: "#8f6545",
+    stoneDark: "#32211d",
+    accentGold: "#ffe082",
+    runeColor: "#82ffff",
+  },
+};
+
+/* =========================================================
+   3. Level Definitions (5 Distinct Temple Chambers)
+   ========================================================= */
+const LEVELS = [
+  {
+    id: 0,
+    numeral: "I",
+    name: "The Celestial Oasis",
+    themeKey: "courtyard",
+    objective: "Click the Archimedes Screw (or press 1) to lift spring water to the Obelisk.",
+    evaporationRate: 1.4,
+    platforms: [
+      { x: 24, y: 450, w: 912, h: 90, style: "floor" },
+      { x: 320, y: 270, w: 580, h: 36, style: "ledge" },
+      { x: 108, y: 310, w: 34, h: 140, style: "pillar" },
+      { x: 860, y: 120, w: 38, h: 330, style: "pillar" },
+    ],
+    braziers: [
+      { x: 125, y: 304 },
+      { x: 879, y: 114 },
+    ],
+    basins: [
+      { id: "spring", x: 60, y: 370, w: 220, h: 80, level: 100, capacity: 100, isSource: true },
+      { id: "ob1_basin", x: 640, y: 375, w: 170, h: 75, level: 0, capacity: 72, isTarget: true },
+    ],
+    pumps: [
+      {
+        id: "p1",
+        key: "1",
+        x1: 235,
+        y1: 410,
+        x2: 360,
+        y2: 245,
+        fromBasin: "spring",
+        toChannel: "ch1",
+        rate: 16,
+        active: false,
+      },
+    ],
+    diverters: [],
+    channels: [
+      {
+        id: "ch1",
+        points: [
+          { x: 360, y: 248 },
+          { x: 725, y: 248 },
+          { x: 725, y: 380 },
+        ],
+        toBasin: "ob1_basin",
+        flow: 0,
+      },
+    ],
+    obelisks: [
+      { id: "ob1", x: 725, y: 375, width: 56, height: 195, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "△"] },
+    ],
+  },
+  {
+    id: 1,
+    numeral: "II",
+    name: "The Golden Aqueducts",
+    themeKey: "twinObelisks",
+    objective: "Pump water up, then toggle the Sluice Diverter to fill both Sacred Obelisks.",
+    evaporationRate: 1.4,
+    platforms: [
+      { x: 20, y: 460, w: 920, h: 80, style: "floor" },
+      { x: 250, y: 255, w: 460, h: 34, style: "ledge" },
+      { x: 60, y: 150, w: 34, h: 310, style: "pillar" },
+      { x: 870, y: 150, w: 34, h: 310, style: "pillar" },
+    ],
+    braziers: [
+      { x: 77, y: 144 },
+      { x: 887, y: 144 },
+    ],
+    basins: [
+      { id: "spring", x: 95, y: 382, w: 190, h: 78, level: 100, capacity: 100, isSource: true },
+      { id: "ob1_basin", x: 400, y: 385, w: 150, h: 75, level: 0, capacity: 38, isTarget: true },
+      { id: "ob2_basin", x: 690, y: 385, w: 155, h: 75, level: 0, capacity: 38, isTarget: true },
+    ],
+    pumps: [
+      {
+        id: "p1",
+        key: "1",
+        x1: 240,
+        y1: 420,
+        x2: 340,
+        y2: 235,
+        fromBasin: "spring",
+        toChannel: "ch_main",
+        rate: 17,
+        active: false,
+      },
+    ],
+    diverters: [
+      { id: "div1", x: 475, y: 222, state: 0, labels: ["LEFT", "RIGHT"] },
+    ],
+    channels: [
+      {
+        id: "ch_main",
+        points: [
+          { x: 340, y: 235 },
+          { x: 475, y: 235 },
+        ],
+        toDiverter: "div1",
+        flow: 0,
+      },
+      {
+        id: "ch_left",
+        fromDiverter: "div1",
+        diverterState: 0,
+        points: [
+          { x: 475, y: 235 },
+          { x: 475, y: 390 },
+        ],
+        toBasin: "ob1_basin",
+        flow: 0,
+      },
+      {
+        id: "ch_right",
+        fromDiverter: "div1",
+        diverterState: 1,
+        points: [
+          { x: 475, y: 235 },
+          { x: 765, y: 235 },
+          { x: 765, y: 390 },
+        ],
+        toBasin: "ob2_basin",
+        flow: 0,
+      },
+    ],
+    obelisks: [
+      { id: "ob1", x: 475, y: 385, width: 48, height: 175, basinId: "ob1_basin", symbols: ["☥", "◈", "☀", "△"] },
+      { id: "ob2", x: 765, y: 385, width: 48, height: 175, basinId: "ob2_basin", symbols: ["𓂀", "◈", "☀", "☥"] },
+    ],
+  },
+  {
+    id: 2,
+    numeral: "III",
+    name: "The Guardian Citadel",
+    themeKey: "aqueduct",
+    objective: "Chain two Archimedes Screws across tiers and avoid the dry Sand Pit!",
+    evaporationRate: 1.45,
+    platforms: [
+      { x: 20, y: 468, w: 920, h: 72, style: "floor" },
+      { x: 230, y: 325, w: 300, h: 32, style: "ledge" },
+      { x: 520, y: 185, w: 360, h: 32, style: "ledge" },
+      { x: 36, y: 130, w: 32, h: 338, style: "pillar" },
+    ],
+    braziers: [
+      { x: 52, y: 124 },
+      { x: 865, y: 179 },
+    ],
+    basins: [
+      { id: "spring", x: 70, y: 390, w: 160, h: 78, level: 100, capacity: 100, isSource: true },
+      { id: "mid_pool", x: 320, y: 265, w: 145, h: 60, level: 0, capacity: 80 },
+      { id: "sand_pit", x: 530, y: 408, w: 110, h: 60, level: 0, capacity: 999, isOverflow: true },
+      { id: "ob1_basin", x: 710, y: 388, w: 170, h: 80, level: 0, capacity: 72, isTarget: true },
+    ],
+    pumps: [
+      {
+        id: "p1",
+        key: "1",
+        x1: 195,
+        y1: 425,
+        x2: 295,
+        y2: 260,
+        fromBasin: "spring",
+        toChannel: "ch_tier1",
+        rate: 18,
+        active: false,
+      },
+      {
+        id: "p2",
+        key: "2",
+        x1: 440,
+        y1: 292,
+        x2: 545,
+        y2: 162,
+        fromBasin: "mid_pool",
+        toChannel: "ch_tier2",
+        rate: 18,
+        active: false,
+      },
+    ],
+    diverters: [
+      { id: "div1", x: 585, y: 150, state: 1, labels: ["PIT", "OBELISK"] },
+    ],
+    channels: [
+      {
+        id: "ch_tier1",
+        points: [
+          { x: 295, y: 260 },
+          { x: 385, y: 260 },
+          { x: 385, y: 270 },
+        ],
+        toBasin: "mid_pool",
+        flow: 0,
+      },
+      {
+        id: "ch_tier2",
+        points: [
+          { x: 545, y: 162 },
+          { x: 585, y: 162 },
+        ],
+        toDiverter: "div1",
+        flow: 0,
+      },
+      {
+        id: "ch_waste",
+        fromDiverter: "div1",
+        diverterState: 0,
+        points: [
+          { x: 585, y: 162 },
+          { x: 585, y: 412 },
+        ],
+        toBasin: "sand_pit",
+        flow: 0,
+      },
+      {
+        id: "ch_obelisk",
+        fromDiverter: "div1",
+        diverterState: 1,
+        points: [
+          { x: 585, y: 162 },
+          { x: 795, y: 162 },
+          { x: 795, y: 392 },
+        ],
+        toBasin: "ob1_basin",
+        flow: 0,
+      },
+    ],
+    obelisks: [
+      { id: "ob1", x: 795, y: 388, width: 56, height: 195, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "△"] },
+    ],
+  },
+  {
+    id: 3,
+    numeral: "IV",
+    name: "The Shattered Labyrinth",
+    themeKey: "sanctum",
+    objective: "Use all 3 Screws and the Diverter to awaken the Grand Twin Obelisks!",
+    evaporationRate: 1.35,
+    platforms: [
+      { x: 20, y: 472, w: 920, h: 68, style: "floor" },
+      { x: 180, y: 325, w: 280, h: 30, style: "ledge" },
+      { x: 470, y: 200, w: 410, h: 30, style: "ledge" },
+      { x: 890, y: 110, w: 34, h: 362, style: "pillar" },
+    ],
+    braziers: [
+      { x: 907, y: 104 },
+      { x: 195, y: 319 },
+    ],
+    basins: [
+      { id: "spring", x: 45, y: 394, w: 155, h: 78, level: 100, capacity: 100, isSource: true },
+      { id: "mid_pool", x: 265, y: 268, w: 135, h: 57, level: 0, capacity: 80 },
+      { id: "ob1_basin", x: 495, y: 394, w: 145, h: 78, level: 0, capacity: 36, isTarget: true },
+      { id: "ob2_basin", x: 720, y: 394, w: 150, h: 78, level: 0, capacity: 36, isTarget: true },
+    ],
+    pumps: [
+      {
+        id: "p1",
+        key: "1",
+        x1: 165,
+        y1: 430,
+        x2: 245,
+        y2: 265,
+        fromBasin: "spring",
+        toChannel: "ch_1",
+        rate: 18,
+        active: false,
+      },
+      {
+        id: "p2",
+        key: "2",
+        x1: 375,
+        y1: 294,
+        x2: 490,
+        y2: 178,
+        fromBasin: "mid_pool",
+        toChannel: "ch_2",
+        rate: 18,
+        active: false,
+      },
+      {
+        id: "p3",
+        key: "3",
+        x1: 120,
+        y1: 425,
+        x2: 215,
+        y2: 265,
+        fromBasin: "spring",
+        toChannel: "ch_1b",
+        rate: 14,
+        active: false,
+      },
+    ],
+    diverters: [
+      { id: "div1", x: 565, y: 164, state: 0, labels: ["WEST", "EAST"] },
+    ],
+    channels: [
+      {
+        id: "ch_1",
+        points: [
+          { x: 245, y: 265 },
+          { x: 330, y: 265 },
+          { x: 330, y: 274 },
+        ],
+        toBasin: "mid_pool",
+        flow: 0,
+      },
+      {
+        id: "ch_1b",
+        points: [
+          { x: 215, y: 265 },
+          { x: 315, y: 265 },
+          { x: 315, y: 274 },
+        ],
+        toBasin: "mid_pool",
+        flow: 0,
+      },
+      {
+        id: "ch_2",
+        points: [
+          { x: 490, y: 178 },
+          { x: 565, y: 178 },
+        ],
+        toDiverter: "div1",
+        flow: 0,
+      },
+      {
+        id: "ch_west",
+        fromDiverter: "div1",
+        diverterState: 0,
+        points: [
+          { x: 565, y: 178 },
+          { x: 565, y: 398 },
+        ],
+        toBasin: "ob1_basin",
+        flow: 0,
+      },
+      {
+        id: "ch_east",
+        fromDiverter: "div1",
+        diverterState: 1,
+        points: [
+          { x: 565, y: 178 },
+          { x: 795, y: 178 },
+          { x: 795, y: 398 },
+        ],
+        toBasin: "ob2_basin",
+        flow: 0,
+      },
+    ],
+    obelisks: [
+      { id: "ob1", x: 565, y: 394, width: 46, height: 170, basinId: "ob1_basin", symbols: ["☥", "☀", "◈", "△"] },
+      { id: "ob2", x: 795, y: 394, width: 46, height: 170, basinId: "ob2_basin", symbols: ["𓂀", "☀", "◈", "☥"] },
+    ],
+  },
+  {
+    id: 4,
+    numeral: "V",
+    name: "The Eternal Obelisk",
+    themeKey: "celestialOasis",
+    objective: "Route water across 2 Diverters & 2 Screws to awaken the Celestial Twin Obelisks!",
+    evaporationRate: 1.3,
+    platforms: [
+      { x: 20, y: 472, w: 920, h: 68, style: "floor" },
+      { x: 185, y: 325, w: 230, h: 30, style: "ledge" },
+      { x: 395, y: 188, w: 490, h: 30, style: "ledge" },
+      { x: 40, y: 115, w: 32, h: 357, style: "pillar" },
+      { x: 895, y: 115, w: 32, h: 357, style: "pillar" },
+    ],
+    braziers: [
+      { x: 56, y: 109 },
+      { x: 911, y: 109 },
+    ],
+    basins: [
+      { id: "spring", x: 75, y: 394, w: 145, h: 78, level: 100, capacity: 100, isSource: true },
+      { id: "mid_pool", x: 245, y: 268, w: 130, h: 57, level: 0, capacity: 75 },
+      { id: "sand_pit", x: 405, y: 412, w: 100, h: 60, level: 0, capacity: 999, isOverflow: true },
+      { id: "ob1_basin", x: 545, y: 394, w: 135, h: 78, level: 0, capacity: 35, isTarget: true },
+      { id: "ob2_basin", x: 735, y: 394, w: 135, h: 78, level: 0, capacity: 35, isTarget: true },
+    ],
+    pumps: [
+      {
+        id: "p1",
+        key: "1",
+        x1: 180,
+        y1: 428,
+        x2: 245,
+        y2: 262,
+        fromBasin: "spring",
+        toChannel: "ch_1",
+        rate: 19,
+        active: false,
+      },
+      {
+        id: "p2",
+        key: "2",
+        x1: 355,
+        y1: 292,
+        x2: 430,
+        y2: 164,
+        fromBasin: "mid_pool",
+        toChannel: "ch_2",
+        rate: 19,
+        active: false,
+      },
+    ],
+    diverters: [
+      { id: "div1", x: 465, y: 152, state: 1, labels: ["VOID", "SANCTUM"] },
+      { id: "div2", x: 615, y: 152, state: 0, labels: ["SOLAR", "LUNAR"] },
+    ],
+    channels: [
+      {
+        id: "ch_1",
+        points: [
+          { x: 245, y: 262 },
+          { x: 310, y: 262 },
+          { x: 310, y: 274 },
+        ],
+        toBasin: "mid_pool",
+        flow: 0,
+      },
+      {
+        id: "ch_2",
+        points: [
+          { x: 430, y: 164 },
+          { x: 465, y: 164 },
+        ],
+        toDiverter: "div1",
+        flow: 0,
+      },
+      {
+        id: "ch_void",
+        fromDiverter: "div1",
+        diverterState: 0,
+        points: [
+          { x: 465, y: 164 },
+          { x: 455, y: 416 },
+        ],
+        toBasin: "sand_pit",
+        flow: 0,
+      },
+      {
+        id: "ch_bridge",
+        fromDiverter: "div1",
+        diverterState: 1,
+        points: [
+          { x: 465, y: 164 },
+          { x: 615, y: 164 },
+        ],
+        toDiverter: "div2",
+        flow: 0,
+      },
+      {
+        id: "ch_solar",
+        fromDiverter: "div2",
+        diverterState: 0,
+        points: [
+          { x: 615, y: 164 },
+          { x: 615, y: 398 },
+        ],
+        toBasin: "ob1_basin",
+        flow: 0,
+      },
+      {
+        id: "ch_lunar",
+        fromDiverter: "div2",
+        diverterState: 1,
+        points: [
+          { x: 615, y: 164 },
+          { x: 802, y: 164 },
+          { x: 802, y: 398 },
+        ],
+        toBasin: "ob2_basin",
+        flow: 0,
+      },
+    ],
+    obelisks: [
+      { id: "ob1", x: 615, y: 394, width: 46, height: 175, basinId: "ob1_basin", symbols: ["☀", "☥", "◈", "△"] },
+      { id: "ob2", x: 802, y: 394, width: 46, height: 175, basinId: "ob2_basin", symbols: ["𓂀", "◈", "☥", "✦"] },
+    ],
+  },
+];
+
+/* =========================================================
+   4. Game State, Cached Backdrop & Living World Pools
+   ========================================================= */
+const sound = new SoundEngine();
+
+const state = {
+  mode: "title",
+  currentLevelIndex: 0,
+  level: null,
+  time: 0,
+  lastTimestamp: 0,
+  hoverTarget: null,
+  starsEarned: Array(LEVELS.length).fill(0),
+  highParticles: true,
+  dpr: 1,
+  parallax: { x: 0, targetX: 0 },
+  lastEtchedSteps: {},
+  bgCache: null,
+  bgCacheThemeKey: null,
+  stars: [],
+  clouds: [],
+  birds: [],
+  butterflies: [],
+  magicMotes: [],
+  waterParticles: [],
+  etchParticles: [],
+};
+
+function initLivingWorld() {
+  state.stars = Array.from({ length: 65 }, () => ({
+    x: Math.random() * CANVAS_W,
+    y: Math.random() * 210,
+    r: 0.6 + Math.random() * 1.4,
+    twinkleSpeed: 1.5 + Math.random() * 3.5,
+    phase: Math.random() * Math.PI * 2,
+  }));
+
+  state.clouds = Array.from({ length: 7 }, (_, i) => ({
+    x: (i / 7) * (CANVAS_W + 220) - 100,
+    y: 48 + (i % 3) * 34 + Math.random() * 14,
+    w: 120 + Math.random() * 90,
+    h: 26 + Math.random() * 16,
+    speed: 4 + Math.random() * 6,
+  }));
+
+  state.birds = Array.from({ length: 6 }, (_, i) => ({
+    x: Math.random() * CANVAS_W,
+    y: 85 + (i % 3) * 32 + Math.random() * 20,
+    speed: 22 + Math.random() * 16,
+    flapOffset: Math.random() * Math.PI * 2,
+    scale: 0.65 + Math.random() * 0.45,
+  }));
+
+  state.butterflies = Array.from({ length: 7 }, () => ({
+    baseX: 100 + Math.random() * (CANVAS_W - 200),
+    baseY: 320 + Math.random() * 100,
+    x: 0,
+    y: 0,
+    phase: Math.random() * Math.PI * 2,
+    color: Math.random() > 0.5 ? "#ffd76b" : "#69f5ff",
+  }));
+
+  state.magicMotes = Array.from({ length: 48 }, () => ({
+    x: Math.random() * CANVAS_W,
+    y: Math.random() * CANVAS_H,
+    r: 0.9 + Math.random() * 2.1,
+    vx: 6 + Math.random() * 14,
+    vy: -4 - Math.random() * 10,
+    phase: Math.random() * Math.PI * 2,
+    isTurquoise: Math.random() > 0.62,
+  }));
+}
+
+function spawnWaterSplash(x, y, count = 2) {
+  if (state.waterParticles.length > 160) return;
+  for (let i = 0; i < count; i++) {
+    state.waterParticles.push({
+      x: x + (Math.random() - 0.5) * 16,
+      y,
+      vx: (Math.random() - 0.5) * 48,
+      vy: -28 - Math.random() * 48,
+      life: 0.45 + Math.random() * 0.35,
+      maxLife: 0.8,
+      r: 1.5 + Math.random() * 2.3,
+    });
+  }
+}
+
+function spawnEtchSparkle(x, y) {
+  if (state.etchParticles.length > 100) return;
+  state.etchParticles.push({
+    x: x + (Math.random() - 0.5) * 34,
+    y,
+    vx: (Math.random() - 0.5) * 20,
+    vy: -22 - Math.random() * 30,
+    life: 0.9 + Math.random() * 0.6,
+    maxLife: 1.5,
+    r: 1.5 + Math.random() * 2.2,
+    color: Math.random() > 0.35 ? "#5cf2ff" : "#ffe07d",
+  });
+}
+
+/* =========================================================
+   5. Offscreen-Cached Grand Kingdom Backdrop
+   ========================================================= */
+function buildStaticKingdomCache(themeKey) {
+  if (state.bgCache && state.bgCacheThemeKey === themeKey) {
+    return state.bgCache;
+  }
+
+  const theme = THEMES[themeKey];
+  const off = document.createElement("canvas");
+  off.width = CANVAS_W;
+  off.height = CANVAS_H;
+  const ctx = off.getContext("2d");
+
+  // 1. Far Misty Mountain Range
+  ctx.fillStyle = theme.mountainFar;
+  ctx.beginPath();
+  ctx.moveTo(0, 320);
+  const farPeaks = [
+    [70, 232], [155, 272], [250, 212], [355, 265], [460, 224],
+    [575, 275], [685, 215], [790, 262], [895, 222], [960, 268],
+  ];
+  farPeaks.forEach(([px, py]) => ctx.lineTo(px, py));
+  ctx.lineTo(CANVAS_W, CANVAS_H);
+  ctx.lineTo(0, CANVAS_H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Atmospheric mist band over far mountains
+  const mistGrad1 = ctx.createLinearGradient(0, 210, 0, 330);
+  mistGrad1.addColorStop(0, "rgba(255,255,255,0)");
+  mistGrad1.addColorStop(1, theme.mistColor);
+  ctx.fillStyle = mistGrad1;
+  ctx.fillRect(0, 210, CANVAS_W, 120);
+
+  // 2. Distant Grand Pyramids with Golden Capstones
+  drawDetailedPyramid(ctx, 160, 315, 210, 138, theme);
+  drawDetailedPyramid(ctx, 325, 322, 135, 90, theme);
+  drawDetailedPyramid(ctx, 815, 318, 175, 114, theme);
+
+  // 3. Enormous Fantasy Ancient Kingdom Citadel (Palaces, Domes, Towers, Gates)
+  drawPalaceComplex(ctx, theme);
+
+  // 4. Midground Mountain & Oasis Terraces
+  ctx.fillStyle = theme.mountainNear;
+  ctx.beginPath();
+  ctx.moveTo(0, 360);
+  ctx.quadraticCurveTo(180, 315, 380, 355);
+  ctx.quadraticCurveTo(600, 390, 770, 342);
+  ctx.quadraticCurveTo(880, 320, CANVAS_W, 350);
+  ctx.lineTo(CANVAS_W, CANVAS_H);
+  ctx.lineTo(0, CANVAS_H);
+  ctx.closePath();
+  ctx.fill();
+
+  // 5. Lush Oasis Garden Banks
+  const gardenGrad = ctx.createLinearGradient(0, 345, 0, 440);
+  gardenGrad.addColorStop(0, theme.foliageLight);
+  gardenGrad.addColorStop(1, theme.foliageDark);
+  ctx.fillStyle = gardenGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, 382);
+  ctx.quadraticCurveTo(170, 352, 340, 382);
+  ctx.quadraticCurveTo(540, 345, 740, 380);
+  ctx.quadraticCurveTo(860, 355, CANVAS_W, 376);
+  ctx.lineTo(CANVAS_W, CANVAS_H);
+  ctx.lineTo(0, CANVAS_H);
+  ctx.closePath();
+  ctx.fill();
+
+  // 6. Ancient Stone Bridge spanning the Oasis River
+  drawAncientBridge(ctx, 385, 370, 195, theme);
+
+  // 7. Guardian Statues flanking the Temple Entrance
+  drawGuardianStatue(ctx, 92, 378, 1, theme);
+  drawGuardianStatue(ctx, 868, 376, -1, theme);
+
+  state.bgCache = off;
+  state.bgCacheThemeKey = themeKey;
+  return off;
+}
+
+function drawDetailedPyramid(ctx, cx, baseY, width, height, theme) {
+  const apexY = baseY - height;
+  const leftX = cx - width / 2;
+  const rightX = cx + width / 2;
+  const ridgeX = cx + width * 0.1;
+
+  ctx.fillStyle = theme.pyramidLight;
+  ctx.beginPath();
+  ctx.moveTo(cx, apexY);
+  ctx.lineTo(rightX, baseY);
+  ctx.lineTo(ridgeX, baseY);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = theme.pyramidDark;
+  ctx.beginPath();
+  ctx.moveTo(cx, apexY);
+  ctx.lineTo(ridgeX, baseY);
+  ctx.lineTo(leftX, baseY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Golden Capstone
+  const capH = height * 0.15;
+  ctx.fillStyle = theme.accentGold;
+  ctx.beginPath();
+  ctx.moveTo(cx, apexY);
+  ctx.lineTo(cx + (width * 0.08), apexY + capH);
+  ctx.lineTo(cx - (width * 0.06), apexY + capH);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawPalaceComplex(ctx, theme) {
+  // Left Grand Temple Palace with Dome & Towers
+  drawPalaceTower(ctx, 410, 212, 34, 130, theme);
+  drawPalaceTower(ctx, 565, 206, 36, 136, theme);
+
+  // Central Palace Hall & Golden Dome
+  ctx.fillStyle = theme.palaceMid;
+  ctx.fillRect(435, 242, 140, 105);
+  ctx.fillStyle = theme.palaceLight;
+  ctx.fillRect(440, 242, 65, 105);
+
+  // Golden Dome
+  ctx.fillStyle = theme.accentGold;
+  ctx.beginPath();
+  ctx.arc(505, 242, 38, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = "#fff2c2";
+  ctx.beginPath();
+  ctx.arc(496, 230, 12, Math.PI, 0);
+  ctx.fill();
+
+  // Spire finial
+  ctx.fillRect(503, 188, 4, 18);
+
+  // Arched Colonnade Windows
+  for (let wx = 452; wx <= 548; wx += 22) {
+    ctx.fillStyle = theme.palaceDark;
+    ctx.beginPath();
+    ctx.roundRect(wx, 265, 12, 24, [6, 6, 0, 0]);
+    ctx.fill();
+    ctx.fillStyle = theme.windowGlow;
+    ctx.globalAlpha = 0.72;
+    ctx.beginPath();
+    ctx.roundRect(wx + 2, 267, 8, 20, [4, 4, 0, 0]);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // Grand Staircase leading down to Oasis
+  for (let s = 0; s < 6; s++) {
+    ctx.fillStyle = s % 2 === 0 ? theme.palaceLight : theme.palaceMid;
+    ctx.fillRect(465 - s * 5, 315 + s * 6, 80 + s * 10, 6);
+  }
+
+  // Right Monumental Pylon Gate & Distant Obelisks
+  ctx.fillStyle = theme.palaceDark;
+  ctx.fillRect(655, 232, 34, 115);
+  ctx.fillRect(705, 232, 34, 115);
+  ctx.fillStyle = theme.palaceLight;
+  ctx.fillRect(650, 224, 94, 12);
+
+  // Distant Palace Obelisks
+  drawMiniObelisk(ctx, 638, 342, 16, 86, theme);
+  drawMiniObelisk(ctx, 756, 342, 16, 86, theme);
+
+  // Atmospheric Mist over Kingdom Base
+  const mist = ctx.createLinearGradient(0, 285, 0, 360);
+  mist.addColorStop(0, "rgba(255,255,255,0)");
+  mist.addColorStop(1, theme.mistColor);
+  ctx.fillStyle = mist;
+  ctx.fillRect(380, 285, 420, 75);
+}
+
+function drawPalaceTower(ctx, x, y, w, h, theme) {
+  ctx.fillStyle = theme.palaceDark;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = theme.palaceLight;
+  ctx.fillRect(x, y, w * 0.45, h);
+
+  // Ornate Crown
+  ctx.fillStyle = theme.accentGold;
+  ctx.fillRect(x - 3, y - 6, w + 6, 7);
+  ctx.beginPath();
+  ctx.moveTo(x + w / 2, y - 24);
+  ctx.lineTo(x + w - 2, y - 6);
+  ctx.lineTo(x + 2, y - 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Glowing Tower Windows
+  for (let wy = y + 20; wy < y + h - 30; wy += 28) {
+    ctx.fillStyle = theme.windowGlow;
+    ctx.beginPath();
+    ctx.roundRect(x + w / 2 - 4, wy, 8, 14, [4, 4, 0, 0]);
+    ctx.fill();
+  }
+}
+
+function drawMiniObelisk(ctx, cx, baseY, w, h, theme) {
+  ctx.fillStyle = theme.palaceMid;
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2, baseY);
+  ctx.lineTo(cx - w * 0.3, baseY - h + 14);
+  ctx.lineTo(cx, baseY - h);
+  ctx.lineTo(cx + w * 0.3, baseY - h + 14);
+  ctx.lineTo(cx + w / 2, baseY);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = theme.accentGold;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.3, baseY - h + 14);
+  ctx.lineTo(cx, baseY - h);
+  ctx.lineTo(cx + w * 0.3, baseY - h + 14);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawAncientBridge(ctx, x, y, w, theme) {
+  ctx.fillStyle = theme.palaceMid;
+  ctx.fillRect(x, y, w, 14);
+  ctx.fillStyle = theme.accentGold;
+  ctx.fillRect(x, y, w, 3);
+
+  // Bridge Arches
+  ctx.fillStyle = theme.palaceDark;
+  for (let i = 0; i < 3; i++) {
+    const ax = x + 16 + i * 58;
+    ctx.fillRect(ax, y + 14, 14, 26);
+  }
+}
+
+function drawGuardianStatue(ctx, x, y, dir, theme) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+
+  // Pedestal
+  ctx.fillStyle = theme.palaceDark;
+  ctx.fillRect(-18, -14, 36, 14);
+  ctx.fillStyle = theme.accentGold;
+  ctx.fillRect(-20, -16, 40, 3);
+
+  // Seated Pharaoh/Anubis Silhouette
+  ctx.fillStyle = theme.palaceMid;
+  ctx.fillRect(-12, -52, 22, 38);
+  ctx.fillStyle = theme.palaceLight;
+  ctx.beginPath();
+  ctx.arc(0, -60, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Royal Crown / Ears
+  ctx.fillStyle = theme.accentGold;
+  ctx.beginPath();
+  ctx.moveTo(-6, -68);
+  ctx.lineTo(0, -82);
+  ctx.lineTo(6, -68);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/* =========================================================
+   6. Living World & Playable Scene Renderer
+   ========================================================= */
+function renderSky(ctx, theme) {
+  window.WorldRenderer.renderSky(ctx, theme, state);
+}
+
+function renderDistantArchitecture(ctx, themeKey, theme) {
+  window.WorldRenderer.renderDistantArchitecture(ctx, themeKey, theme, state);
+}
+
+function renderBackground(ctx, themeKey, theme) {
+  renderSky(ctx, theme);
+  renderDistantArchitecture(ctx, themeKey, theme);
+}
+
+function renderMidground(ctx, theme) {
+  window.WorldRenderer.renderMidground(ctx, theme, state);
+}
+
+function renderForeground(ctx, lvl, theme) {
+  if (!lvl) return;
+  drawTemplePlatforms(ctx, lvl, theme);
+  drawHangingVinesAndBraziers(ctx, lvl, theme);
+}
+
+function renderGameObjects(ctx, lvl, theme) {
+  if (lvl) {
+    drawChannels(ctx, lvl, theme);
+    drawBasins(ctx, lvl, theme);
+    drawObelisks(ctx, lvl, theme);
+    drawPumps(ctx, lvl, theme);
+    drawDiverters(ctx, lvl, theme);
+  }
+  drawParticles(ctx);
+  drawMagicalMotes(ctx);
+}
+
+function renderHUD() {
+  if (state.mode === GAME_STATES.PLAYING) {
+    updateHUD();
+  }
+}
+
+function renderScene(ctx) {
+  const lvl = state.level;
+  const themeKey = lvl ? lvl.themeKey : "courtyard";
+  const theme = THEMES[themeKey];
+
+  renderBackground(ctx, themeKey, theme);
+  renderMidground(ctx, theme);
+  renderForeground(ctx, lvl, theme);
+  renderGameObjects(ctx, lvl, theme);
+  renderHUD();
+}
+
+function drawCinematicSky(ctx, theme) {
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_H * 0.78);
+  skyGrad.addColorStop(0, theme.skyStops[0]);
+  skyGrad.addColorStop(0.28, theme.skyStops[1]);
+  skyGrad.addColorStop(0.55, theme.skyStops[2]);
+  skyGrad.addColorStop(0.8, theme.skyStops[3]);
+  skyGrad.addColorStop(1, theme.skyStops[4]);
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  // Twinkling Stars in upper sky
+  state.stars.forEach((s) => {
+    const twinkle = 0.45 + 0.55 * Math.sin(state.time * s.twinkleSpeed + s.phase);
+    ctx.fillStyle = `rgba(255, 248, 224, ${theme.starAlpha * twinkle})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Massive Glowing Horizon Sun
+  const sx = theme.sunX;
+  const sy = theme.sunY;
+  const sunHalo = ctx.createRadialGradient(sx, sy, 18, sx, sy, 230);
+  sunHalo.addColorStop(0, theme.sunCore);
+  sunHalo.addColorStop(0.22, theme.sunGlow);
+  sunHalo.addColorStop(1, "rgba(255, 160, 60, 0)");
+  ctx.fillStyle = sunHalo;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 230, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = theme.sunCore;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 42, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Volumetric Sunlight Rays
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  for (let i = 0; i < 4; i++) {
+    const sway = Math.sin(state.time * 0.35 + i) * 18;
+    const rayGrad = ctx.createLinearGradient(sx, sy, sx - 280 + i * 160 + sway, CANVAS_H);
+    rayGrad.addColorStop(0, "rgba(255, 232, 160, 0.12)");
+    rayGrad.addColorStop(1, "rgba(255, 200, 100, 0)");
+    ctx.fillStyle = rayGrad;
+    ctx.beginPath();
+    ctx.moveTo(sx - 18, sy);
+    ctx.lineTo(sx + 18, sy);
+    ctx.lineTo(sx - 210 + i * 165 + sway, CANVAS_H);
+    ctx.lineTo(sx - 320 + i * 165 + sway, CANVAS_H);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Drifting Dramatic Clouds with Golden Illuminated Edges
+  state.clouds.forEach((c) => {
+    ctx.save();
+    ctx.fillStyle = "rgba(74, 42, 68, 0.45)";
+    ctx.strokeStyle = "rgba(255, 214, 130, 0.52)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.48, 0, 0, Math.PI * 2);
+    ctx.ellipse(c.x - c.w * 0.25, c.y + 4, c.w * 0.32, c.h * 0.38, 0, 0, Math.PI * 2);
+    ctx.ellipse(c.x + c.w * 0.28, c.y + 5, c.w * 0.3, c.h * 0.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(c.x, c.y + 2, c.w * 0.42, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function drawBackgroundWaterfallsAndOasis(ctx, theme) {
+  // Distant Palace Waterfalls
+  const falls = [
+    { x: 422, y: 278, w: 12, h: 92 },
+    { x: 576, y: 274, w: 12, h: 96 },
+  ];
+  falls.forEach((f) => {
+    const fGrad = ctx.createLinearGradient(f.x, f.y, f.x, f.y + f.h);
+    fGrad.addColorStop(0, "#8ff9ff");
+    fGrad.addColorStop(1, theme.oasisTop);
+    ctx.fillStyle = fGrad;
+    ctx.fillRect(f.x, f.y, f.w, f.h);
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 10]);
+    ctx.lineDashOffset = -state.time * 75;
+    ctx.beginPath();
+    ctx.moveTo(f.x + f.w * 0.5, f.y);
+    ctx.lineTo(f.x + f.w * 0.5, f.y + f.h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Waterfall mist pool glow
+    ctx.fillStyle = "rgba(170, 252, 255, 0.38)";
+    ctx.beginPath();
+    ctx.ellipse(f.x + f.w * 0.5, f.y + f.h, 18 + Math.sin(state.time * 4) * 3, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Reflective Turquoise Oasis River
+  const riverGrad = ctx.createLinearGradient(0, 382, 0, 455);
+  riverGrad.addColorStop(0, theme.oasisTop);
+  riverGrad.addColorStop(1, theme.oasisDeep);
+  ctx.fillStyle = riverGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, 405);
+  ctx.quadraticCurveTo(240, 386, 480, 395);
+  ctx.quadraticCurveTo(720, 405, CANVAS_W, 388);
+  ctx.lineTo(CANVAS_W, 460);
+  ctx.lineTo(0, 460);
+  ctx.closePath();
+  ctx.fill();
+
+  // Animated Sun & Sky Shimmer on Oasis Water
+  ctx.save();
+  for (let i = 0; i < 14; i++) {
+    const rx = ((i * 78 + state.time * 18) % (CANVAS_W + 40)) - 20;
+    const ry = 402 + (i % 4) * 9;
+    ctx.strokeStyle = i % 3 === 0 ? "rgba(255, 232, 165, 0.45)" : "rgba(180, 252, 255, 0.42)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx + 26 + Math.sin(state.time * 3 + i) * 8, ry);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawOasisNature(ctx, theme) {
+  // Swaying Palm Trees
+  drawPalmTree(ctx, 48, 392, 92, -0.14, theme);
+  drawPalmTree(ctx, 162, 388, 76, 0.12, theme);
+  drawPalmTree(ctx, 792, 386, 84, -0.1, theme);
+  drawPalmTree(ctx, 912, 390, 96, 0.15, theme);
+
+  // Exotic Glowing Lotus Flowers along the Oasis
+  const flowers = [132, 205, 315, 645, 735, 835];
+  flowers.forEach((fx, idx) => {
+    const fy = 396 + (idx % 2) * 8;
+    ctx.fillStyle = idx % 2 === 0 ? "#ff85b3" : "#78f5ff";
+    ctx.beginPath();
+    ctx.arc(fx, fy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffe885";
+    ctx.beginPath();
+    ctx.arc(fx, fy - 1, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Distant Gliding Birds
+  ctx.strokeStyle = "rgba(42, 20, 28, 0.72)";
+  ctx.lineWidth = 1.6;
+  state.birds.forEach((b) => {
+    const wing = Math.sin(state.time * 7 + b.flapOffset) * 5 * b.scale;
+    ctx.beginPath();
+    ctx.moveTo(b.x - 7 * b.scale, b.y + wing);
+    ctx.quadraticCurveTo(b.x - 3 * b.scale, b.y - 3 * b.scale, b.x, b.y);
+    ctx.quadraticCurveTo(b.x + 3 * b.scale, b.y - 3 * b.scale, b.x + 7 * b.scale, b.y + wing);
+    ctx.stroke();
+  });
+
+  // Fluttering Glowing Butterflies
+  state.butterflies.forEach((bf) => {
+    const flutter = Math.abs(Math.sin(state.time * 12 + bf.phase));
+    ctx.fillStyle = bf.color;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.ellipse(bf.x - 2, bf.y, 3 * flutter + 1, 2.2, -0.4, 0, Math.PI * 2);
+    ctx.ellipse(bf.x + 2, bf.y, 3 * flutter + 1, 2.2, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+}
+
+function drawPalmTree(ctx, baseX, baseY, height, lean, theme) {
+  const sway = Math.sin(state.time * 1.4 + baseX * 0.03) * 5;
+  const topX = baseX + lean * height + sway;
+  const topY = baseY - height;
+
+  // Curved Trunk
+  ctx.strokeStyle = "#5c361d";
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(baseX, baseY);
+  ctx.quadraticCurveTo(baseX + lean * height * 0.4, baseY - height * 0.55, topX, topY);
+  ctx.stroke();
+
+  // Emerald Fronds
+  for (let i = 0; i < 6; i++) {
+    const ang = -Math.PI * 0.9 + (i / 5) * Math.PI * 1.8 + sway * 0.015;
+    const len = 30 + (i % 2) * 8;
+    ctx.strokeStyle = i % 2 === 0 ? theme.foliageLight : theme.foliageDark;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(topX, topY);
+    ctx.quadraticCurveTo(
+      topX + Math.cos(ang) * len * 0.55,
+      topY + Math.sin(ang) * len * 0.35 - 6,
+      topX + Math.cos(ang) * len,
+      topY + Math.sin(ang) * len + 8
+    );
+    ctx.stroke();
+  }
+}
+
+function drawTemplePlatforms(ctx, lvl, theme) {
+  lvl.platforms.forEach((plat) => {
+    const grad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
+    grad.addColorStop(0, theme.stoneLight);
+    grad.addColorStop(0.22, theme.stoneBase);
+    grad.addColorStop(1, theme.stoneDark);
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+    ctx.strokeStyle = "#2b160a";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+
+    if (plat.style === "pillar") {
+      ctx.fillStyle = theme.accentGold;
+      ctx.fillRect(plat.x - 4, plat.y, plat.w + 8, 8);
+      ctx.fillRect(plat.x - 4, plat.y + plat.h - 10, plat.w + 8, 10);
+
+      // Glowing Carved Runes on Pillars
+      ctx.fillStyle = theme.runeColor;
+      ctx.globalAlpha = 0.45 + 0.25 * Math.sin(state.time * 2.5 + plat.x);
+      ctx.font = "12px Georgia, serif";
+      ctx.textAlign = "center";
+      for (let yy = plat.y + 32; yy < plat.y + plat.h - 24; yy += 38) {
+        ctx.fillText("◈", plat.x + plat.w / 2, yy);
+      }
+      ctx.globalAlpha = 1;
+    } else {
+      // Golden Frieze Trim & Sandstone Masonry Seams
+      ctx.fillStyle = theme.accentGold;
+      ctx.globalAlpha = 0.42;
+      ctx.fillRect(plat.x + 2, plat.y + 2, plat.w - 4, 4);
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = "rgba(43, 22, 10, 0.38)";
+      ctx.lineWidth = 1;
+      for (let xx = plat.x + 48; xx < plat.x + plat.w; xx += 48) {
+        ctx.beginPath();
+        ctx.moveTo(xx, plat.y + 6);
+        ctx.lineTo(xx, plat.y + Math.min(plat.h, 36));
+        ctx.stroke();
+      }
+    }
+  });
+}
+
+function drawHangingVinesAndBraziers(ctx, lvl, theme) {
+  // Hanging Vines under ledges
+  lvl.platforms
+    .filter((p) => p.style === "ledge")
+    .forEach((ledge) => {
+      for (let vx = ledge.x + 28; vx < ledge.x + ledge.w - 28; vx += 95) {
+        const vLen = 18 + (vx % 14);
+        const sway = Math.sin(state.time * 2 + vx * 0.05) * 3;
+        ctx.strokeStyle = theme.foliageLight;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(vx, ledge.y + ledge.h);
+        ctx.quadraticCurveTo(vx + sway, ledge.y + ledge.h + vLen * 0.5, vx + sway * 1.4, ledge.y + ledge.h + vLen);
+        ctx.stroke();
+      }
+    });
+
+  // Flickering Temple Braziers
+  if (!lvl.braziers) return;
+  lvl.braziers.forEach((br) => {
+    ctx.fillStyle = "#5c361a";
+    ctx.beginPath();
+    ctx.moveTo(br.x - 10, br.y - 6);
+    ctx.lineTo(br.x + 10, br.y - 6);
+    ctx.lineTo(br.x + 6, br.y + 6);
+    ctx.lineTo(br.x - 6, br.y + 6);
+    ctx.closePath();
+    ctx.fill();
+
+    const flicker = Math.sin(state.time * 15 + br.x) * 2.5;
+    const glow = ctx.createRadialGradient(br.x, br.y - 12, 2, br.x, br.y - 12, 34);
+    glow.addColorStop(0, "rgba(255, 240, 160, 0.85)");
+    glow.addColorStop(0.4, "rgba(255, 145, 45, 0.35)");
+    glow.addColorStop(1, "rgba(255, 100, 20, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(br.x, br.y - 12, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffd966";
+    ctx.beginPath();
+    ctx.moveTo(br.x - 6, br.y - 6);
+    ctx.quadraticCurveTo(br.x + flicker, br.y - 24, br.x + 6, br.y - 6);
+    ctx.fill();
+  });
+}
+
+function drawChannels(ctx, lvl, theme) {
+  lvl.channels.forEach((ch) => {
+    const pts = ch.points;
+    if (pts.length < 2) return;
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    ctx.strokeStyle = theme.stoneDark;
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.stroke();
+
+    ctx.strokeStyle = theme.stoneBase;
+    ctx.lineWidth = 13;
+    ctx.stroke();
+
+    if (ch.flow > 0.2) {
+      ctx.strokeStyle = "#199ee0";
+      ctx.lineWidth = 9;
+      ctx.stroke();
+
+      ctx.strokeStyle = "#7cf5ff";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 14]);
+      ctx.lineDashOffset = -state.time * 95;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  });
+}
+
+function drawBasins(ctx, lvl, theme) {
+  lvl.basins.forEach((b) => {
+    ctx.fillStyle = "#150e09";
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+
+    const fillRatio = Math.max(0, Math.min(1, b.level / b.capacity));
+    const waterH = (b.h - 8) * fillRatio;
+
+    if (waterH > 1) {
+      const wy = b.y + b.h - waterH;
+      const wGrad = ctx.createLinearGradient(b.x, wy, b.x, b.y + b.h);
+      wGrad.addColorStop(0, b.isOverflow ? "#7a6345" : "#5cf2ff");
+      wGrad.addColorStop(0.35, b.isOverflow ? "#59452e" : "#1c98db");
+      wGrad.addColorStop(1, b.isOverflow ? "#3b2b1a" : "#0b497d");
+
+      ctx.fillStyle = wGrad;
+      ctx.beginPath();
+      ctx.moveTo(b.x + 3, b.y + b.h - 2);
+      ctx.lineTo(b.x + 3, wy);
+      for (let wx = b.x + 3; wx <= b.x + b.w - 3; wx += 8) {
+        const wave = Math.sin(state.time * 4.2 + wx * 0.09) * 2.2;
+        ctx.lineTo(wx, wy + wave);
+      }
+      ctx.lineTo(b.x + b.w - 3, b.y + b.h - 2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(210, 252, 255, 0.78)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let wx = b.x + 6; wx <= b.x + b.w - 6; wx += 8) {
+        const wave = Math.sin(state.time * 4.2 + wx * 0.09) * 2.2;
+        if (wx === b.x + 6) ctx.moveTo(wx, wy + wave);
+        else ctx.lineTo(wx, wy + wave);
+      }
+      ctx.stroke();
+
+      // Rising Water Bubbles
+      if (!b.isOverflow && waterH > 14) {
+        ctx.fillStyle = "rgba(215, 254, 255, 0.65)";
+        for (let i = 0; i < 4; i++) {
+          const bx = b.x + 18 + ((i * 43 + b.x) % (b.w - 36));
+          const by = b.y + b.h - 6 - ((state.time * 24 + i * 19) % Math.max(8, waterH - 8));
+          ctx.beginPath();
+          ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    ctx.strokeStyle = b.isTarget ? theme.accentGold : theme.stoneLight;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+
+    // Decorative Bronze Corner Brackets
+    ctx.fillStyle = theme.accentGold;
+    const cs = 7;
+    ctx.fillRect(b.x - 2, b.y - 2, cs, cs);
+    ctx.fillRect(b.x + b.w - cs + 2, b.y - 2, cs, cs);
+    ctx.fillRect(b.x - 2, b.y + b.h - cs + 2, cs, cs);
+    ctx.fillRect(b.x + b.w - cs + 2, b.y + b.h - cs + 2, cs, cs);
+
+    ctx.fillStyle = "#f6e7c8";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    const label = b.isSource
+      ? `SPRING (${Math.round(b.level)}%)`
+      : b.isOverflow
+      ? "SAND PIT"
+      : b.isTarget
+      ? `OBELISK WELL (${Math.round(fillRatio * 100)}%)`
+      : `RESERVOIR (${Math.round(fillRatio * 100)}%)`;
+    ctx.fillText(label, b.x + b.w / 2, b.y + b.h + 15);
+  });
+}
+
+function drawObelisks(ctx, lvl, theme) {
+  lvl.obelisks.forEach((ob) => {
+    const basin = getBasin(ob.basinId);
+    const ratio = basin ? Math.min(1, basin.level / basin.capacity) : 0;
+
+    const baseX = ob.x;
+    const baseY = ob.y;
+    const halfBase = ob.width / 2;
+    const halfTop = halfBase * 0.62;
+    const shaftTopY = baseY - ob.height + 26;
+    const tipY = baseY - ob.height;
+
+    const grad = ctx.createLinearGradient(baseX - halfBase, baseY, baseX + halfBase, baseY);
+    grad.addColorStop(0, theme.stoneDark);
+    grad.addColorStop(0.45, theme.stoneLight);
+    grad.addColorStop(1, theme.stoneBase);
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(baseX - halfBase, baseY);
+    ctx.lineTo(baseX - halfTop, shaftTopY);
+    ctx.lineTo(baseX, tipY);
+    ctx.lineTo(baseX + halfTop, shaftTopY);
+    ctx.lineTo(baseX + halfBase, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = ratio >= 0.99 ? "#85f7ff" : "#3a1d0d";
+    ctx.lineWidth = ratio >= 0.99 ? 2.5 : 2;
+    ctx.stroke();
+
+    ctx.fillStyle = ratio >= 0.99 ? "#fff0a8" : theme.accentGold;
+    ctx.beginPath();
+    ctx.moveTo(baseX - halfTop, shaftTopY);
+    ctx.lineTo(baseX, tipY);
+    ctx.lineTo(baseX + halfTop, shaftTopY);
+    ctx.closePath();
+    ctx.fill();
+
+    const count = ob.symbols.length;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "bold 17px Georgia, serif";
+
+    for (let i = 0; i < count; i++) {
+      const sy = baseY - 26 - (i / count) * (ob.height - 62);
+      const threshold = (i + 1) / count;
+      const isLit = ratio >= threshold - 0.05;
+
+      if (isLit) {
+        ctx.save();
+        ctx.shadowColor = theme.runeColor;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = "#b8fbff";
+        ctx.fillText(ob.symbols[i], baseX, sy);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "rgba(42, 22, 10, 0.55)";
+        ctx.fillText(ob.symbols[i], baseX, sy);
+      }
+    }
+  });
+}
+
+function drawPumps(ctx, lvl, theme) {
+  lvl.pumps.forEach((p) => {
+    const dx = p.x2 - p.x1;
+    const dy = p.y2 - p.y1;
+    const len = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+    const isHovered = state.hoverTarget && state.hoverTarget.id === p.id;
+
+    ctx.save();
+    ctx.translate(p.x1, p.y1);
+    ctx.rotate(angle);
+
+    if (p.active || isHovered) {
+      ctx.shadowColor = p.active ? "#ffd35c" : "#fff1b8";
+      ctx.shadowBlur = p.active ? 18 : 10;
+    }
+
+    ctx.fillStyle = p.active ? "rgba(38, 140, 195, 0.38)" : "rgba(25, 16, 10, 0.72)";
+    ctx.strokeStyle = p.active ? "#ffd35c" : theme.stoneLight;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(0, -14, len, 28, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(4, -11, len - 8, 22);
+    ctx.clip();
+
+    ctx.strokeStyle = p.active ? "#ffe07d" : "#a8743a";
+    ctx.lineWidth = 4;
+    const spacing = 18;
+    const offset = (p.phase * 12) % spacing;
+
+    for (let x = -spacing + offset; x < len + spacing; x += spacing) {
+      ctx.beginPath();
+      ctx.moveTo(x, -11);
+      ctx.lineTo(x + 11, 11);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = "#f4c96b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(len, 0);
+    ctx.stroke();
+
+    // Visible Water Droplets Moving Through the Screw
+    if (p.active) {
+      ctx.fillStyle = "#8af7ff";
+      for (let i = 0; i < 4; i++) {
+        const wx = ((p.phase * 18 + i * (len / 4)) % (len - 16)) + 8;
+        const wy = Math.sin(wx * 0.14 - p.phase) * 6;
+        ctx.beginPath();
+        ctx.arc(wx, wy, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Bronze Mechanical End Collars
+    ctx.fillStyle = "#c98c2b";
+    ctx.strokeStyle = "#fff1b8";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-3, -16, 9, 32);
+    ctx.strokeRect(-3, -16, 9, 32);
+    ctx.fillRect(len - 6, -16, 9, 32);
+    ctx.strokeRect(len - 6, -16, 9, 32);
+
+    ctx.restore();
+
+    const mx = (p.x1 + p.x2) / 2;
+    const my = (p.y1 + p.y2) / 2 - 26;
+    ctx.fillStyle = p.active ? "#f4c96b" : "#2b1a0e";
+    ctx.strokeStyle = "#f4c96b";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(mx, my, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = p.active ? "#1c1005" : "#f4c96b";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(p.key, mx, my);
+  });
+}
+
+function drawDiverters(ctx, lvl, theme) {
+  lvl.diverters.forEach((d) => {
+    const isHovered = state.hoverTarget && state.hoverTarget.id === d.id;
+
+    ctx.save();
+    if (isHovered) {
+      ctx.shadowColor = "#ffd35c";
+      ctx.shadowBlur = 14;
+    }
+
+    ctx.fillStyle = theme.stoneDark;
+    ctx.strokeStyle = theme.accentGold;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const leverAngle = d.state === 0 ? -0.65 : 0.65;
+    ctx.strokeStyle = "#ffe07d";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(d.x, d.y);
+    ctx.lineTo(d.x + Math.sin(leverAngle) * 20, d.y - Math.cos(leverAngle) * 20);
+    ctx.stroke();
+
+    ctx.fillStyle = "#4ce8ff";
+    ctx.beginPath();
+    ctx.arc(d.x + Math.sin(leverAngle) * 20, d.y - Math.cos(leverAngle) * 20, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffe8a3";
+    ctx.font = "bold 10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(d.labels[d.state], d.x, d.y - 26);
+
+    ctx.restore();
+  });
+}
+
+function drawParticles(ctx) {
+  state.waterParticles.forEach((p) => {
+    const alpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = `rgba(125, 240, 255, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  state.etchParticles.forEach((p) => {
+    const alpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+}
+
+function drawMagicalMotes(ctx) {
+  const limit = state.highParticles ? state.magicMotes.length : 18;
+  for (let i = 0; i < limit; i++) {
+    const m = state.magicMotes[i];
+    const pulse = 0.35 + 0.55 * Math.sin(state.time * 2.4 + m.phase);
+    ctx.fillStyle = m.isTurquoise
+      ? `rgba(105, 245, 255, ${pulse * 0.6})`
+      : `rgba(255, 224, 130, ${pulse * 0.65})`;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/* =========================================================
+   7. Level Loading & Physics Simulation
+   ========================================================= */
+function cloneLevel(index) {
+  return JSON.parse(JSON.stringify(LEVELS[index]));
+}
+
+function loadLevel(index, showHUD = true) {
+  state.currentLevelIndex = index;
+  state.level = cloneLevel(index);
+  state.waterParticles = [];
+  state.etchParticles = [];
+  state.lastEtchedSteps = {};
+
+  state.level.pumps.forEach((p) => {
+    p.phase = 0;
+  });
+
+  if (showHUD) {
+    state.mode = "playing";
+    document.getElementById("hud-bar").classList.remove("hidden");
+    document.getElementById("hud-level-name").textContent = `${state.level.numeral}. ${state.level.name}`;
+    const toast = document.getElementById("objective-toast");
+    document.getElementById("objective-text").textContent = state.level.objective;
+    toast.classList.remove("hidden");
+    updateHUD();
+  }
+}
+
+function getBasin(id) {
+  return state.level.basins.find((b) => b.id === id);
+}
+
+function getChannel(id) {
+  return state.level.channels.find((c) => c.id === id);
+}
+
+function getDiverter(id) {
+  return state.level.diverters.find((d) => d.id === id);
+}
+
+function updateSimulation(dt) {
+  const lvl = state.level;
+  if (!lvl) return;
+
+  lvl.channels.forEach((ch) => {
+    ch.flow = 0;
+  });
+
+  const spring = lvl.basins.find((b) => b.isSource);
+  if (spring && spring.level > 0) {
+    spring.level = Math.max(0, spring.level - lvl.evaporationRate * dt);
+  }
+
+  lvl.pumps.forEach((pump) => {
+    const sourceBasin = getBasin(pump.fromBasin);
+    const targetChannel = getChannel(pump.toChannel);
+    if (pump.active && sourceBasin && sourceBasin.level > 0.2) {
+      pump.phase += dt * 7.5;
+      const transfer = Math.min(sourceBasin.level, pump.rate * dt);
+      sourceBasin.level -= transfer;
+      if (targetChannel) {
+        targetChannel.flow += transfer / dt;
+      }
+      if (Math.random() < 0.35) {
+        spawnWaterSplash(pump.x2, pump.y2, 1);
+      }
+    }
+  });
+
+  lvl.channels.forEach((ch) => {
+    if (ch.flow <= 0) return;
+
+    if (ch.toDiverter) {
+      const div = getDiverter(ch.toDiverter);
+      if (div) {
+        const outChannels = lvl.channels.filter(
+          (c) => c.fromDiverter === div.id && c.diverterState === div.state
+        );
+        outChannels.forEach((outCh) => {
+          outCh.flow += ch.flow / outChannels.length;
+        });
+      }
+    } else if (ch.toBasin) {
+      const dest = getBasin(ch.toBasin);
+      if (dest) {
+        const amount = ch.flow * dt;
+        dest.level = Math.min(dest.capacity, dest.level + amount);
+        const endPt = ch.points[ch.points.length - 1];
+        if (Math.random() < 0.45) {
+          spawnWaterSplash(endPt.x, endPt.y, 1);
+        }
+      }
+    }
+  });
+
+  let totalTargetFill = 0;
+  let totalTargetCap = 0;
+
+  lvl.obelisks.forEach((ob) => {
+    const basin = getBasin(ob.basinId);
+    const ratio = basin ? Math.min(1, basin.level / basin.capacity) : 0;
+    totalTargetFill += basin ? Math.min(basin.level, basin.capacity) : 0;
+    totalTargetCap += basin ? basin.capacity : 100;
+
+    const litCount = Math.floor(ratio * ob.symbols.length);
+    const prevLit = state.lastEtchedSteps[ob.id] || 0;
+    if (litCount > prevLit) {
+      state.lastEtchedSteps[ob.id] = litCount;
+      sound.playEtchChime(litCount - 1);
+      for (let i = 0; i < 8; i++) {
+        spawnEtchSparkle(ob.x, ob.y - 30 - ratio * (ob.height - 50));
+      }
+    }
+    if (ratio > 0.1 && Math.random() < 0.15 * ratio) {
+      spawnEtchSparkle(ob.x, ob.y - 20 - Math.random() * ratio * (ob.height - 40));
+    }
+  });
+
+  updateHUD();
+
+  const overallProgress = totalTargetCap > 0 ? totalTargetFill / totalTargetCap : 0;
+  if (overallProgress >= 0.995) {
+    triggerVictory(spring ? spring.level : 0);
     return;
   }
 
-  canvas.width = GAME_CONFIG.width;
-  canvas.height = GAME_CONFIG.height;
+  const midWater = lvl.basins
+    .filter((b) => !b.isSource && !b.isTarget && !b.isOverflow)
+    .reduce((acc, b) => acc + b.level, 0);
+
+  if (spring && spring.level <= 0.1 && midWater <= 0.5) {
+    triggerGameOver();
+  }
+}
+
+function updateLivingWorld(dt) {
+  state.clouds.forEach((c) => {
+    c.x += c.speed * dt;
+    if (c.x - c.w > CANVAS_W + 40) {
+      c.x = -c.w - 40;
+    }
+  });
+
+  state.birds.forEach((b) => {
+    b.x += b.speed * dt;
+    if (b.x > CANVAS_W + 30) {
+      b.x = -30;
+    }
+  });
+
+  state.butterflies.forEach((bf) => {
+    bf.x = bf.baseX + Math.sin(state.time * 1.4 + bf.phase) * 28;
+    bf.y = bf.baseY + Math.cos(state.time * 2.1 + bf.phase) * 14;
+  });
+
+  state.magicMotes.forEach((m) => {
+    m.x += m.vx * dt;
+    m.y += m.vy * dt + Math.sin(state.time * 1.5 + m.phase) * 0.2;
+    if (m.x > CANVAS_W + 10) m.x = -10;
+    if (m.y < -10) m.y = CANVAS_H + 10;
+  });
+
+  state.waterParticles = state.waterParticles.filter((p) => {
+    p.life -= dt;
+    p.vy += 190 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    return p.life > 0;
+  });
+
+  state.etchParticles = state.etchParticles.filter((p) => {
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    return p.life > 0;
+  });
+}
+
+/* =========================================================
+   8. Input Handling & UI Wiring
+   ========================================================= */
+function getCanvasCoords(e) {
+  const canvas = document.getElementById("game-canvas");
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * CANVAS_W,
+    y: ((e.clientY - rect.top) / rect.height) * CANVAS_H,
+  };
+}
+
+function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+  const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+  if (l2 === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+}
+
+function findInteractiveAt(x, y) {
+  if (!state.level) return null;
+
+  for (const d of state.level.diverters) {
+    if (Math.hypot(x - d.x, y - d.y) <= 26) {
+      return { type: "diverter", id: d.id, obj: d };
+    }
+  }
+
+  for (const p of state.level.pumps) {
+    const dist = pointToSegmentDist(x, y, p.x1, p.y1, p.x2, p.y2);
+    const badgeDist = Math.hypot(x - (p.x1 + p.x2) / 2, y - ((p.y1 + p.y2) / 2 - 26));
+    if (dist <= 22 || badgeDist <= 18) {
+      return { type: "pump", id: p.id, obj: p };
+    }
+  }
+
+  return null;
+}
+
+function handleCanvasClick(e) {
+  if (state.mode !== "playing") return;
+  const pos = getCanvasCoords(e);
+  const hit = findInteractiveAt(pos.x, pos.y);
+  if (!hit) return;
+
+  if (hit.type === "pump") {
+    hit.obj.active = !hit.obj.active;
+    sound.playPumpToggle(hit.obj.active);
+  } else if (hit.type === "diverter") {
+    hit.obj.state = hit.obj.state === 0 ? 1 : 0;
+    sound.playDiverter();
+  }
+}
+
+function handleCanvasMove(e) {
+  const pos = getCanvasCoords(e);
+  // Subtle parallax camera target based on pointer position (-14..+14)
+  state.parallax.targetX = ((pos.x / CANVAS_W) - 0.5) * -28;
+
+  if (state.mode !== "playing") {
+    state.hoverTarget = null;
+    return;
+  }
+  state.hoverTarget = findInteractiveAt(pos.x, pos.y);
+}
+
+function handleKeyDown(e) {
+  if (state.mode !== "playing" || !state.level) return;
+  const pump = state.level.pumps.find((p) => p.key === e.key);
+  if (pump) {
+    pump.active = !pump.active;
+    sound.playPumpToggle(pump.active);
+  }
+}
+
+function showOverlay(id) {
+  document.querySelectorAll(".overlay-screen").forEach((el) => el.classList.remove("active"));
+  if (id) {
+    document.getElementById(id).classList.add("active");
+  }
+}
+
+function transitionTo(callback) {
+  const curtain = document.getElementById("transition-curtain");
+  curtain.classList.add("active");
+  setTimeout(() => {
+    callback();
+    curtain.classList.remove("active");
+  }, 300);
+}
+
+function updateHUD() {
+  const lvl = state.level;
+  if (!lvl) return;
+
+  const targets = lvl.basins.filter((b) => b.isTarget);
+  const totalFill = targets.reduce((sum, b) => sum + Math.min(b.level, b.capacity), 0);
+  const totalCap = targets.reduce((sum, b) => sum + b.capacity, 0);
+  const pct = totalCap > 0 ? Math.round((totalFill / totalCap) * 100) : 0;
+
+  const spring = lvl.basins.find((b) => b.isSource);
+  const resPct = spring ? Math.round((spring.level / spring.capacity) * 100) : 0;
+
+  document.getElementById("hud-water-fill").style.width = `${pct}%`;
+  document.getElementById("hud-water-text").textContent = `${pct}%`;
+
+  document.getElementById("hud-reserve-fill").style.width = `${resPct}%`;
+  document.getElementById("hud-reserve-text").textContent = `${resPct}%`;
+}
+
+function triggerVictory(remainingSpring) {
+  state.mode = "victory";
+  const stars = remainingSpring >= 32 ? 3 : remainingSpring >= 14 ? 2 : 1;
+  state.starsEarned[state.currentLevelIndex] = Math.max(
+    state.starsEarned[state.currentLevelIndex],
+    stars
+  );
+
+  document.getElementById("victory-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+  const isFinal = state.currentLevelIndex >= LEVELS.length - 1;
+  document.getElementById("btn-next-level").style.display = isFinal ? "none" : "inline-flex";
+  document.getElementById("victory-summary").textContent = isFinal
+    ? "You have awakened every Obelisk in the Celestial Oasis of Eternity!"
+    : `Chamber ${state.level.numeral} awakened with ${Math.round(remainingSpring)}% spring reserve remaining.`;
+
+  sound.playVictory();
+  showOverlay("screen-victory");
+}
+
+function triggerGameOver() {
+  state.mode = "gameover";
+  sound.playGameOver();
+  showOverlay("screen-gameover");
+}
+
+function buildLevelGrid() {
+  const grid = document.getElementById("level-grid");
+  grid.innerHTML = "";
+  LEVELS.forEach((lvl, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "level-card";
+    const stars = state.starsEarned[idx];
+    btn.innerHTML = `
+      <div class="level-card-num">Chamber ${lvl.numeral}</div>
+      <div class="level-card-name">${lvl.name}</div>
+      <div class="level-card-stars">${"★".repeat(stars) + "☆".repeat(3 - stars)}</div>
+    `;
+    btn.addEventListener("click", () => {
+      sound.playClick();
+      transitionTo(() => {
+        showOverlay(null);
+        loadLevel(idx, true);
+      });
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function toggleSound() {
+  sound.enabled = !sound.enabled;
+  document.getElementById("sound-state-label").textContent = sound.enabled ? "ON" : "OFF";
+  document.getElementById("sound-icon-hud").textContent = sound.enabled ? "🔊" : "🔇";
+  if (sound.enabled) sound.playClick();
+}
+
+function bindUIEvents() {
+  const canvas = document.getElementById("game-canvas");
+  canvas.addEventListener("click", handleCanvasClick);
+  canvas.addEventListener("mousemove", handleCanvasMove);
+  window.addEventListener("keydown", handleKeyDown);
+
+  document.getElementById("btn-start").addEventListener("click", () => {
+    sound.playClick();
+    transitionTo(() => {
+      showOverlay(null);
+      loadLevel(0, true);
+    });
+  });
+
+  document.getElementById("btn-levels").addEventListener("click", () => {
+    sound.playClick();
+    buildLevelGrid();
+    showOverlay("screen-levels");
+  });
+
+  document.getElementById("btn-levels-back").addEventListener("click", () => {
+    sound.playClick();
+    showOverlay("screen-title");
+  });
+
+  document.getElementById("btn-instructions").addEventListener("click", () => {
+    sound.playClick();
+    showOverlay("screen-instructions");
+  });
+
+  document.getElementById("btn-instructions-back").addEventListener("click", () => {
+    sound.playClick();
+    showOverlay("screen-title");
+  });
+
+  document.getElementById("btn-settings").addEventListener("click", () => {
+    sound.playClick();
+    showOverlay("screen-settings");
+  });
+
+  document.getElementById("btn-settings-sound").addEventListener("click", toggleSound);
+
+  document.getElementById("btn-settings-particles").addEventListener("click", () => {
+    sound.playClick();
+    state.highParticles = !state.highParticles;
+    document.getElementById("particles-state-label").textContent = state.highParticles ? "HIGH" : "LOW";
+  });
+
+  document.getElementById("btn-settings-back").addEventListener("click", () => {
+    sound.playClick();
+    showOverlay("screen-title");
+  });
+
+  document.getElementById("btn-hud-sound").addEventListener("click", toggleSound);
+
+  document.getElementById("btn-hud-pause").addEventListener("click", () => {
+    if (state.mode !== "playing") return;
+    sound.playClick();
+    state.mode = "paused";
+    showOverlay("screen-pause");
+  });
+
+  document.getElementById("btn-pause-resume").addEventListener("click", () => {
+    sound.playClick();
+    state.mode = "playing";
+    showOverlay(null);
+  });
+
+  document.getElementById("btn-pause-restart").addEventListener("click", () => {
+    sound.playClick();
+    transitionTo(() => {
+      showOverlay(null);
+      loadLevel(state.currentLevelIndex, true);
+    });
+  });
+
+  document.getElementById("btn-hud-restart").addEventListener("click", () => {
+    sound.playClick();
+    transitionTo(() => {
+      showOverlay(null);
+      loadLevel(state.currentLevelIndex, true);
+    });
+  });
+
+  const goMenu = () => {
+    sound.playClick();
+    transitionTo(() => {
+      state.mode = "title";
+      document.getElementById("hud-bar").classList.add("hidden");
+      document.getElementById("objective-toast").classList.add("hidden");
+      loadLevel(0, false);
+      showOverlay("screen-title");
+    });
+  };
+
+  document.getElementById("btn-hud-menu").addEventListener("click", goMenu);
+  document.getElementById("btn-pause-menu").addEventListener("click", goMenu);
+  document.getElementById("btn-victory-menu").addEventListener("click", goMenu);
+  document.getElementById("btn-gameover-menu").addEventListener("click", goMenu);
+
+  document.getElementById("btn-next-level").addEventListener("click", () => {
+    sound.playClick();
+    const next = Math.min(LEVELS.length - 1, state.currentLevelIndex + 1);
+    transitionTo(() => {
+      showOverlay(null);
+      loadLevel(next, true);
+    });
+  });
+
+  document.getElementById("btn-victory-replay").addEventListener("click", () => {
+    sound.playClick();
+    transitionTo(() => {
+      showOverlay(null);
+      loadLevel(state.currentLevelIndex, true);
+    });
+  });
+
+  document.getElementById("btn-retry").addEventListener("click", () => {
+    sound.playClick();
+    transitionTo(() => {
+      showOverlay(null);
+      loadLevel(state.currentLevelIndex, true);
+    });
+  });
+
+  document.getElementById("btn-gameover-levels").addEventListener("click", () => {
+    sound.playClick();
+    buildLevelGrid();
+    showOverlay("screen-levels");
+  });
+}
+
+/* =========================================================
+   9. Main Game Loop & Initialization
+   ========================================================= */
+function setupCanvas() {
+  const canvas = document.getElementById("game-canvas");
+  if (!canvas) return null;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  state.dpr = dpr;
+
+  if (canvas.width !== CANVAS_W * dpr || canvas.height !== CANVAS_H * dpr) {
+    canvas.width = CANVAS_W * dpr;
+    canvas.height = CANVAS_H * dpr;
+  }
 
   const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    console.error("Failed to acquire 2D rendering context.");
-    return;
+  if (ctx) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
   }
+  return ctx;
+}
 
-  renderPlaceholder(ctx);
+function update(dt) {
+  state.time += dt;
+  // Smooth parallax easing
+  state.parallax.x += (state.parallax.targetX - state.parallax.x) * Math.min(1, dt * 4);
+
+  if (state.mode === GAME_STATES.PLAYING) {
+    updateSimulation(dt);
+  }
+  if (state.mode !== GAME_STATES.PAUSED) {
+    updateLivingWorld(dt);
+  }
+}
+
+function render() {
+  const canvas = document.getElementById("game-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  renderScene(ctx);
+}
+
+function gameLoop(timestamp) {
+  if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+  const dt = Math.min(0.05, (timestamp - state.lastTimestamp) / 1000);
+  state.lastTimestamp = timestamp;
+
+  update(dt);
+  render();
+
+  requestAnimationFrame(gameLoop);
+}
+
+function init() {
+  const ctx = setupCanvas();
+  if (!ctx) return;
+
+  window.addEventListener("resize", setupCanvas);
+  initLivingWorld();
+  loadLevel(0, false);
+  bindUIEvents();
+  requestAnimationFrame(gameLoop);
 }
 
 document.addEventListener("DOMContentLoaded", init);
