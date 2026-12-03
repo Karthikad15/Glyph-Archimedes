@@ -747,6 +747,125 @@ const LEVELS = [
       { id: "ob2", x: 802, y: 394, width: 46, height: 175, basinId: "ob2_basin", symbols: ["𓂀", "◈", "☥", "✦"] },
     ],
   },
+  {
+    id: 5,
+    numeral: "DEMO",
+    name: "Mechanism Sanctuary",
+    themeKey: "celestialOasis",
+    objective: "Clear the Sand, rotate the Channel, fill the Reservoir to 35% for the Pressure Plate, & open Gate G1!",
+    hint: "Clear the sand pile first, pump into the mid-pool to trigger the Pressure Plate (lowering the bridge), then open Gate G1 with Switch S1.",
+    evaporationRate: 1.1,
+    platforms: [
+      { x: 20, y: 470, w: 920, h: 70, style: "floor" },
+      { x: 210, y: 325, w: 220, h: 30, style: "ledge" },
+      { x: 480, y: 205, w: 400, h: 30, style: "ledge" },
+    ],
+    braziers: [
+      { x: 55, y: 386 },
+      { x: 880, y: 199 },
+    ],
+    basins: [
+      { id: "spring", x: 55, y: 392, w: 150, h: 78, level: 100, capacity: 100, isSource: true },
+      { id: "mid_pool", x: 265, y: 268, w: 135, h: 57, level: 0, capacity: 70, leakRate: 0.25 },
+      { id: "sand_pit", x: 430, y: 410, w: 100, h: 60, level: 0, capacity: 999, isOverflow: true },
+      { id: "ob1_basin", x: 705, y: 392, w: 165, h: 78, level: 0, capacity: 62, isTarget: true },
+    ],
+    pumps: [
+      {
+        id: "p1",
+        key: "1",
+        x1: 175,
+        y1: 426,
+        x2: 242,
+        y2: 256,
+        fromBasin: "spring",
+        toChannel: "ch_1",
+        rate: 19,
+        active: false,
+      },
+      {
+        id: "p2",
+        key: "2",
+        x1: 375,
+        y1: 292,
+        x2: 465,
+        y2: 180,
+        fromBasin: "mid_pool",
+        toChannel: "ch_2",
+        rate: 19,
+        active: false,
+      },
+    ],
+    diverters: [],
+    rotators: [
+      { id: "rot1", x: 242, y: 256, state: 0, states: 2, labels: ["POOL", "PIT"] },
+    ],
+    sandBlockages: [
+      { id: "sb1", x: 285, y: 252, hp: 2, cleared: false },
+    ],
+    pressurePlates: [
+      { id: "pp1", x: 332, y: 264, basinId: "mid_pool", threshold: 0.35, targetId: "rb1", active: false, label: "PLATE" },
+    ],
+    rotatingBridges: [
+      { id: "rb1", x: 495, y: 180, length: 90, angle: -0.65, connected: false, label: "Bridge" },
+    ],
+    switches: [
+      { id: "sw1", x: 630, y: 142, usesLeft: 3, active: false, targetId: "g1", label: "S1" },
+    ],
+    gates: [
+      { id: "g1", x: 630, y: 180, open: false, timed: true, duration: 12, timer: 0, manual: false, label: "G1" },
+    ],
+    movingPlatforms: [
+      { id: "mp1", x1: 685, y1: 180, x2: 745, y2: 180, x: 715, y: 180, w: 68, h: 16, speed: 1.1, targetT: 0.5, tolerance: 0.48, aligned: true },
+    ],
+    windZones: [
+      { id: "wz1", x: 540, y: 180, w: 90, strength: 0.5, freq: 1.5, penalty: 0.2 },
+    ],
+    channels: [
+      {
+        id: "ch_1",
+        rotatorId: "rot1",
+        rotatorState: 0,
+        blockageId: "sb1",
+        points: [
+          { x: 242, y: 256 },
+          { x: 332, y: 256 },
+          { x: 332, y: 272 },
+        ],
+        toBasin: "mid_pool",
+        flow: 0,
+      },
+      {
+        id: "ch_1_pit",
+        rotatorId: "rot1",
+        rotatorState: 1,
+        points: [
+          { x: 242, y: 256 },
+          { x: 480, y: 256 },
+          { x: 480, y: 414 },
+        ],
+        toBasin: "sand_pit",
+        flow: 0,
+      },
+      {
+        id: "ch_2",
+        bridgeId: "rb1",
+        gateId: "g1",
+        movingPlatformId: "mp1",
+        windZoneId: "wz1",
+        points: [
+          { x: 465, y: 180 },
+          { x: 788, y: 180 },
+          { x: 788, y: 396 },
+        ],
+        toBasin: "ob1_basin",
+        flow: 0,
+      },
+    ],
+    obelisks: [
+      { id: "ob1", x: 788, y: 392, width: 54, height: 188, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "✦"] },
+    ],
+  },
 ];
 
 /* =========================================================
@@ -1148,6 +1267,9 @@ function renderForeground(ctx, lvl, theme) {
 function renderGameObjects(ctx, lvl, theme) {
   if (lvl) {
     drawChannels(ctx, lvl, theme);
+    if (window.PuzzleEngine) {
+      window.PuzzleEngine.renderMechanisms(ctx, lvl, theme, state.time);
+    }
     drawBasins(ctx, lvl, theme);
     drawObelisks(ctx, lvl, theme);
     drawPumps(ctx, lvl, theme);
@@ -1870,6 +1992,10 @@ function updateSimulation(dt) {
     ch.flow = 0;
   });
 
+  if (window.PuzzleEngine) {
+    window.PuzzleEngine.updateMechanisms(lvl, dt, state.time, showFeedback);
+  }
+
   const spring = lvl.basins.find((b) => b.isSource);
   if (spring && spring.level > 0) {
     spring.level = Math.max(0, spring.level - lvl.evaporationRate * dt);
@@ -1893,6 +2019,14 @@ function updateSimulation(dt) {
 
   lvl.channels.forEach((ch) => {
     if (ch.flow <= 0) return;
+
+    if (window.PuzzleEngine) {
+      const cond = window.PuzzleEngine.evaluateChannelConditions(lvl, ch);
+      if (!cond.allowed) {
+        return;
+      }
+      ch.flow *= cond.multiplier;
+    }
 
     if (ch.toDiverter) {
       const div = getDiverter(ch.toDiverter);
@@ -2040,9 +2174,33 @@ function findInteractiveAt(x, y) {
   return null;
 }
 
+let feedbackTimerId = null;
+function showFeedback(message) {
+  const el = document.getElementById("feedback-toast");
+  if (!el || !message) return;
+  el.textContent = message;
+  el.classList.remove("hidden");
+  clearTimeout(feedbackTimerId);
+  feedbackTimerId = setTimeout(() => {
+    el.classList.add("hidden");
+  }, 2800);
+}
+
 function handleCanvasClick(e) {
   if (state.mode !== "playing") return;
   const pos = getCanvasCoords(e);
+
+  if (window.PuzzleEngine) {
+    const mechRes = window.PuzzleEngine.handleMechanismClick(state.level, pos.x, pos.y);
+    if (mechRes.handled) {
+      if (mechRes.soundType === "error") sound.playGameOver();
+      else if (mechRes.soundType === "switch" || mechRes.soundType === "diverter") sound.playDiverter();
+      else sound.playClick();
+      if (mechRes.message) showFeedback(mechRes.message);
+      return;
+    }
+  }
+
   const hit = findInteractiveAt(pos.x, pos.y);
   if (!hit) return;
 
@@ -2221,6 +2379,13 @@ function bindUIEvents() {
   });
 
   document.getElementById("btn-hud-sound").addEventListener("click", toggleSound);
+
+  document.getElementById("btn-hud-hint").addEventListener("click", () => {
+    if (state.mode !== "playing" || !state.level) return;
+    sound.playClick();
+    const hint = state.level.hint || state.level.objective;
+    showFeedback(`Hint: ${hint}`);
+  });
 
   document.getElementById("btn-hud-pause").addEventListener("click", () => {
     if (state.mode !== "playing") return;

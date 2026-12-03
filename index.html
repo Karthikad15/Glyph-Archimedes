@@ -34,6 +34,9 @@
       </div>
 
       <div class="hud-actions">
+        <button id="btn-hud-hint" class="icon-btn" type="button" title="Puzzle Hint" aria-label="Puzzle Hint">
+          ?
+        </button>
         <button id="btn-hud-pause" class="icon-btn" type="button" title="Pause Game" aria-label="Pause Game">
           ❚❚
         </button>
@@ -60,6 +63,9 @@
         <span class="toast-glyph">◈</span>
         <span id="objective-text">Activate the Archimedes Screw to channel water to the Obelisk.</span>
       </div>
+
+      <!-- Mechanism Feedback / Hint Toast -->
+      <div id="feedback-toast" class="feedback-toast hidden"></div>
 
       <!-- Title Screen Overlay (Transparent over living Megacity Canvas) -->
       <div id="screen-title" class="overlay-screen title-overlay active">
@@ -235,6 +241,7 @@
   </main>
 
   <script src="worldRenderer.js"></script>
+  <script src="puzzleEngine.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

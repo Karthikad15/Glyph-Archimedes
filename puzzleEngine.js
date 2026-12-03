@@ -1,0 +1,431 @@
+"use strict";
+
+/**
+ * puzzleEngine.js
+ * Phase 3 – Reusable Interactive Mechanisms, Environmental Challenges,
+ * Water-Routing Rules, Hint & Feedback Foundation.
+ */
+
+window.PuzzleEngine = (function () {
+  /**
+   * Updates all Phase 3 mechanisms on a level:
+   * - Timed gates countdown
+   * - Moving platforms oscillation
+   * - Rotating bridges interpolation
+   * - Pressure plates checking linked basin water level
+   * - Sand blockages clearing when clicked or eroded by high pressure
+   * - Wind zones pulsing
+   */
+  function updateMechanisms(lvl, dt, time, onFeedback) {
+    if (!lvl) return;
+
+    // 1. Timed / Adjustable Water Gates
+    if (lvl.gates) {
+      lvl.gates.forEach((g) => {
+        if (g.timed && g.open && g.timer > 0) {
+          g.timer = Math.max(0, g.timer - dt);
+          if (g.timer === 0) {
+            g.open = false;
+            if (onFeedback) onFeedback(`Timed Gate "${g.label}" sealed shut!`);
+          }
+        }
+      });
+    }
+
+    // 2. Moving Stone Platforms (can carry or block water paths)
+    if (lvl.movingPlatforms) {
+      lvl.movingPlatforms.forEach((mp) => {
+        const prevT = mp.t || 0;
+        mp.t = (Math.sin(time * mp.speed + (mp.phase || 0)) + 1) * 0.5;
+        mp.x = mp.x1 + (mp.x2 - mp.x1) * mp.t;
+        mp.y = mp.y1 + (mp.y2 - mp.y1) * mp.t;
+        mp.aligned = Math.abs(mp.t - (mp.targetT ?? 0.5)) <= (mp.tolerance ?? 0.28);
+        if (mp.wasAligned !== undefined && mp.wasAligned !== mp.aligned && mp.notify) {
+          // silent state change
+        }
+        mp.wasAligned = mp.aligned;
+      });
+    }
+
+    // 3. Rotating Bridges (smooth angle interpolation)
+    if (lvl.rotatingBridges) {
+      lvl.rotatingBridges.forEach((rb) => {
+        const target = rb.connected ? 0 : -0.65;
+        rb.angle += (target - rb.angle) * Math.min(1, dt * 6);
+      });
+    }
+
+    // 4. Pressure Plates (triggered by cistern water level >= threshold)
+    if (lvl.pressurePlates) {
+      lvl.pressurePlates.forEach((pp) => {
+        const basin = lvl.basins.find((b) => b.id === pp.basinId);
+        const ratio = basin ? basin.level / basin.capacity : 0;
+        const wasActive = pp.active;
+        pp.active = ratio >= pp.threshold;
+
+        if (pp.active !== wasActive) {
+          applyTargetLink(lvl, pp.targetId, pp.active);
+          if (pp.active && onFeedback) {
+            onFeedback(`Pressure Plate "${pp.label}" activated!`);
+          }
+        }
+      });
+    }
+
+    // 5. Wind Zones (oscillating gusts affecting exposed channels)
+    if (lvl.windZones) {
+      lvl.windZones.forEach((wz) => {
+        wz.strength = 0.5 + 0.5 * Math.sin(time * (wz.freq || 1.4));
+      });
+    }
+
+    // 6. Water Leakage on damaged basins
+    lvl.basins.forEach((b) => {
+      if (b.leakRate && b.level > 0) {
+        b.level = Math.max(0, b.level - b.leakRate * dt);
+      }
+    });
+  }
+
+  /**
+   * Applies a boolean activation state to a linked gate, bridge, or door.
+   */
+  function applyTargetLink(lvl, targetId, isActive) {
+    if (!targetId) return;
+    if (lvl.gates) {
+      const gate = lvl.gates.find((g) => g.id === targetId);
+      if (gate) {
+        gate.open = isActive;
+        if (gate.timed && isActive) gate.timer = gate.duration || 8;
+      }
+    }
+    if (lvl.rotatingBridges) {
+      const bridge = lvl.rotatingBridges.find((b) => b.id === targetId);
+      if (bridge) bridge.connected = isActive;
+    }
+  }
+
+  /**
+   * Checks whether a channel is currently allowed to carry water,
+   * accounting for gates, rotatable channels, rotating bridges, moving platforms, and sand blockages.
+   * Returns { allowed: boolean, multiplier: number, reason: string | null }
+   */
+  function evaluateChannelConditions(lvl, ch) {
+    let multiplier = 1;
+
+    // Gate check
+    if (ch.gateId && lvl.gates) {
+      const gate = lvl.gates.find((g) => g.id === ch.gateId);
+      if (gate && !gate.open) {
+        return { allowed: false, multiplier: 0, reason: `Gate "${gate.label}" is closed` };
+      }
+    }
+
+    // Rotatable channel check
+    if (ch.rotatorId && lvl.rotators) {
+      const rot = lvl.rotators.find((r) => r.id === ch.rotatorId);
+      if (rot && rot.state !== ch.rotatorState) {
+        return { allowed: false, multiplier: 0, reason: null };
+      }
+    }
+
+    // Rotating bridge check
+    if (ch.bridgeId && lvl.rotatingBridges) {
+      const br = lvl.rotatingBridges.find((b) => b.id === ch.bridgeId);
+      if (br && !br.connected) {
+        return { allowed: false, multiplier: 0, reason: `Bridge "${br.label}" is disconnected` };
+      }
+    }
+
+    // Moving platform alignment check
+    if (ch.movingPlatformId && lvl.movingPlatforms) {
+      const mp = lvl.movingPlatforms.find((m) => m.id === ch.movingPlatformId);
+      if (mp && !mp.aligned) {
+        return { allowed: false, multiplier: 0, reason: null };
+      }
+    }
+
+    // Sand blockage check
+    if (ch.blockageId && lvl.sandBlockages) {
+      const sb = lvl.sandBlockages.find((s) => s.id === ch.blockageId);
+      if (sb && !sb.cleared) {
+        return { allowed: false, multiplier: 0, reason: "Sand blockage obstructing channel" };
+      }
+    }
+
+    // Wind zone penalty on exposed channels
+    if (ch.windZoneId && lvl.windZones) {
+      const wz = lvl.windZones.find((w) => w.id === ch.windZoneId);
+      if (wz) {
+        multiplier *= Math.max(0.45, 1 - wz.strength * (wz.penalty || 0.4));
+      }
+    }
+
+    return { allowed: true, multiplier, reason: null };
+  }
+
+  /**
+   * Handles player clicks on Phase 3 mechanisms.
+   * Returns { handled: boolean, soundType: string, message: string | null }
+   */
+  function handleMechanismClick(lvl, x, y) {
+    if (!lvl) return { handled: false };
+
+    // 1. Limited-use Mechanical Switches
+    if (lvl.switches) {
+      for (const sw of lvl.switches) {
+        if (Math.hypot(x - sw.x, y - sw.y) <= 22) {
+          if (sw.usesLeft <= 0) {
+            return {
+              handled: true,
+              soundType: "error",
+              message: `Switch "${sw.label}" has no uses remaining!`,
+            };
+          }
+          sw.usesLeft -= 1;
+          sw.active = !sw.active;
+          applyTargetLink(lvl, sw.targetId, sw.active);
+          return {
+            handled: true,
+            soundType: "switch",
+            message: `${sw.label} toggled (${sw.usesLeft} uses left)`,
+          };
+        }
+      }
+    }
+
+    // 2. Rotatable Water Channels
+    if (lvl.rotators) {
+      for (const rot of lvl.rotators) {
+        if (Math.hypot(x - rot.x, y - rot.y) <= 24) {
+          rot.state = (rot.state + 1) % (rot.states || 2);
+          return {
+            handled: true,
+            soundType: "diverter",
+            message: `Channel rotated to ${rot.labels ? rot.labels[rot.state] : "next path"}`,
+          };
+        }
+      }
+    }
+
+    // 3. Adjustable / Timed Gates (directly clickable if manual)
+    if (lvl.gates) {
+      for (const g of lvl.gates) {
+        if (g.manual && Math.hypot(x - g.x, y - g.y) <= 22) {
+          g.open = !g.open;
+          if (g.timed && g.open) g.timer = g.duration || 8;
+          return {
+            handled: true,
+            soundType: "switch",
+            message: `Gate "${g.label}" ${g.open ? "opened" : "closed"}`,
+          };
+        }
+      }
+    }
+
+    // 4. Temporary Sand Blockages (click to clear)
+    if (lvl.sandBlockages) {
+      for (const sb of lvl.sandBlockages) {
+        if (!sb.cleared && Math.hypot(x - sb.x, y - sb.y) <= 24) {
+          sb.hp = (sb.hp ?? 2) - 1;
+          if (sb.hp <= 0) {
+            sb.cleared = true;
+            return {
+              handled: true,
+              soundType: "clear",
+              message: "Sand blockage cleared!",
+            };
+          }
+          return {
+            handled: true,
+            soundType: "click",
+            message: "Clearing sand blockage... click again!",
+          };
+        }
+      }
+    }
+
+    return { handled: false };
+  }
+
+  /**
+   * Renders all Phase 3 interactive mechanisms and environmental challenges.
+   */
+  function renderMechanisms(ctx, lvl, theme, time) {
+    if (!lvl) return;
+
+    // Moving Platforms
+    if (lvl.movingPlatforms) {
+      lvl.movingPlatforms.forEach((mp) => {
+        ctx.save();
+        ctx.fillStyle = mp.aligned ? theme.stoneLight : theme.stoneBase;
+        ctx.strokeStyle = mp.aligned ? "#69f5ff" : theme.accentGold;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(mp.x - mp.w / 2, mp.y - mp.h / 2, mp.w, mp.h, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Channel groove on platform
+        ctx.fillStyle = mp.aligned ? "#36dcff" : "#26160c";
+        ctx.fillRect(mp.x - mp.w / 2 + 4, mp.y - 4, mp.w - 8, 8);
+        ctx.restore();
+      });
+    }
+
+    // Rotating Bridges
+    if (lvl.rotatingBridges) {
+      lvl.rotatingBridges.forEach((rb) => {
+        ctx.save();
+        ctx.translate(rb.x, rb.y);
+        ctx.rotate(rb.angle);
+        ctx.fillStyle = theme.stoneBase;
+        ctx.strokeStyle = rb.connected ? "#69f5ff" : theme.accentGold;
+        ctx.lineWidth = 2;
+        ctx.fillRect(0, -8, rb.length, 16);
+        ctx.strokeRect(0, -8, rb.length, 16);
+        ctx.restore();
+      });
+    }
+
+    // Water Gates
+    if (lvl.gates) {
+      lvl.gates.forEach((g) => {
+        ctx.save();
+        ctx.fillStyle = g.open ? "rgba(76, 242, 255, 0.25)" : "#8c3b2b";
+        ctx.strokeStyle = theme.accentGold;
+        ctx.lineWidth = 2;
+        const gateH = g.open ? 8 : 26;
+        ctx.fillRect(g.x - 6, g.y - gateH / 2, 12, gateH);
+        ctx.strokeRect(g.x - 6, g.y - gateH / 2, 12, gateH);
+
+        ctx.fillStyle = "#fff1b8";
+        ctx.font = "bold 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        const tag = g.timed && g.open ? `${g.label} (${Math.ceil(g.timer)}s)` : g.label;
+        ctx.fillText(tag, g.x, g.y - 20);
+        ctx.restore();
+      });
+    }
+
+    // Rotatable Channels
+    if (lvl.rotators) {
+      lvl.rotators.forEach((rot) => {
+        ctx.save();
+        ctx.translate(rot.x, rot.y);
+        ctx.fillStyle = "#162b5c";
+        ctx.strokeStyle = theme.accentGold;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.rotate(rot.state * (Math.PI / 2));
+        ctx.strokeStyle = "#69f5ff";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-12, 0);
+        ctx.lineTo(12, 0);
+        ctx.stroke();
+        ctx.restore();
+
+        if (rot.labels) {
+          ctx.fillStyle = "#ffe8a3";
+          ctx.font = "bold 10px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(rot.labels[rot.state], rot.x, rot.y - 24);
+        }
+      });
+    }
+
+    // Limited-Use Switches
+    if (lvl.switches) {
+      lvl.switches.forEach((sw) => {
+        ctx.save();
+        ctx.fillStyle = sw.usesLeft > 0 ? (sw.active ? "#2ca8e6" : "#18326e") : "#3b2c26";
+        ctx.strokeStyle = sw.usesLeft > 0 ? theme.accentGold : "#7a6358";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fff4cc";
+        ctx.font = "bold 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${sw.usesLeft}`, sw.x, sw.y);
+
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(sw.label, sw.x, sw.y - 20);
+        ctx.restore();
+      });
+    }
+
+    // Pressure Plates
+    if (lvl.pressurePlates) {
+      lvl.pressurePlates.forEach((pp) => {
+        ctx.save();
+        ctx.fillStyle = pp.active ? "#5cf2ff" : "#5e4124";
+        ctx.strokeStyle = theme.accentGold;
+        ctx.lineWidth = 2;
+        ctx.fillRect(pp.x - 18, pp.y - 5, 36, 10);
+        ctx.strokeRect(pp.x - 18, pp.y - 5, 36, 10);
+        ctx.fillStyle = "#ffe8a3";
+        ctx.font = "bold 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(pp.label, pp.x, pp.y - 10);
+        ctx.restore();
+      });
+    }
+
+    // Sand Blockages
+    if (lvl.sandBlockages) {
+      lvl.sandBlockages.forEach((sb) => {
+        if (sb.cleared) return;
+        ctx.save();
+        ctx.fillStyle = "#d49b4b";
+        ctx.strokeStyle = "#5c3614";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sb.x - 20, sb.y + 10);
+        ctx.quadraticCurveTo(sb.x, sb.y - 18, sb.x + 20, sb.y + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fff1b8";
+        ctx.font = "bold 9px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("SAND (CLICK)", sb.x, sb.y - 14);
+        ctx.restore();
+      });
+    }
+
+    // Wind Zones
+    if (lvl.windZones) {
+      lvl.windZones.forEach((wz) => {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 224, 150, ${0.18 + wz.strength * 0.35})`;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          const wy = wz.y - 14 + i * 14;
+          const offset = (time * 80 + i * 25) % wz.w;
+          ctx.beginPath();
+          ctx.moveTo(wz.x + offset, wy);
+          ctx.lineTo(wz.x + Math.min(wz.w, offset + 26), wy - 3);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+    }
+  }
+
+  return {
+    updateMechanisms,
+    evaluateChannelConditions,
+    handleMechanismClick,
+    renderMechanisms,
+  };
+})();
