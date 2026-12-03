@@ -271,36 +271,50 @@ const LEVELS = [
   {
     id: 0,
     numeral: "I",
-    name: "The Celestial Oasis",
+    name: "Forgotten Oasis",
     themeKey: "courtyard",
-    objective: "Click the Archimedes Screw (or press 1) to lift spring water to the Obelisk.",
-    hint: "Click the bronze Archimedes Screw on the left (or press 1) to start pumping water.",
-    evaporationRate: 1.4,
+    objective: "Activate both Archimedes Screws (1 & 2) to lift spring water to the Obelisk!",
+    hint: "Turn on Screw 1 to fill the middle reservoir, then turn on Screw 2 to channel water into the Obelisk Well.",
+    evaporationRate: 1.2,
     platforms: [
-      { x: 24, y: 450, w: 912, h: 90, style: "floor" },
-      { x: 320, y: 270, w: 580, h: 36, style: "ledge" },
-      { x: 108, y: 310, w: 34, h: 140, style: "pillar" },
-      { x: 860, y: 120, w: 38, h: 330, style: "pillar" },
+      { x: 24, y: 458, w: 912, h: 82, style: "floor" },
+      { x: 255, y: 315, w: 225, h: 32, style: "ledge" },
+      { x: 500, y: 215, w: 365, h: 32, style: "ledge" },
+      { x: 100, y: 140, w: 34, h: 318, style: "pillar" },
+      { x: 865, y: 120, w: 38, h: 338, style: "pillar" },
     ],
     braziers: [
-      { x: 125, y: 304 },
-      { x: 879, y: 114 },
+      { x: 117, y: 134 },
+      { x: 884, y: 114 },
     ],
     basins: [
-      { id: "spring", x: 60, y: 370, w: 220, h: 80, level: 100, capacity: 100, isSource: true },
-      { id: "ob1_basin", x: 640, y: 375, w: 170, h: 75, level: 0, capacity: 72, isTarget: true },
+      { id: "spring", x: 55, y: 380, w: 185, h: 78, level: 100, capacity: 100, isSource: true },
+      { id: "mid_pool", x: 295, y: 256, w: 145, h: 59, level: 0, capacity: 60 },
+      { id: "ob1_basin", x: 660, y: 380, w: 170, h: 78, level: 0, capacity: 70, isTarget: true },
     ],
     pumps: [
       {
         id: "p1",
         key: "1",
-        x1: 235,
-        y1: 410,
-        x2: 360,
-        y2: 245,
+        x1: 205,
+        y1: 418,
+        x2: 295,
+        y2: 254,
         fromBasin: "spring",
         toChannel: "ch1",
-        rate: 16,
+        rate: 18,
+        active: false,
+      },
+      {
+        id: "p2",
+        key: "2",
+        x1: 415,
+        y1: 282,
+        x2: 520,
+        y2: 194,
+        fromBasin: "mid_pool",
+        toChannel: "ch2",
+        rate: 18,
         active: false,
       },
     ],
@@ -309,102 +323,182 @@ const LEVELS = [
       {
         id: "ch1",
         points: [
-          { x: 360, y: 248 },
-          { x: 725, y: 248 },
-          { x: 725, y: 380 },
+          { x: 295, y: 254 },
+          { x: 368, y: 254 },
+          { x: 368, y: 262 },
+        ],
+        toBasin: "mid_pool",
+        flow: 0,
+      },
+      {
+        id: "ch2",
+        points: [
+          { x: 520, y: 194 },
+          { x: 745, y: 194 },
+          { x: 745, y: 384 },
         ],
         toBasin: "ob1_basin",
         flow: 0,
       },
     ],
     obelisks: [
-      { id: "ob1", x: 725, y: 375, width: 56, height: 195, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "△"] },
+      { id: "ob1", x: 745, y: 380, width: 56, height: 192, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "△"] },
     ],
   },
   {
     id: 1,
     numeral: "II",
-    name: "The Golden Aqueducts",
+    name: "Golden Aqueducts",
     themeKey: "twinObelisks",
-    objective: "Open Gate G1 with Switch S1, pump water up, & toggle the Diverter to fill both Obelisks.",
-    hint: "Click Switch S1 to open Gate G1, then turn on Screw 1 and switch the Diverter between LEFT and RIGHT.",
-    evaporationRate: 1.4,
+    objective: "Route water away from the Sand Pit, open Timed Gate G1, & fill both Obelisks!",
+    hint: "Use Screws 1 & 3 to fill the mid-pool, switch Diverter 1 to AQUEDUCT, open Timed Gate G1 with S1, then toggle LEFT/RIGHT!",
+    evaporationRate: 1.25,
     platforms: [
-      { x: 20, y: 460, w: 920, h: 80, style: "floor" },
-      { x: 250, y: 255, w: 460, h: 34, style: "ledge" },
-      { x: 60, y: 150, w: 34, h: 310, style: "pillar" },
-      { x: 870, y: 150, w: 34, h: 310, style: "pillar" },
+      { x: 20, y: 468, w: 920, h: 72, style: "floor" },
+      { x: 215, y: 325, w: 215, h: 30, style: "ledge" },
+      { x: 430, y: 195, w: 460, h: 30, style: "ledge" },
+      { x: 40, y: 130, w: 32, h: 338, style: "pillar" },
+      { x: 885, y: 120, w: 32, h: 348, style: "pillar" },
     ],
     braziers: [
-      { x: 77, y: 144 },
-      { x: 887, y: 144 },
+      { x: 56, y: 124 },
+      { x: 901, y: 114 },
     ],
     basins: [
-      { id: "spring", x: 95, y: 382, w: 190, h: 78, level: 100, capacity: 100, isSource: true },
-      { id: "ob1_basin", x: 400, y: 385, w: 150, h: 75, level: 0, capacity: 38, isTarget: true },
-      { id: "ob2_basin", x: 690, y: 385, w: 155, h: 75, level: 0, capacity: 38, isTarget: true },
+      { id: "spring", x: 75, y: 390, w: 155, h: 78, level: 100, capacity: 100, isSource: true },
+      { id: "mid_pool", x: 265, y: 268, w: 135, h: 57, level: 0, capacity: 75 },
+      { id: "sand_pit", x: 425, y: 410, w: 95, h: 58, level: 0, capacity: 999, isOverflow: true },
+      { id: "ob1_basin", x: 545, y: 390, w: 135, h: 78, level: 0, capacity: 36, isTarget: true },
+      { id: "ob2_basin", x: 735, y: 390, w: 135, h: 78, level: 0, capacity: 36, isTarget: true },
     ],
     pumps: [
       {
         id: "p1",
         key: "1",
-        x1: 240,
-        y1: 420,
-        x2: 340,
-        y2: 235,
+        x1: 195,
+        y1: 426,
+        x2: 265,
+        y2: 262,
         fromBasin: "spring",
-        toChannel: "ch_main",
+        toChannel: "ch_1",
         rate: 17,
+        active: false,
+      },
+      {
+        id: "p2",
+        key: "2",
+        x1: 375,
+        y1: 292,
+        x2: 455,
+        y2: 174,
+        fromBasin: "mid_pool",
+        toChannel: "ch_2",
+        rate: 19,
+        active: false,
+      },
+      {
+        id: "p3",
+        key: "3",
+        x1: 150,
+        y1: 422,
+        x2: 235,
+        y2: 262,
+        fromBasin: "spring",
+        toChannel: "ch_1b",
+        rate: 13,
         active: false,
       },
     ],
     diverters: [
-      { id: "div1", x: 475, y: 222, state: 0, labels: ["LEFT", "RIGHT"] },
+      { id: "div1", x: 490, y: 152, state: 0, labels: ["PIT", "AQUEDUCT"] },
+      { id: "div2", x: 615, y: 152, state: 0, labels: ["LEFT", "RIGHT"] },
     ],
     switches: [
-      { id: "sw1", x: 390, y: 196, usesLeft: 5, active: false, targetId: "g1", label: "S1" },
+      { id: "sw1", x: 555, y: 132, usesLeft: 5, active: false, targetId: "g1", label: "S1" },
     ],
     gates: [
-      { id: "g1", x: 390, y: 235, open: false, timed: false, manual: false, label: "G1" },
+      { id: "g1", x: 555, y: 174, open: false, timed: true, duration: 13, timer: 0, manual: false, label: "G1" },
     ],
     channels: [
       {
-        id: "ch_main",
-        gateId: "g1",
+        id: "ch_1",
         points: [
-          { x: 340, y: 235 },
-          { x: 475, y: 235 },
+          { x: 265, y: 262 },
+          { x: 332, y: 262 },
+          { x: 332, y: 274 },
+        ],
+        toBasin: "mid_pool",
+        flow: 0,
+      },
+      {
+        id: "ch_1b",
+        points: [
+          { x: 235, y: 262 },
+          { x: 318, y: 262 },
+          { x: 318, y: 274 },
+        ],
+        toBasin: "mid_pool",
+        flow: 0,
+      },
+      {
+        id: "ch_2",
+        points: [
+          { x: 455, y: 174 },
+          { x: 490, y: 174 },
         ],
         toDiverter: "div1",
         flow: 0,
       },
       {
-        id: "ch_left",
+        id: "ch_pit",
         fromDiverter: "div1",
         diverterState: 0,
         points: [
-          { x: 475, y: 235 },
-          { x: 475, y: 390 },
+          { x: 490, y: 174 },
+          { x: 472, y: 414 },
+        ],
+        toBasin: "sand_pit",
+        flow: 0,
+      },
+      {
+        id: "ch_main",
+        fromDiverter: "div1",
+        diverterState: 1,
+        gateId: "g1",
+        points: [
+          { x: 490, y: 174 },
+          { x: 615, y: 174 },
+        ],
+        toDiverter: "div2",
+        flow: 0,
+      },
+      {
+        id: "ch_left",
+        fromDiverter: "div2",
+        diverterState: 0,
+        points: [
+          { x: 615, y: 174 },
+          { x: 615, y: 394 },
         ],
         toBasin: "ob1_basin",
         flow: 0,
       },
       {
         id: "ch_right",
-        fromDiverter: "div1",
+        fromDiverter: "div2",
         diverterState: 1,
         points: [
-          { x: 475, y: 235 },
-          { x: 765, y: 235 },
-          { x: 765, y: 390 },
+          { x: 615, y: 174 },
+          { x: 802, y: 174 },
+          { x: 802, y: 394 },
         ],
         toBasin: "ob2_basin",
         flow: 0,
       },
     ],
     obelisks: [
-      { id: "ob1", x: 475, y: 385, width: 48, height: 175, basinId: "ob1_basin", symbols: ["☥", "◈", "☀", "△"] },
-      { id: "ob2", x: 765, y: 385, width: 48, height: 175, basinId: "ob2_basin", symbols: ["𓂀", "◈", "☀", "☥"] },
+      { id: "ob1", x: 615, y: 390, width: 46, height: 172, basinId: "ob1_basin", symbols: ["☥", "◈", "☀", "△"] },
+      { id: "ob2", x: 802, y: 390, width: 46, height: 172, basinId: "ob2_basin", symbols: ["𓂀", "◈", "☀", "☥"] },
     ],
   },
   {
@@ -939,9 +1033,12 @@ const LEVELS = [
    ========================================================= */
 const sound = new SoundEngine();
 
+const SAVE_KEY = "obelisk_archimedes_save_v1";
+
 const state = {
   mode: "title",
   currentLevelIndex: 0,
+  unlockedLevel: 0,
   level: null,
   time: 0,
   lastTimestamp: 0,
@@ -2738,6 +2835,10 @@ function triggerVictory(remainingSpring) {
     state.starsEarned[state.currentLevelIndex],
     stars
   );
+  if (state.currentLevelIndex < 4) {
+    state.unlockedLevel = Math.max(state.unlockedLevel, state.currentLevelIndex + 1);
+  }
+  saveProgress();
 
   document.getElementById("victory-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   const isFinal = state.currentLevelIndex >= LEVELS.length - 2;
@@ -2760,26 +2861,69 @@ function triggerGameOver() {
   showOverlay("screen-gameover");
 }
 
+function saveProgress() {
+  try {
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        unlockedLevel: state.unlockedLevel,
+        starsEarned: state.starsEarned,
+      })
+    );
+  } catch (e) {}
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (typeof data.unlockedLevel === "number") {
+      state.unlockedLevel = Math.max(0, Math.min(4, data.unlockedLevel));
+    }
+    if (Array.isArray(data.starsEarned)) {
+      data.starsEarned.forEach((s, i) => {
+        if (i < state.starsEarned.length) state.starsEarned[i] = s || 0;
+      });
+    }
+  } catch (e) {}
+}
+
 function buildLevelGrid() {
   const grid = document.getElementById("level-grid");
   grid.innerHTML = "";
   LEVELS.forEach((lvl, idx) => {
+    const isDemo = lvl.numeral === "DEMO";
+    const isLocked = !isDemo && idx > state.unlockedLevel;
+    const stars = state.starsEarned[idx];
+    const statusText = isLocked
+      ? "🔒 Locked"
+      : stars > 0
+      ? "✓ Completed"
+      : "Unlocked";
+
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "level-card";
-    const stars = state.starsEarned[idx];
+    btn.className = "level-card" + (isLocked ? " is-locked" : "");
+    btn.disabled = isLocked;
     btn.innerHTML = `
       <div class="level-card-num">Chamber ${lvl.numeral}</div>
       <div class="level-card-name">${lvl.name}</div>
-      <div class="level-card-stars">${"★".repeat(stars) + "☆".repeat(3 - stars)}</div>
+      <div class="level-card-obj">${lvl.objective}</div>
+      <div class="level-card-meta">
+        <span class="level-card-stars">${"★".repeat(stars) + "☆".repeat(3 - stars)}</span>
+        <span class="level-status">${statusText}</span>
+      </div>
     `;
-    btn.addEventListener("click", () => {
-      sound.playClick();
-      transitionTo(() => {
-        showOverlay(null);
-        loadLevel(idx, true);
+    if (!isLocked) {
+      btn.addEventListener("click", () => {
+        sound.playClick();
+        transitionTo(() => {
+          showOverlay(null);
+          loadLevel(idx, true);
+        });
       });
-    });
+    }
     grid.appendChild(btn);
   });
 }
@@ -2995,6 +3139,7 @@ function init() {
   if (!ctx) return;
 
   window.addEventListener("resize", setupCanvas);
+  loadProgress();
   initLivingWorld();
   loadLevel(0, false);
   bindUIEvents();
