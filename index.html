@@ -163,6 +163,9 @@
             <button id="btn-levels" class="btn-royal" type="button">
               LEVEL SELECTION
             </button>
+            <button id="btn-tutorial" class="btn-royal" type="button">
+              INTERACTIVE TUTORIAL
+            </button>
             <button id="btn-gallery" class="btn-royal" type="button">
               RELIC GALLERY
             </button>
@@ -355,6 +358,23 @@
           </div>
         </div>
       </div>
+
+      <!-- Interactive Tutorial Card (Non-blocking over Canvas) -->
+      <aside id="tutorial-card" class="tutorial-card hidden" aria-label="Interactive Tutorial">
+        <div class="tut-header">
+          <span id="tut-step-badge" class="tut-badge">STEP 1 OF 5</span>
+          <button id="btn-tut-skip" class="tut-skip-btn" type="button">Skip ✕</button>
+        </div>
+        <h3 id="tut-title" class="tut-title">Awaken the Obelisk</h3>
+        <p id="tut-body" class="tut-body">
+          Channel turquoise spring water into the Obelisk Well before the Spring Reserve runs dry.
+        </p>
+        <div class="tut-actions">
+          <button id="btn-tut-prev" class="btn-royal btn-small" type="button">Previous</button>
+          <button id="btn-tut-next" class="btn-royal btn-royal-primary btn-small" type="button">Next</button>
+          <button id="btn-tut-finish" class="btn-royal btn-royal-primary btn-small hidden" type="button">Finish</button>
+        </div>
+      </aside>
 
       <!-- Smooth Level Transition Curtain -->
       <div id="transition-curtain" class="transition-curtain"></div>

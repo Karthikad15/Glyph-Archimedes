@@ -1015,6 +1015,73 @@ button,
   }
 }
 
+/* Interactive Tutorial Card */
+.tutorial-card {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 92%;
+  max-width: 440px;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, rgba(16, 33, 77, 0.96), rgba(7, 15, 38, 0.98));
+  border: 2px solid var(--gold-bright);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78), 0 0 22px rgba(76, 242, 255, 0.25);
+  z-index: 9;
+}
+
+.tutorial-card.hidden {
+  display: none;
+}
+
+.tut-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.tut-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--cyan-glow);
+}
+
+.tut-skip-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tut-skip-btn:hover {
+  color: var(--gold-light);
+}
+
+.tut-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--gold-light);
+  margin-bottom: 4px;
+}
+
+.tut-body {
+  font-size: 0.8rem;
+  line-height: 1.42;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.tut-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .transition-curtain {
   position: absolute;
   inset: 0;

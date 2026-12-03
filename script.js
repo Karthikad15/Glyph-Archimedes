@@ -1382,6 +1382,8 @@ const state = {
   difficulty: "adventurer",
   reducedMotion: false,
   activateAltKeys: false,
+  tutorialActive: false,
+  tutorialStep: 0,
   highParticles: true,
   dpr: 1,
   parallax: { x: 0, targetX: 0 },
@@ -1777,6 +1779,7 @@ function renderGameObjects(ctx, lvl, theme) {
     drawPumps(ctx, lvl, theme);
     drawDiverters(ctx, lvl, theme);
     drawSelectionHighlight(ctx, lvl);
+    drawTutorialHighlight(ctx, lvl);
   }
   drawParticles(ctx);
   drawMagicalMotes(ctx);
@@ -2583,6 +2586,125 @@ function drawSelectionHighlight(ctx, lvl) {
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.restore();
+}
+
+const TUTORIAL_STEPS = [
+  {
+    title: "1. Your Sacred Objective",
+    body: "Fill the glowing Obelisk Well to 100% before your Spring Reserve runs dry. Watch the progress bars in the top HUD!",
+    targetType: "basin",
+    targetId: "ob1_basin",
+  },
+  {
+    title: "2. Rotate Archimedes Screws",
+    body: "Click Screw 1 (or press 1, or select with Tab & press Space/E) to lift spring water up into the middle reservoir.",
+    targetType: "pump",
+    targetId: "p1",
+  },
+  {
+    title: "3. Chain Upper Aqueducts",
+    body: "Once water reaches the middle reservoir, activate Screw 2 (or press 2) to channel water to the Obelisk!",
+    targetType: "pump",
+    targetId: "p2",
+  },
+  {
+    title: "4. Gates, Switches & Diverters",
+    body: "In deeper chambers, click Sluice Diverters, Switches, Gates, and Sand piles—or use the Ancient Mechanism Console below.",
+    targetType: "none",
+  },
+  {
+    title: "5. Hidden Relics & Hints",
+    body: "Watch for faint glowing glyphs on pillars to discover Ancient Relics! Press H (or ?) anytime for a contextual hint.",
+    targetType: "rune",
+    targetId: "sr_oasis",
+  },
+];
+
+function drawTutorialHighlight(ctx, lvl) {
+  if (!state.tutorialActive || state.mode !== "playing" || !lvl) return;
+  const step = TUTORIAL_STEPS[state.tutorialStep];
+  if (!step || step.targetType === "none") return;
+
+  let tx = 0;
+  let ty = 0;
+  let found = false;
+
+  if (step.targetType === "basin") {
+    const b = lvl.basins.find((x) => x.id === step.targetId);
+    if (b) {
+      tx = b.x + b.w / 2;
+      ty = b.y + b.h / 2;
+      found = true;
+    }
+  } else if (step.targetType === "pump") {
+    const p = lvl.pumps.find((x) => x.id === step.targetId);
+    if (p) {
+      tx = (p.x1 + p.x2) / 2;
+      ty = (p.y1 + p.y2) / 2;
+      found = true;
+    }
+  } else if (step.targetType === "rune" && lvl.secretRunes) {
+    const sr = lvl.secretRunes.find((x) => x.id === step.targetId);
+    if (sr) {
+      tx = sr.x;
+      ty = sr.y;
+      found = true;
+    }
+  }
+
+  if (!found) return;
+  const pulse = 30 + Math.sin(state.time * 6) * 5;
+  const bounce = Math.sin(state.time * 6) * 5;
+
+  ctx.save();
+  ctx.strokeStyle = "#ffe07d";
+  ctx.shadowColor = "#ffd35c";
+  ctx.shadowBlur = 14;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(tx, ty, pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Bouncing golden arrow above target
+  ctx.fillStyle = "#ffe07d";
+  ctx.font = "bold 20px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("▼", tx, ty - pulse - 10 + bounce);
+  ctx.restore();
+}
+
+function updateTutorialUI() {
+  const card = document.getElementById("tutorial-card");
+  if (!card) return;
+  if (!state.tutorialActive) {
+    card.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  const step = TUTORIAL_STEPS[state.tutorialStep];
+  document.getElementById("tut-step-badge").textContent = `STEP ${state.tutorialStep + 1} OF ${TUTORIAL_STEPS.length}`;
+  document.getElementById("tut-title").textContent = step.title;
+  document.getElementById("tut-body").textContent = step.body;
+
+  document.getElementById("btn-tut-prev").disabled = state.tutorialStep === 0;
+  const isLast = state.tutorialStep >= TUTORIAL_STEPS.length - 1;
+  document.getElementById("btn-tut-next").classList.toggle("hidden", isLast);
+  document.getElementById("btn-tut-finish").classList.toggle("hidden", !isLast);
+}
+
+function startTutorial() {
+  state.tutorialActive = true;
+  state.tutorialStep = 0;
+  transitionTo(() => {
+    showOverlay(null);
+    loadLevel(0, true);
+    updateTutorialUI();
+  });
+}
+
+function endTutorial() {
+  state.tutorialActive = false;
+  updateTutorialUI();
 }
 
 function drawMagicalMotes(ctx) {
@@ -3677,6 +3799,38 @@ function bindUIEvents() {
     showOverlay("screen-levels");
   });
 
+  document.getElementById("btn-tutorial").addEventListener("click", () => {
+    sound.playClick();
+    startTutorial();
+  });
+
+  document.getElementById("btn-tut-prev").addEventListener("click", () => {
+    sound.playClick();
+    if (state.tutorialStep > 0) {
+      state.tutorialStep -= 1;
+      updateTutorialUI();
+    }
+  });
+
+  document.getElementById("btn-tut-next").addEventListener("click", () => {
+    sound.playClick();
+    if (state.tutorialStep < TUTORIAL_STEPS.length - 1) {
+      state.tutorialStep += 1;
+      updateTutorialUI();
+    }
+  });
+
+  document.getElementById("btn-tut-finish").addEventListener("click", () => {
+    sound.playClick();
+    endTutorial();
+    showFeedback("Tutorial complete — awaken the Obelisk!");
+  });
+
+  document.getElementById("btn-tut-skip").addEventListener("click", () => {
+    sound.playClick();
+    endTutorial();
+  });
+
   document.getElementById("btn-levels-back").addEventListener("click", () => {
     sound.playClick();
     showOverlay("screen-title");
@@ -3867,6 +4021,8 @@ function bindUIEvents() {
     sound.playClick();
     transitionTo(() => {
       state.mode = "title";
+      state.tutorialActive = false;
+      updateTutorialUI();
       sound.stopAmbience();
       document.getElementById("hud-bar").classList.add("hidden");
       document.getElementById("control-panel").classList.add("hidden");
