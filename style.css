@@ -1138,6 +1138,18 @@ button,
   gap: 8px;
 }
 
+.finale-skip {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  background: rgba(8, 16, 44, 0.88);
+  z-index: 16;
+}
+
+.finale-skip.hidden {
+  display: none;
+}
+
 .transition-curtain {
   position: absolute;
   inset: 0;

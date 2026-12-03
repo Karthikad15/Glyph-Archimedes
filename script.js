@@ -1393,6 +1393,7 @@ const state = {
   tutorialActive: false,
   tutorialStep: 0,
   settingsReturnScreen: "screen-title",
+  finale: { active: false, timer: 0, duration: 4.4 },
   highParticles: true,
   dpr: 1,
   parallax: { x: 0, targetX: 0 },
@@ -1548,7 +1549,46 @@ function renderScene(ctx) {
     ctx.restore();
   }
 
+  if (state.finale.active && lvl) {
+    renderFinaleSequence(ctx, lvl);
+  }
+
   renderHUD();
+}
+
+function renderFinaleSequence(ctx, lvl) {
+  const prog = Math.min(1, state.finale.timer / state.finale.duration);
+  ctx.save();
+  const illume = Math.sin(prog * Math.PI * 0.85) * 0.34;
+  const rad = ctx.createRadialGradient(560, 230, 30, 560, 230, 520);
+  rad.addColorStop(0, `rgba(120, 250, 255, ${illume})`);
+  rad.addColorStop(0.5, `rgba(255, 224, 130, ${illume * 0.7})`);
+  rad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  if (lvl.obelisks) {
+    lvl.obelisks.forEach((ob) => {
+      const tipY = ob.y - ob.height;
+      ctx.fillStyle = `rgba(140, 252, 255, ${0.28 + 0.25 * prog})`;
+      ctx.beginPath();
+      ctx.moveTo(ob.x - 5, tipY);
+      ctx.lineTo(ob.x + 5, tipY);
+      ctx.lineTo(ob.x + 32, 0);
+      ctx.lineTo(ob.x - 32, 0);
+      ctx.closePath();
+      ctx.fill();
+    });
+  }
+  ctx.restore();
+}
+
+function finishFinale() {
+  if (!state.finale.active) return;
+  state.finale.active = false;
+  state.mode = "victory";
+  document.getElementById("btn-skip-finale").classList.add("hidden");
+  showOverlay("screen-victory");
 }
 
 function drawTemplePlatforms(ctx, lvl, theme) {
@@ -2898,6 +2938,15 @@ function handleKeyDown(e) {
     return;
   }
 
+  if (state.mode === "finale") {
+    if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      sound.playClick();
+      finishFinale();
+    }
+    return;
+  }
+
   if (e.key === "p" || e.key === "P" || e.key === "Escape") {
     if (state.mode === "playing") {
       sound.playClick();
@@ -3085,17 +3134,27 @@ function triggerVictory(remainingSpring) {
   document.getElementById("victory-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   document.getElementById("btn-next-level").style.display = isFinal ? "none" : "inline-flex";
 
+  const victoryTitleEl = document.getElementById("victory-title");
+  if (victoryTitleEl) {
+    victoryTitleEl.textContent = isFinal ? "THE KINGDOM AWAKENS" : "Chamber Complete!";
+  }
+
   const restartCampBtn = document.getElementById("btn-restart-campaign");
   const finalSummaryEl = document.getElementById("final-chambers-summary");
   if (isFinal) {
     restartCampBtn.classList.remove("hidden");
     finalSummaryEl.classList.remove("hidden");
-    finalSummaryEl.innerHTML = LEVELS.slice(0, 5)
+    const rows = LEVELS.slice(0, 5)
       .map((l, idx) => {
         const s = state.starsEarned[idx] || 0;
         return `<div class="final-summary-row"><span>${l.numeral}. ${l.name}</span><span class="final-summary-stars">${"★".repeat(s) + "☆".repeat(3 - s)}</span></div>`;
       })
       .join("");
+    finalSummaryEl.innerHTML = `${rows}
+      <div class="final-summary-row" style="margin-top:6px; border-top:1px solid rgba(244,200,91,0.3); padding-top:6px;">
+        <span>Ancient Relics: ${state.collectedRelics.length}/${RELICS.length}</span>
+        <span>Achievements: ${state.unlockedAchievements.length}/${ACHIEVEMENTS.length}</span>
+      </div>`;
   } else {
     restartCampBtn.classList.add("hidden");
     finalSummaryEl.classList.add("hidden");
@@ -3141,11 +3200,20 @@ function triggerVictory(remainingSpring) {
   saveProgress();
 
   sound.playVictory();
-  setTimeout(() => {
-    if (state.mode === "victory") {
-      showOverlay("screen-victory");
-    }
-  }, isFinal ? 850 : 550);
+  if (isFinal) {
+    state.mode = "finale";
+    state.finale.active = true;
+    state.finale.timer = 0;
+    document.getElementById("btn-skip-finale").classList.remove("hidden");
+    document.getElementById("objective-toast").classList.add("hidden");
+    focusCameraAt(560, 2.5);
+  } else {
+    setTimeout(() => {
+      if (state.mode === "victory") {
+        showOverlay("screen-victory");
+      }
+    }, 550);
+  }
 }
 
 function triggerGameOver() {
@@ -3382,6 +3450,10 @@ function bindUIEvents() {
 
   document.getElementById("btn-intro-begin").addEventListener("click", finishIntro);
   document.getElementById("btn-intro-skip").addEventListener("click", finishIntro);
+  document.getElementById("btn-skip-finale").addEventListener("click", () => {
+    sound.playClick();
+    finishFinale();
+  });
 
   document.getElementById("btn-start").addEventListener("click", () => {
     sound.playClick();
@@ -3790,6 +3862,17 @@ function update(dt) {
 
   if (state.mode === GAME_STATES.PLAYING) {
     updateSimulation(dt);
+  }
+  if (state.mode === "finale" && state.finale.active) {
+    state.finale.timer += dt;
+    if (Math.random() < 0.25 && state.level && state.level.obelisks && state.level.obelisks.length >= 3) {
+      const obs = state.level.obelisks;
+      spawnEnergyPulse(obs[0].x, obs[0].y - 90, obs[1].x, obs[1].y - 120);
+      spawnEnergyPulse(obs[2].x, obs[2].y - 90, obs[1].x, obs[1].y - 120);
+    }
+    if (state.finale.timer >= state.finale.duration) {
+      finishFinale();
+    }
   }
   if (state.mode !== GAME_STATES.PAUSED) {
     updateLivingWorld(dt);

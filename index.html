@@ -365,7 +365,7 @@
       <div id="screen-victory" class="overlay-screen">
         <div class="modal-card victory-card">
           <div class="egyptian-divider"><span>✦ OBELISK AWAKENED ✦</span></div>
-          <h2 class="modal-title">Chamber Complete!</h2>
+          <h2 id="victory-title" class="modal-title">Chamber Complete!</h2>
           <div id="victory-stars" class="stars-row" aria-label="Star Rating">★★★</div>
           <p id="victory-summary" class="modal-summary">
             The sacred glyphs glow with eternal light.
@@ -426,6 +426,11 @@
           <button id="btn-tut-finish" class="btn-royal btn-royal-primary btn-small hidden" type="button">Finish</button>
         </div>
       </aside>
+
+      <!-- Skip Finale Cinematic Button -->
+      <button id="btn-skip-finale" class="btn-skip finale-skip hidden" type="button">
+        Skip Cinematic ▸
+      </button>
 
       <!-- Smooth Level Transition Curtain -->
       <div id="transition-curtain" class="transition-curtain"></div>
