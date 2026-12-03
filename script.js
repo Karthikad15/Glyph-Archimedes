@@ -362,7 +362,7 @@ const LEVELS = [
     name: "Forgotten Oasis",
     themeKey: "courtyard",
     objective: "Activate both Archimedes Screws (1 & 2) to lift spring water to the Obelisk!",
-    secondaryObjective: { type: "reserve", minReserve: 18, label: "Preserve â‰¥ 18% Spring Reserve" },
+    secondaryObjective: { type: "reserve", minReserve: 18, label: "Preserve ≥ 18% Spring Reserve" },
     hint: "Turn on Screw 1 to fill the middle reservoir, then turn on Screw 2 to channel water into the Obelisk Well.",
     evaporationRate: 1.2,
     platforms: [
@@ -413,10 +413,10 @@ const LEVELS = [
         id: "sr_oasis",
         x: 117,
         y: 230,
-        glyph: "ð“¤",
+        glyph: "𓏤",
         relicId: "tablet",
         rewardReserve: 10,
-        discoveryText: "âœ¦ Hidden Inscription Found: Tablet of Archimedes (+10% Spring Reserve!)",
+        discoveryText: "✦ Hidden Inscription Found: Tablet of Archimedes (+10% Spring Reserve!)",
         unlocked: false,
       },
     ],
@@ -443,7 +443,7 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 745, y: 380, width: 56, height: 192, basinId: "ob1_basin", symbols: ["â˜¥", "â˜€", "ð“‚€", "â—ˆ", "â–³"] },
+      { id: "ob1", x: 745, y: 380, width: 56, height: 192, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "△"] },
     ],
   },
   {
@@ -526,10 +526,10 @@ const LEVELS = [
         id: "sr_aqueduct",
         x: 901,
         y: 255,
-        glyph: "â—ˆ",
+        glyph: "◈",
         relicId: "scarab",
         rewardReserve: 10,
-        discoveryText: "âœ¦ Concealed Treasure Chamber: Golden Scarab Coffer (+10% Spring Reserve!)",
+        discoveryText: "✦ Concealed Treasure Chamber: Golden Scarab Coffer (+10% Spring Reserve!)",
         unlocked: false,
       },
     ],
@@ -611,8 +611,8 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 615, y: 390, width: 46, height: 172, basinId: "ob1_basin", symbols: ["â˜¥", "â—ˆ", "â˜€", "â–³"] },
-      { id: "ob2", x: 802, y: 390, width: 46, height: 172, basinId: "ob2_basin", symbols: ["ð“‚€", "â—ˆ", "â˜€", "â˜¥"] },
+      { id: "ob1", x: 615, y: 390, width: 46, height: 172, basinId: "ob1_basin", symbols: ["☥", "◈", "☀", "△"] },
+      { id: "ob2", x: 802, y: 390, width: 46, height: 172, basinId: "ob2_basin", symbols: ["𓂀", "◈", "☀", "☥"] },
     ],
   },
   {
@@ -621,7 +621,7 @@ const LEVELS = [
     name: "The Guardian Citadel",
     themeKey: "aqueduct",
     objective: "Time all 4 Screws around the Guardian Sentry, trigger both Pressure Plates, & open Timed Gate G3!",
-    secondaryObjective: { type: "reserve", minReserve: 20, label: "Preserve â‰¥ 20% Spring Reserve" },
+    secondaryObjective: { type: "reserve", minReserve: 20, label: "Preserve ≥ 20% Spring Reserve" },
     hint: "Fill West & East mid-pools with Screws 1 & 3 to trigger Plates P1 & P2, open Timed Gate G3 with S1, then run Screws 2 & 4 when the Guardian passes!",
     evaporationRate: 1.15,
     platforms: [
@@ -713,10 +713,10 @@ const LEVELS = [
         id: "sr_citadel",
         x: 53,
         y: 265,
-        glyph: "ð“‚€",
+        glyph: "𓂀",
         relicId: "crest",
         rewardReserve: 10,
-        discoveryText: "âœ¦ Hidden Guardian Relic: Anubis Sentinel Crest (+10% Spring Reserve!)",
+        discoveryText: "✦ Hidden Guardian Relic: Anubis Sentinel Crest (+10% Spring Reserve!)",
         unlocked: false,
       },
     ],
@@ -776,8 +776,8 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 652, y: 390, width: 46, height: 174, basinId: "ob1_basin", symbols: ["â˜¥", "â˜€", "â—ˆ", "â–³"] },
-      { id: "ob2", x: 832, y: 390, width: 46, height: 174, basinId: "ob2_basin", symbols: ["ð“‚€", "â˜€", "â—ˆ", "â˜¥"] },
+      { id: "ob1", x: 652, y: 390, width: 46, height: 174, basinId: "ob1_basin", symbols: ["☥", "☀", "◈", "△"] },
+      { id: "ob2", x: 832, y: 390, width: 46, height: 174, basinId: "ob2_basin", symbols: ["𓂀", "☀", "◈", "☥"] },
     ],
   },
   {
@@ -897,10 +897,10 @@ const LEVELS = [
         id: "sr1",
         x: 917,
         y: 250,
-        glyph: "â—ˆ",
+        glyph: "◈",
         channelId: "ch_secret",
         relicId: "chalice",
-        discoveryText: "âœ¦ Secret Water Chamber & Relic: Subterranean Lotus Chalice!",
+        discoveryText: "✦ Secret Water Chamber & Relic: Subterranean Lotus Chalice!",
         unlocked: false,
       },
     ],
@@ -974,8 +974,8 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 478, y: 394, width: 46, height: 170, basinId: "ob1_basin", symbols: ["â˜¥", "â˜€", "â—ˆ", "â–³"] },
-      { id: "ob2", x: 662, y: 394, width: 46, height: 170, basinId: "ob2_basin", symbols: ["ð“‚€", "â˜€", "â—ˆ", "â˜¥"] },
+      { id: "ob1", x: 478, y: 394, width: 46, height: 170, basinId: "ob1_basin", symbols: ["☥", "☀", "◈", "△"] },
+      { id: "ob2", x: 662, y: 394, width: 46, height: 170, basinId: "ob2_basin", symbols: ["𓂀", "☀", "◈", "☥"] },
     ],
   },
   {
@@ -984,7 +984,7 @@ const LEVELS = [
     name: "The Eternal Obelisk",
     themeKey: "celestialOasis",
     objective: "Master 6 Screws, timed Gate G1, the Guardian, & awaken Solar, Lunar, and Eternal Obelisks!",
-    secondaryObjective: { type: "reserve", minReserve: 15, label: "Preserve â‰¥ 15% Spring Reserve" },
+    secondaryObjective: { type: "reserve", minReserve: 15, label: "Preserve ≥ 15% Spring Reserve" },
     hint: "Clear Sand, fill West Hub (1 & 3), open G1 with S1, fill Solar Obelisk (45%+) to unlock Eternal Gate G2 & East Bridge, then switch Diverter to ETERNAL and run 4, 5 & 6!",
     evaporationRate: 1.1,
     platforms: [
@@ -1116,10 +1116,10 @@ const LEVELS = [
         id: "sr_eternal",
         x: 52,
         y: 245,
-        glyph: "âœ¦",
+        glyph: "✦",
         relicId: "sundisc",
         rewardReserve: 12,
-        discoveryText: "âœ¦ Celestial Artifact Awakened: Astral Sun-Disc (+12% Spring Reserve!)",
+        discoveryText: "✦ Celestial Artifact Awakened: Astral Sun-Disc (+12% Spring Reserve!)",
         unlocked: false,
       },
     ],
@@ -1215,9 +1215,9 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 422, y: 394, width: 42, height: 156, basinId: "ob1_basin", symbols: ["â˜€", "â˜¥", "â—ˆ", "â–³"] },
-      { id: "ob_eternal", x: 560, y: 394, width: 54, height: 196, basinId: "eternal_basin", symbols: ["â˜¥", "â˜€", "ð“‚€", "â—ˆ", "âœ¦"] },
-      { id: "ob2", x: 698, y: 394, width: 42, height: 156, basinId: "ob2_basin", symbols: ["ð“‚€", "â—ˆ", "â˜¥", "âœ¦"] },
+      { id: "ob1", x: 422, y: 394, width: 42, height: 156, basinId: "ob1_basin", symbols: ["☀", "☥", "◈", "△"] },
+      { id: "ob_eternal", x: 560, y: 394, width: 54, height: 196, basinId: "eternal_basin", symbols: ["☥", "☀", "𓂀", "◈", "✦"] },
+      { id: "ob2", x: 698, y: 394, width: 42, height: 156, basinId: "ob2_basin", symbols: ["𓂀", "◈", "☥", "✦"] },
     ],
   },
   {
@@ -1336,7 +1336,7 @@ const LEVELS = [
       },
     ],
     obelisks: [
-      { id: "ob1", x: 788, y: 392, width: 54, height: 188, basinId: "ob1_basin", symbols: ["â˜¥", "â˜€", "ð“‚€", "â—ˆ", "âœ¦"] },
+      { id: "ob1", x: 788, y: 392, width: 54, height: 188, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "✦"] },
     ],
   },
 ];
@@ -1349,21 +1349,21 @@ const sound = new SoundEngine();
 const SAVE_KEY = "obelisk_archimedes_save_v1";
 
 const RELICS = [
-  { id: "tablet", icon: "ð“¤", name: "Tablet of Archimedes", chamber: "I. Forgotten Oasis", lore: "An inscribed sandstone tablet detailing the earliest helical water-lift ratios." },
-  { id: "scarab", icon: "â—ˆ", name: "Golden Scarab Coffer", chamber: "II. Golden Aqueducts", lore: "A gilded royal chest hidden behind the eastern aqueduct colonnade." },
-  { id: "crest", icon: "ð“‚€", name: "Anubis Sentinel Crest", chamber: "III. Guardian Citadel", lore: "A bronze medallion worn by the ancient automata that guard the cisterns." },
-  { id: "chalice", icon: "â˜¥", name: "Subterranean Lotus Chalice", chamber: "IV. Shattered Labyrinth", lore: "A turquoise-inlaid vessel recovered from the secret underground aquifer." },
-  { id: "sundisc", icon: "âœ¦", name: "Astral Sun-Disc Artifact", chamber: "V. Eternal Obelisk", lore: "A celestial astrolabe core resonating with the Eternal Obelisk." },
+  { id: "tablet", icon: "𓏤", name: "Tablet of Archimedes", chamber: "I. Forgotten Oasis", lore: "An inscribed sandstone tablet detailing the earliest helical water-lift ratios." },
+  { id: "scarab", icon: "◈", name: "Golden Scarab Coffer", chamber: "II. Golden Aqueducts", lore: "A gilded royal chest hidden behind the eastern aqueduct colonnade." },
+  { id: "crest", icon: "𓂀", name: "Anubis Sentinel Crest", chamber: "III. Guardian Citadel", lore: "A bronze medallion worn by the ancient automata that guard the cisterns." },
+  { id: "chalice", icon: "☥", name: "Subterranean Lotus Chalice", chamber: "IV. Shattered Labyrinth", lore: "A turquoise-inlaid vessel recovered from the secret underground aquifer." },
+  { id: "sundisc", icon: "✦", name: "Astral Sun-Disc Artifact", chamber: "V. Eternal Obelisk", lore: "A celestial astrolabe core resonating with the Eternal Obelisk." },
 ];
 
 const ACHIEVEMENTS = [
-  { id: "first_flow", icon: "ðŸ’§", name: "First Flow", desc: "Complete Level 1: Forgotten Oasis." },
-  { id: "master_aqueducts", icon: "ðŸ›", name: "Master of Aqueducts", desc: "Complete Level 2: Golden Aqueducts." },
-  { id: "guardian_strategist", icon: "ðŸ›¡", name: "Guardian Strategist", desc: "Complete Level 3: Guardian Citadel." },
-  { id: "labyrinth_explorer", icon: "ðŸ§­", name: "Labyrinth Explorer", desc: "Complete Level 4: Shattered Labyrinth." },
-  { id: "eternal_architect", icon: "â˜€", name: "Eternal Architect", desc: "Complete Level 5: Eternal Obelisk." },
-  { id: "secret_seeker", icon: "âœ¦", name: "Secret Seeker", desc: "Discover all 5 hidden ancient relics." },
-  { id: "bonus_master", icon: "â˜…", name: "Perfectionist Engineer", desc: "Complete any optional bonus objective." },
+  { id: "first_flow", icon: "💧", name: "First Flow", desc: "Complete Level 1: Forgotten Oasis." },
+  { id: "master_aqueducts", icon: "🏛", name: "Master of Aqueducts", desc: "Complete Level 2: Golden Aqueducts." },
+  { id: "guardian_strategist", icon: "🛡", name: "Guardian Strategist", desc: "Complete Level 3: Guardian Citadel." },
+  { id: "labyrinth_explorer", icon: "🧭", name: "Labyrinth Explorer", desc: "Complete Level 4: Shattered Labyrinth." },
+  { id: "eternal_architect", icon: "☀", name: "Eternal Architect", desc: "Complete Level 5: Eternal Obelisk." },
+  { id: "secret_seeker", icon: "✦", name: "Secret Seeker", desc: "Discover all 5 hidden ancient relics." },
+  { id: "bonus_master", icon: "★", name: "Perfectionist Engineer", desc: "Complete any optional bonus objective." },
 ];
 
 const DIFFICULTIES = {
@@ -1576,7 +1576,7 @@ function drawTemplePlatforms(ctx, lvl, theme) {
       ctx.font = "12px Georgia, serif";
       ctx.textAlign = "center";
       for (let yy = plat.y + 32; yy < plat.y + plat.h - 24; yy += 38) {
-        ctx.fillText("â—ˆ", plat.x + plat.w / 2, yy);
+        ctx.fillText("◈", plat.x + plat.w / 2, yy);
       }
       ctx.globalAlpha = 1;
     } else {
@@ -2171,7 +2171,7 @@ const TUTORIAL_STEPS = [
   },
   {
     title: "4. Gates, Switches & Diverters",
-    body: "In deeper chambers, click Sluice Diverters, Switches, Gates, and Sand pilesâ€”or use the Ancient Mechanism Console below.",
+    body: "In deeper chambers, click Sluice Diverters, Switches, Gates, and Sand piles—or use the Ancient Mechanism Console below.",
     targetType: "none",
   },
   {
@@ -2231,7 +2231,7 @@ function drawTutorialHighlight(ctx, lvl) {
   ctx.fillStyle = "#ffe07d";
   ctx.font = "bold 20px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("â–¼", tx, ty - pulse - 10 + bounce);
+  ctx.fillText("▼", tx, ty - pulse - 10 + bounce);
   ctx.restore();
 }
 
@@ -2431,7 +2431,7 @@ function updateSimulation(dt) {
         }
         if (cond.reason && state.time - lastBlockFeedbackTime > 4) {
           lastBlockFeedbackTime = state.time;
-          showFeedback(`${cond.reason} â€” water leaking!`);
+          showFeedback(`${cond.reason} — water leaking!`);
         }
         return;
       }
@@ -2467,7 +2467,7 @@ function updateSimulation(dt) {
           dest.level = Math.min(dest.capacity, dest.level + amount);
           if (dest.isOverflow && state.time - lastBlockFeedbackTime > 4) {
             lastBlockFeedbackTime = state.time;
-            showFeedback("Water is draining into the Sand Pit â€” redirect the Diverter!");
+            showFeedback("Water is draining into the Sand Pit — redirect the Diverter!");
           }
         }
         const endPt = ch.points[ch.points.length - 1];
@@ -3032,12 +3032,12 @@ function updateHUD() {
     const anyBlocked = lvl.channels.some((c) => c.blocked);
     const anyFlowing = lvl.channels.some((c) => c.flow > 0.2);
     const nextStatus = pct >= 100
-      ? "â˜… COMPLETE"
+      ? "★ COMPLETE"
       : anyBlocked
-      ? "âš  BLOCKED"
+      ? "⚠ BLOCKED"
       : anyFlowing
-      ? "âœ“ FLOWING"
-      : "â¸ STANDBY";
+      ? "✓ FLOWING"
+      : "⏸ STANDBY";
 
     if (lastHudCache.status !== nextStatus) {
       lastHudCache.status = nextStatus;
@@ -3082,7 +3082,7 @@ function triggerVictory(remainingSpring) {
   }
   saveProgress();
 
-  document.getElementById("victory-stars").textContent = "â˜…".repeat(stars) + "â˜†".repeat(3 - stars);
+  document.getElementById("victory-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   document.getElementById("btn-next-level").style.display = isFinal ? "none" : "inline-flex";
 
   const restartCampBtn = document.getElementById("btn-restart-campaign");
@@ -3093,7 +3093,7 @@ function triggerVictory(remainingSpring) {
     finalSummaryEl.innerHTML = LEVELS.slice(0, 5)
       .map((l, idx) => {
         const s = state.starsEarned[idx] || 0;
-        return `<div class="final-summary-row"><span>${l.numeral}. ${l.name}</span><span class="final-summary-stars">${"â˜…".repeat(s) + "â˜†".repeat(3 - s)}</span></div>`;
+        return `<div class="final-summary-row"><span>${l.numeral}. ${l.name}</span><span class="final-summary-stars">${"★".repeat(s) + "☆".repeat(3 - s)}</span></div>`;
       })
       .join("");
   } else {
@@ -3117,8 +3117,8 @@ function triggerVictory(remainingSpring) {
     if (sec) {
       bonusEl.classList.remove("hidden");
       bonusEl.textContent = sec.completed
-        ? `âœ¦ Bonus Objective Complete: ${sec.label}`
-        : `â—‹ Bonus Objective: ${sec.label}`;
+        ? `✦ Bonus Objective Complete: ${sec.label}`
+        : `○ Bonus Objective: ${sec.label}`;
       if (sec.completed && state.currentLevelIndex < 5) {
         state.bonusCompleted[state.currentLevelIndex] = true;
         unlockAchievement("bonus_master");
@@ -3235,7 +3235,7 @@ function loadProgress() {
     if (typeof data.soundEnabled === "boolean") {
       sound.enabled = data.soundEnabled;
       document.getElementById("sound-state-label").textContent = sound.enabled ? "ON" : "OFF";
-      document.getElementById("sound-icon-hud").textContent = sound.enabled ? "ðŸ”Š" : "ðŸ”‡";
+      document.getElementById("sound-icon-hud").textContent = sound.enabled ? "🔊" : "🔇";
     }
     if (typeof data.soundVolume === "number") {
       sound.setVolume(data.soundVolume);
@@ -3272,7 +3272,7 @@ function buildProgressScreen() {
     const card = document.createElement("div");
     card.className = "gallery-card" + (unlocked ? "" : " is-locked");
     card.innerHTML = `
-      <span class="gallery-icon">${unlocked ? ach.icon : "ðŸ”’"}</span>
+      <span class="gallery-icon">${unlocked ? ach.icon : "🔒"}</span>
       <div class="gallery-info">
         <strong>${ach.name}</strong>
         <p>${ach.desc}</p>
@@ -3305,18 +3305,20 @@ function buildLevelGrid() {
   const grid = document.getElementById("level-grid");
   grid.innerHTML = "";
   const difficulties = ["Beginner", "Intermediate", "Challenging", "Hard", "Master", "Sandbox"];
+  const symbols = ["☥", "◈", "𓂀", "△", "✦", "⚙"];
 
   LEVELS.forEach((lvl, idx) => {
     const isDemo = lvl.numeral === "DEMO";
     const isLocked = !isDemo && idx > state.unlockedLevel;
     const stars = state.starsEarned[idx];
     const diffLabel = difficulties[idx] || "Challenge";
+    const sym = symbols[idx] || "◈";
     const rec = state.bestRecords[idx];
-    const recText = rec ? ` â€¢ Best: ${rec.bestReserve}% (${rec.bestTime}s)` : "";
+    const recText = rec ? ` • Best: ${rec.bestReserve}% (${rec.bestTime}s)` : "";
     const statusText = isLocked
-      ? "ðŸ”’ Locked"
+      ? "🔒 Locked"
       : stars > 0
-      ? `âœ“ Completed${recText}`
+      ? `✓ Completed${recText}`
       : "Unlocked";
 
     const btn = document.createElement("button");
@@ -3326,13 +3328,13 @@ function buildLevelGrid() {
     btn.innerHTML = `
       <div class="level-card-art art-${lvl.themeKey}"></div>
       <div class="level-card-top">
-        <span class="level-card-num">Chamber ${lvl.numeral}</span>
+        <span class="level-card-num">${sym} Chamber ${lvl.numeral}</span>
         <span class="difficulty-badge">${diffLabel}</span>
       </div>
       <div class="level-card-name">${lvl.name}</div>
       <div class="level-card-obj">${lvl.objective}</div>
       <div class="level-card-meta">
-        <span class="level-card-stars">${"â˜…".repeat(stars) + "â˜†".repeat(3 - stars)}</span>
+        <span class="level-card-stars">${"★".repeat(stars) + "☆".repeat(3 - stars)}</span>
         <span class="level-status">${statusText}</span>
       </div>
     `;
@@ -3358,7 +3360,7 @@ function toggleSound() {
     sound.startAmbience(state.level.themeKey);
   }
   document.getElementById("sound-state-label").textContent = sound.enabled ? "ON" : "OFF";
-  document.getElementById("sound-icon-hud").textContent = sound.enabled ? "ðŸ”Š" : "ðŸ”‡";
+  document.getElementById("sound-icon-hud").textContent = sound.enabled ? "🔊" : "🔇";
   saveProgress();
   if (sound.enabled) sound.playClick();
 }
@@ -3419,7 +3421,7 @@ function bindUIEvents() {
   document.getElementById("btn-tut-finish").addEventListener("click", () => {
     sound.playClick();
     endTutorial();
-    showFeedback("Tutorial complete â€” awaken the Obelisk!");
+    showFeedback("Tutorial complete — awaken the Obelisk!");
   });
 
   document.getElementById("btn-tut-skip").addEventListener("click", () => {
@@ -3626,7 +3628,7 @@ function bindUIEvents() {
         document.getElementById("motion-state-label").textContent = "OFF";
         document.getElementById("keys-state-label").textContent = "SPACE / E";
         document.getElementById("sound-state-label").textContent = "ON";
-        document.getElementById("sound-icon-hud").textContent = "ðŸ”Š";
+        document.getElementById("sound-icon-hud").textContent = "🔊";
         document.getElementById("volume-slider").value = 80;
         document.getElementById("ambience-slider").value = 80;
         saveProgress();
