@@ -880,6 +880,7 @@ const state = {
   time: 0,
   lastTimestamp: 0,
   hoverTarget: null,
+  selectedId: null,
   starsEarned: Array(LEVELS.length).fill(0),
   highParticles: true,
   dpr: 1,
@@ -894,6 +895,7 @@ const state = {
   magicMotes: [],
   waterParticles: [],
   etchParticles: [],
+  clickRipples: [],
 };
 
 function initLivingWorld() {
@@ -1274,6 +1276,7 @@ function renderGameObjects(ctx, lvl, theme) {
     drawObelisks(ctx, lvl, theme);
     drawPumps(ctx, lvl, theme);
     drawDiverters(ctx, lvl, theme);
+    drawSelectionHighlight(ctx, lvl);
   }
   drawParticles(ctx);
   drawMagicalMotes(ctx);
@@ -1886,7 +1889,9 @@ function drawDiverters(ctx, lvl, theme) {
     ctx.fill();
     ctx.stroke();
 
-    const leverAngle = d.state === 0 ? -0.65 : 0.65;
+    const targetAngle = d.state === 0 ? -0.65 : 0.65;
+    if (d.animAngle === undefined) d.animAngle = targetAngle;
+    const leverAngle = d.animAngle;
     ctx.strokeStyle = "#ffe07d";
     ctx.lineWidth = 4;
     ctx.lineCap = "round";
@@ -1927,6 +1932,39 @@ function drawParticles(ctx) {
     ctx.fill();
     ctx.globalAlpha = 1;
   });
+
+  state.clickRipples.forEach((r) => {
+    const alpha = Math.max(0, r.life / r.maxLife);
+    ctx.save();
+    ctx.strokeStyle = r.color;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function drawSelectionHighlight(ctx, lvl) {
+  if (state.mode !== "playing" || !lvl) return;
+  const items = getAllInteractives();
+  const target = items.find((i) => i.id === state.selectedId) ||
+    (state.hoverTarget ? items.find((i) => i.id === state.hoverTarget.id) : null);
+  if (!target) return;
+
+  const pulse = 22 + Math.sin(state.time * 5) * 3;
+  ctx.save();
+  ctx.translate(target.x, target.y);
+  ctx.rotate(state.time * 0.9);
+  ctx.strokeStyle = "#69f5ff";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.arc(0, 0, pulse, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
 }
 
 function drawMagicalMotes(ctx) {
@@ -1963,12 +2001,16 @@ function loadLevel(index, showHUD = true) {
 
   if (showHUD) {
     state.mode = "playing";
+    const all = getAllInteractives();
+    state.selectedId = all.length > 0 ? all[0].id : null;
     document.getElementById("hud-bar").classList.remove("hidden");
+    document.getElementById("control-panel").classList.remove("hidden");
     document.getElementById("hud-level-name").textContent = `${state.level.numeral}. ${state.level.name}`;
     const toast = document.getElementById("objective-toast");
     document.getElementById("objective-text").textContent = state.level.objective;
     toast.classList.remove("hidden");
     updateHUD();
+    renderControlPanel();
   }
 }
 
@@ -1995,6 +2037,12 @@ function updateSimulation(dt) {
   if (window.PuzzleEngine) {
     window.PuzzleEngine.updateMechanisms(lvl, dt, state.time, showFeedback);
   }
+
+  lvl.diverters.forEach((d) => {
+    const target = d.state === 0 ? -0.65 : 0.65;
+    if (d.animAngle === undefined) d.animAngle = target;
+    d.animAngle += (target - d.animAngle) * Math.min(1, dt * 12);
+  });
 
   const spring = lvl.basins.find((b) => b.isSource);
   if (spring && spring.level > 0) {
@@ -2132,6 +2180,12 @@ function updateLivingWorld(dt) {
     p.y += p.vy * dt;
     return p.life > 0;
   });
+
+  state.clickRipples = state.clickRipples.filter((r) => {
+    r.life -= dt;
+    r.radius += 58 * dt;
+    return r.life > 0;
+  });
 }
 
 /* =========================================================
@@ -2186,6 +2240,155 @@ function showFeedback(message) {
   }, 2800);
 }
 
+function spawnClickRipple(x, y, color = "#69f5ff") {
+  state.clickRipples.push({
+    x,
+    y,
+    radius: 10,
+    life: 0.45,
+    maxLife: 0.45,
+    color,
+  });
+}
+
+function getAllInteractives() {
+  const lvl = state.level;
+  if (!lvl) return [];
+  const list = [];
+
+  lvl.pumps.forEach((p) => {
+    list.push({
+      type: "pump",
+      id: p.id,
+      label: `Screw ${p.key}`,
+      status: p.active ? "ON" : "OFF",
+      active: p.active,
+      x: (p.x1 + p.x2) / 2,
+      y: (p.y1 + p.y2) / 2,
+      obj: p,
+    });
+  });
+
+  lvl.diverters.forEach((d, idx) => {
+    list.push({
+      type: "diverter",
+      id: d.id,
+      label: `Diverter ${idx + 1}`,
+      status: d.labels[d.state],
+      active: true,
+      x: d.x,
+      y: d.y,
+      obj: d,
+    });
+  });
+
+  if (lvl.switches) {
+    lvl.switches.forEach((sw) => {
+      list.push({
+        type: "switch",
+        id: sw.id,
+        label: `Switch ${sw.label}`,
+        status: `${sw.usesLeft} left`,
+        active: sw.active,
+        disabled: sw.usesLeft <= 0,
+        x: sw.x,
+        y: sw.y,
+        obj: sw,
+      });
+    });
+  }
+
+  if (lvl.rotators) {
+    lvl.rotators.forEach((rot, idx) => {
+      list.push({
+        type: "rotator",
+        id: rot.id,
+        label: `Rotator ${idx + 1}`,
+        status: rot.labels ? rot.labels[rot.state] : `${rot.state}`,
+        active: true,
+        x: rot.x,
+        y: rot.y,
+        obj: rot,
+      });
+    });
+  }
+
+  if (lvl.sandBlockages) {
+    lvl.sandBlockages.forEach((sb, idx) => {
+      if (!sb.cleared) {
+        list.push({
+          type: "sand",
+          id: sb.id,
+          label: `Sand ${idx + 1}`,
+          status: "BLOCKED",
+          active: false,
+          x: sb.x,
+          y: sb.y,
+          obj: sb,
+        });
+      }
+    });
+  }
+
+  return list;
+}
+
+function activateInteractive(item) {
+  if (!item || state.mode !== "playing") return;
+  state.selectedId = item.id;
+
+  if (item.type === "pump") {
+    item.obj.active = !item.obj.active;
+    sound.playPumpToggle(item.obj.active);
+    spawnClickRipple(item.x, item.y, item.obj.active ? "#ffd35c" : "#69f5ff");
+    showFeedback(`${item.label} ${item.obj.active ? "activated" : "stopped"}`);
+  } else if (item.type === "diverter") {
+    item.obj.state = item.obj.state === 0 ? 1 : 0;
+    sound.playDiverter();
+    spawnClickRipple(item.x, item.y, "#69f5ff");
+    showFeedback(`${item.label} switched to ${item.obj.labels[item.obj.state]}`);
+  } else if (window.PuzzleEngine) {
+    const res = window.PuzzleEngine.handleMechanismClick(state.level, item.x, item.y);
+    if (res.handled) {
+      if (res.soundType === "error") sound.playGameOver();
+      else if (res.soundType === "switch" || res.soundType === "diverter") sound.playDiverter();
+      else sound.playClick();
+      spawnClickRipple(item.x, item.y, res.soundType === "error" ? "#e05a47" : "#69f5ff");
+      if (res.message) showFeedback(res.message);
+    }
+  }
+  renderControlPanel();
+}
+
+function renderControlPanel() {
+  const container = document.getElementById("control-buttons");
+  const labelEl = document.getElementById("selected-mech-label");
+  if (!container || !labelEl) return;
+
+  const items = getAllInteractives();
+  container.innerHTML = "";
+
+  const selected = items.find((i) => i.id === state.selectedId);
+  labelEl.textContent = selected
+    ? `Selected: ${selected.label} [${selected.status}]`
+    : "Selected: None (Click or press Tab)";
+
+  items.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mech-btn";
+    if (item.active) btn.classList.add("is-active");
+    if (item.id === state.selectedId) btn.classList.add("is-selected");
+    if (item.disabled) btn.disabled = true;
+
+    btn.textContent = `${item.label}: ${item.status}`;
+    btn.addEventListener("click", () => {
+      activateInteractive(item);
+    });
+    container.appendChild(btn);
+  });
+}
+
 function handleCanvasClick(e) {
   if (state.mode !== "playing") return;
   const pos = getCanvasCoords(e);
@@ -2196,7 +2399,9 @@ function handleCanvasClick(e) {
       if (mechRes.soundType === "error") sound.playGameOver();
       else if (mechRes.soundType === "switch" || mechRes.soundType === "diverter") sound.playDiverter();
       else sound.playClick();
+      spawnClickRipple(pos.x, pos.y, mechRes.soundType === "error" ? "#e05a47" : "#69f5ff");
       if (mechRes.message) showFeedback(mechRes.message);
+      renderControlPanel();
       return;
     }
   }
@@ -2204,12 +2409,10 @@ function handleCanvasClick(e) {
   const hit = findInteractiveAt(pos.x, pos.y);
   if (!hit) return;
 
-  if (hit.type === "pump") {
-    hit.obj.active = !hit.obj.active;
-    sound.playPumpToggle(hit.obj.active);
-  } else if (hit.type === "diverter") {
-    hit.obj.state = hit.obj.state === 0 ? 1 : 0;
-    sound.playDiverter();
+  const items = getAllInteractives();
+  const matched = items.find((i) => i.id === hit.id);
+  if (matched) {
+    activateInteractive(matched);
   }
 }
 
@@ -2226,11 +2429,64 @@ function handleCanvasMove(e) {
 }
 
 function handleKeyDown(e) {
-  if (state.mode !== "playing" || !state.level) return;
+  if (!state.level) return;
+
+  if (e.key === "p" || e.key === "P" || e.key === "Escape") {
+    if (state.mode === "playing") {
+      sound.playClick();
+      state.mode = "paused";
+      showOverlay("screen-pause");
+    } else if (state.mode === "paused") {
+      sound.playClick();
+      state.mode = "playing";
+      showOverlay(null);
+    }
+    return;
+  }
+
+  if (state.mode !== "playing") return;
+
+  // Quick pump hotkeys 1, 2, 3
   const pump = state.level.pumps.find((p) => p.key === e.key);
   if (pump) {
-    pump.active = !pump.active;
-    sound.playPumpToggle(pump.active);
+    const item = getAllInteractives().find((i) => i.id === pump.id);
+    if (item) activateInteractive(item);
+    return;
+  }
+
+  // Cycle selection with Tab or ArrowLeft / ArrowRight
+  if (e.key === "Tab" || e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    e.preventDefault();
+    const items = getAllInteractives();
+    if (items.length === 0) return;
+    const idx = items.findIndex((i) => i.id === state.selectedId);
+    const dir = e.key === "ArrowLeft" ? -1 : 1;
+    const nextIdx = idx === -1 ? 0 : (idx + dir + items.length) % items.length;
+    state.selectedId = items[nextIdx].id;
+    sound.playClick();
+    renderControlPanel();
+    return;
+  }
+
+  // Activate selected mechanism with Space, Enter, or E
+  if (e.key === " " || e.key === "Enter" || e.key === "e" || e.key === "E") {
+    e.preventDefault();
+    const items = getAllInteractives();
+    const selected = items.find((i) => i.id === state.selectedId) || items[0];
+    if (selected) activateInteractive(selected);
+    return;
+  }
+
+  // Hint (H) & Restart (R)
+  if (e.key === "h" || e.key === "H") {
+    sound.playClick();
+    showFeedback(`Hint: ${state.level.hint || state.level.objective}`);
+  } else if (e.key === "r" || e.key === "R") {
+    sound.playClick();
+    transitionTo(() => {
+      showOverlay(null);
+      loadLevel(state.currentLevelIndex, true);
+    });
   }
 }
 
@@ -2421,6 +2677,7 @@ function bindUIEvents() {
     transitionTo(() => {
       state.mode = "title";
       document.getElementById("hud-bar").classList.add("hidden");
+      document.getElementById("control-panel").classList.add("hidden");
       document.getElementById("objective-toast").classList.add("hidden");
       loadLevel(0, false);
       showOverlay("screen-title");

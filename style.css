@@ -559,6 +559,112 @@ body {
   opacity: 1;
 }
 
+/* =========================================================
+   Interactive Ancient Control Panel
+   ========================================================= */
+.control-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, rgba(16, 33, 77, 0.95), rgba(8, 16, 42, 0.97));
+  border: 2px solid var(--gold-warm);
+  border-radius: 10px;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 241, 184, 0.25);
+}
+
+.control-panel.hidden {
+  display: none;
+}
+
+.control-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-panel-title {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--gold-bright);
+}
+
+.selected-mech-label {
+  font-size: 0.76rem;
+  color: var(--cyan-glow);
+  font-weight: 600;
+}
+
+.control-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mech-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-light);
+  background: linear-gradient(180deg, #162e66, #0a1738);
+  border: 1px solid var(--gold-warm);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.mech-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold-light);
+  box-shadow: 0 0 12px rgba(244, 200, 91, 0.35);
+}
+
+.mech-btn.is-active {
+  background: linear-gradient(180deg, #1d5a8a, #0e335c);
+  border-color: var(--cyan-glow);
+  color: #e8fdff;
+  box-shadow: 0 0 14px rgba(76, 242, 255, 0.35);
+}
+
+.mech-btn.is-selected {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 1px;
+}
+
+.mech-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.controls-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(244, 200, 91, 0.22);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.controls-legend code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(76, 242, 255, 0.14);
+  color: var(--cyan-glow);
+  font-weight: 700;
+}
+
 @media (max-width: 700px) {
   .hud-bar {
     padding: 8px 10px;

@@ -238,6 +238,24 @@
       <!-- Smooth Level Transition Curtain -->
       <div id="transition-curtain" class="transition-curtain"></div>
     </section>
+
+    <!-- Interactive Ancient Control Panel (visible during gameplay) -->
+    <section id="control-panel" class="control-panel hidden" aria-label="Ancient Water Control Panel">
+      <div class="control-panel-header">
+        <span class="control-panel-title">◈ ANCIENT MECHANISM CONSOLE</span>
+        <span id="selected-mech-label" class="selected-mech-label">Selected: None (Click or press Tab)</span>
+      </div>
+      <div id="control-buttons" class="control-buttons"></div>
+      <div class="controls-legend">
+        <span><code>Click</code> Operate</span>
+        <span><code>1-3</code> Screws</span>
+        <span><code>Tab</code> / <code>← →</code> Select</span>
+        <span><code>Space</code> / <code>E</code> Activate</span>
+        <span><code>H</code> Hint</span>
+        <span><code>P</code> Pause</span>
+        <span><code>R</code> Restart</span>
+      </div>
+    </section>
   </main>
 
   <script src="worldRenderer.js"></script>
