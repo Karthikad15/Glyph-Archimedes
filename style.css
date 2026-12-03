@@ -624,6 +624,36 @@ body {
   border-color: #e06b53;
 }
 
+.final-summary {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(5, 11, 28, 0.72);
+  border: 1px solid rgba(244, 200, 91, 0.4);
+  font-size: 0.78rem;
+}
+
+.final-summary.hidden,
+.btn-royal.hidden {
+  display: none;
+}
+
+.final-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--text-light);
+}
+
+.final-summary-stars {
+  color: var(--gold-bright);
+  letter-spacing: 0.1em;
+}
+
 .transition-curtain {
   position: absolute;
   inset: 0;
