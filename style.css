@@ -824,6 +824,85 @@ body {
   line-height: 1.35;
 }
 
+/* Achievements & Progress */
+.achievement-banner {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: linear-gradient(180deg, rgba(24, 50, 110, 0.96), rgba(9, 18, 46, 0.98));
+  border: 2px solid var(--gold-bright);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7), 0 0 20px rgba(244, 200, 91, 0.45);
+  pointer-events: none;
+  z-index: 15;
+  animation: achSlide 0.35s ease;
+}
+
+.achievement-banner.hidden {
+  display: none;
+}
+
+@keyframes achSlide {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.ach-trophy {
+  font-size: 1.45rem;
+}
+
+.ach-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.ach-eyebrow {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--cyan-glow);
+}
+
+.ach-text strong {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  color: var(--gold-light);
+}
+
+.progress-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stat-box {
+  padding: 8px 6px;
+  border-radius: 8px;
+  background: rgba(5, 11, 28, 0.72);
+  border: 1px solid rgba(244, 200, 91, 0.35);
+}
+
+.stat-val {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.stat-lbl {
+  font-size: 0.64rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
 .transition-curtain {
   position: absolute;
   inset: 0;

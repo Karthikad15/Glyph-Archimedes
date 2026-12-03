@@ -79,6 +79,15 @@
         <span id="intro-name" class="intro-name">Forgotten Oasis</span>
       </div>
 
+      <!-- Achievement Unlocked Banner -->
+      <div id="achievement-banner" class="achievement-banner hidden">
+        <span class="ach-trophy">🏆</span>
+        <div class="ach-text">
+          <span class="ach-eyebrow">ACHIEVEMENT UNLOCKED</span>
+          <strong id="ach-title">First Flow</strong>
+        </div>
+      </div>
+
       <!-- Title Screen Overlay (Transparent over living Megacity Canvas) -->
       <div id="screen-title" class="overlay-screen title-overlay active">
         <div class="title-showcase">
@@ -128,6 +137,9 @@
             <button id="btn-gallery" class="btn-royal" type="button">
               RELIC GALLERY
             </button>
+            <button id="btn-progress" class="btn-royal" type="button">
+              PROGRESS & AWARDS
+            </button>
             <button id="btn-instructions" class="btn-royal" type="button">
               HOW TO PLAY
             </button>
@@ -155,6 +167,17 @@
           <h2 class="modal-title">Relic Gallery</h2>
           <div id="gallery-grid" class="gallery-grid"></div>
           <button id="btn-gallery-back" class="btn-royal" type="button">Back to Title</button>
+        </div>
+      </div>
+
+      <!-- Player Progress & Achievements Overlay -->
+      <div id="screen-progress" class="overlay-screen">
+        <div class="modal-card">
+          <div class="egyptian-divider"><span>◈ HALL OF HONOR ◈</span></div>
+          <h2 class="modal-title">Progress & Achievements</h2>
+          <div id="progress-stats" class="progress-stats"></div>
+          <div id="achievements-grid" class="gallery-grid"></div>
+          <button id="btn-progress-back" class="btn-royal" type="button">Back to Title</button>
         </div>
       </div>
 

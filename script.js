@@ -1348,6 +1348,16 @@ const RELICS = [
   { id: "sundisc", icon: "✦", name: "Astral Sun-Disc Artifact", chamber: "V. Eternal Obelisk", lore: "A celestial astrolabe core resonating with the Eternal Obelisk." },
 ];
 
+const ACHIEVEMENTS = [
+  { id: "first_flow", icon: "💧", name: "First Flow", desc: "Complete Level 1: Forgotten Oasis." },
+  { id: "master_aqueducts", icon: "🏛", name: "Master of Aqueducts", desc: "Complete Level 2: Golden Aqueducts." },
+  { id: "guardian_strategist", icon: "🛡", name: "Guardian Strategist", desc: "Complete Level 3: Guardian Citadel." },
+  { id: "labyrinth_explorer", icon: "🧭", name: "Labyrinth Explorer", desc: "Complete Level 4: Shattered Labyrinth." },
+  { id: "eternal_architect", icon: "☀", name: "Eternal Architect", desc: "Complete Level 5: Eternal Obelisk." },
+  { id: "secret_seeker", icon: "✦", name: "Secret Seeker", desc: "Discover all 5 hidden ancient relics." },
+  { id: "bonus_master", icon: "★", name: "Perfectionist Engineer", desc: "Complete any optional bonus objective." },
+];
+
 const state = {
   mode: "title",
   currentLevelIndex: 0,
@@ -1359,6 +1369,8 @@ const state = {
   selectedId: null,
   starsEarned: Array(LEVELS.length).fill(0),
   collectedRelics: [],
+  unlockedAchievements: [],
+  bonusCompleted: Array(5).fill(false),
   highParticles: true,
   dpr: 1,
   parallax: { x: 0, targetX: 0 },
@@ -3091,6 +3103,9 @@ function handleCanvasClick(e) {
         for (let i = 0; i < 10; i++) spawnEtchSparkle(pos.x, pos.y);
         if (mechRes.relicId && !state.collectedRelics.includes(mechRes.relicId)) {
           state.collectedRelics.push(mechRes.relicId);
+          if (state.collectedRelics.length >= RELICS.length) {
+            unlockAchievement("secret_seeker");
+          }
           saveProgress();
         }
       } else if (mechRes.soundType === "switch" || mechRes.soundType === "diverter") sound.playDiverter();
@@ -3320,10 +3335,26 @@ function triggerVictory(remainingSpring) {
       bonusEl.textContent = sec.completed
         ? `✦ Bonus Objective Complete: ${sec.label}`
         : `○ Bonus Objective: ${sec.label}`;
+      if (sec.completed && state.currentLevelIndex < 5) {
+        state.bonusCompleted[state.currentLevelIndex] = true;
+        unlockAchievement("bonus_master");
+      }
     } else {
       bonusEl.classList.add("hidden");
     }
   }
+
+  const levelAchIds = [
+    "first_flow",
+    "master_aqueducts",
+    "guardian_strategist",
+    "labyrinth_explorer",
+    "eternal_architect",
+  ];
+  if (state.currentLevelIndex < levelAchIds.length) {
+    unlockAchievement(levelAchIds[state.currentLevelIndex]);
+  }
+  saveProgress();
 
   sound.playVictory();
   setTimeout(() => {
@@ -3340,6 +3371,26 @@ function triggerGameOver() {
   showOverlay("screen-gameover");
 }
 
+let achTimerId = null;
+function unlockAchievement(id) {
+  if (state.unlockedAchievements.includes(id)) return;
+  const ach = ACHIEVEMENTS.find((a) => a.id === id);
+  if (!ach) return;
+  state.unlockedAchievements.push(id);
+  saveProgress();
+
+  const banner = document.getElementById("achievement-banner");
+  const titleEl = document.getElementById("ach-title");
+  if (banner && titleEl) {
+    titleEl.textContent = ach.name;
+    banner.classList.remove("hidden");
+    clearTimeout(achTimerId);
+    achTimerId = setTimeout(() => {
+      banner.classList.add("hidden");
+    }, 3400);
+  }
+}
+
 function saveProgress() {
   try {
     localStorage.setItem(
@@ -3348,6 +3399,8 @@ function saveProgress() {
         unlockedLevel: state.unlockedLevel,
         starsEarned: state.starsEarned,
         collectedRelics: state.collectedRelics,
+        unlockedAchievements: state.unlockedAchievements,
+        bonusCompleted: state.bonusCompleted,
       })
     );
   } catch (e) {}
@@ -3369,7 +3422,45 @@ function loadProgress() {
     if (Array.isArray(data.collectedRelics)) {
       state.collectedRelics = data.collectedRelics;
     }
+    if (Array.isArray(data.unlockedAchievements)) {
+      state.unlockedAchievements = data.unlockedAchievements;
+    }
+    if (Array.isArray(data.bonusCompleted)) {
+      state.bonusCompleted = data.bonusCompleted;
+    }
   } catch (e) {}
+}
+
+function buildProgressScreen() {
+  const statsEl = document.getElementById("progress-stats");
+  const gridEl = document.getElementById("achievements-grid");
+  if (!statsEl || !gridEl) return;
+
+  const totalStars = state.starsEarned.slice(0, 5).reduce((a, b) => a + b, 0);
+  const completedChambers = state.starsEarned.slice(0, 5).filter((s) => s > 0).length;
+  const totalBonuses = state.bonusCompleted.slice(0, 5).filter(Boolean).length;
+
+  statsEl.innerHTML = `
+    <div class="stat-box"><span class="stat-val">${totalStars}/15</span><span class="stat-lbl">Stars</span></div>
+    <div class="stat-box"><span class="stat-val">${completedChambers}/5</span><span class="stat-lbl">Chambers</span></div>
+    <div class="stat-box"><span class="stat-val">${state.collectedRelics.length}/5</span><span class="stat-lbl">Relics</span></div>
+    <div class="stat-box"><span class="stat-val">${totalBonuses}/5</span><span class="stat-lbl">Bonuses</span></div>
+  `;
+
+  gridEl.innerHTML = "";
+  ACHIEVEMENTS.forEach((ach) => {
+    const unlocked = state.unlockedAchievements.includes(ach.id);
+    const card = document.createElement("div");
+    card.className = "gallery-card" + (unlocked ? "" : " is-locked");
+    card.innerHTML = `
+      <span class="gallery-icon">${unlocked ? ach.icon : "🔒"}</span>
+      <div class="gallery-info">
+        <strong>${ach.name}</strong>
+        <p>${ach.desc}</p>
+      </div>
+    `;
+    gridEl.appendChild(card);
+  });
 }
 
 function buildGallery() {
@@ -3486,6 +3577,17 @@ function bindUIEvents() {
     showOverlay("screen-title");
   });
 
+  document.getElementById("btn-progress").addEventListener("click", () => {
+    sound.playClick();
+    buildProgressScreen();
+    showOverlay("screen-progress");
+  });
+
+  document.getElementById("btn-progress-back").addEventListener("click", () => {
+    sound.playClick();
+    showOverlay("screen-title");
+  });
+
   document.getElementById("btn-instructions").addEventListener("click", () => {
     sound.playClick();
     showOverlay("screen-instructions");
@@ -3517,6 +3619,9 @@ function bindUIEvents() {
     sound.playClick();
     state.unlockedLevel = 0;
     state.starsEarned = Array(LEVELS.length).fill(0);
+    state.collectedRelics = [];
+    state.unlockedAchievements = [];
+    state.bonusCompleted = Array(5).fill(false);
     saveProgress();
     showFeedback("Campaign progress reset.");
   });
