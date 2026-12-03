@@ -23,6 +23,7 @@ class SoundEngine {
   constructor() {
     this.enabled = true;
     this.volume = 0.8;
+    this.ambienceVolume = 0.8;
     this.ctx = null;
     this.masterGain = null;
     this.ambienceOsc = null;
@@ -54,6 +55,13 @@ class SoundEngine {
     }
   }
 
+  setAmbienceVolume(val) {
+    this.ambienceVolume = Math.max(0, Math.min(1, val));
+    if (this.ambienceGain && this.ctx && this.enabled) {
+      this.ambienceGain.gain.setTargetAtTime(0.024 * this.ambienceVolume, this.ctx.currentTime, 0.1);
+    }
+  }
+
   startAmbience(themeKey) {
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return;
@@ -76,7 +84,7 @@ class SoundEngine {
       this.ambienceOsc.start();
     }
     this.ambienceOsc.frequency.setTargetAtTime(freq, ctx.currentTime, 0.25);
-    this.ambienceGain.gain.setTargetAtTime(0.022, ctx.currentTime, 0.4);
+    this.ambienceGain.gain.setTargetAtTime(0.024 * this.ambienceVolume, ctx.currentTime, 0.4);
 
     if (!this.waterGain) {
       const bufSize = ctx.sampleRate * 2;
@@ -1384,6 +1392,7 @@ const state = {
   activateAltKeys: false,
   tutorialActive: false,
   tutorialStep: 0,
+  settingsReturnScreen: "screen-title",
   highParticles: true,
   dpr: 1,
   parallax: { x: 0, targetX: 0 },
@@ -3601,6 +3610,7 @@ function saveProgress() {
         activateAltKeys: state.activateAltKeys,
         soundEnabled: sound.enabled,
         soundVolume: sound.volume,
+        ambienceVolume: sound.ambienceVolume,
       })
     );
   } catch (e) {}
@@ -3650,6 +3660,11 @@ function loadProgress() {
       sound.setVolume(data.soundVolume);
       const volSlider = document.getElementById("volume-slider");
       if (volSlider) volSlider.value = Math.round(sound.volume * 100);
+    }
+    if (typeof data.ambienceVolume === "number") {
+      sound.setAmbienceVolume(data.ambienceVolume);
+      const ambSlider = document.getElementById("ambience-slider");
+      if (ambSlider) ambSlider.value = Math.round(sound.ambienceVolume * 100);
     }
   } catch (e) {}
 }
@@ -3870,14 +3885,47 @@ function bindUIEvents() {
 
   document.getElementById("btn-settings").addEventListener("click", () => {
     sound.playClick();
+    state.settingsReturnScreen = "screen-title";
+    showOverlay("screen-settings");
+  });
+
+  document.getElementById("btn-pause-settings").addEventListener("click", () => {
+    sound.playClick();
+    state.settingsReturnScreen = "screen-pause";
     showOverlay("screen-settings");
   });
 
   document.getElementById("btn-settings-sound").addEventListener("click", toggleSound);
 
+  document.getElementById("ambience-slider").addEventListener("input", (e) => {
+    sound.setAmbienceVolume(Number(e.target.value) / 100);
+    saveProgress();
+  });
+
   document.getElementById("volume-slider").addEventListener("input", (e) => {
     sound.setVolume(Number(e.target.value) / 100);
     saveProgress();
+  });
+
+  document.getElementById("btn-settings-fullscreen").addEventListener("click", () => {
+    sound.playClick();
+    const el = document.getElementById("game-container") || document.documentElement;
+    if (!document.fullscreenEnabled && !el.requestFullscreen) {
+      showFeedback("Fullscreen is not supported by this browser.");
+      return;
+    }
+    if (!document.fullscreenElement) {
+      el.requestFullscreen().catch(() => {
+        showFeedback("Fullscreen request was blocked by the browser.");
+      });
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    const lbl = document.getElementById("fullscreen-state-label");
+    if (lbl) lbl.textContent = document.fullscreenElement ? "ON" : "OFF";
   });
 
   document.getElementById("btn-settings-particles").addEventListener("click", () => {
@@ -3968,9 +4016,38 @@ function bindUIEvents() {
     );
   });
 
+  document.getElementById("btn-settings-reset-prefs").addEventListener("click", () => {
+    sound.playClick();
+    askConfirm(
+      "Reset All Settings?",
+      "Restore default difficulty, audio volumes, particles, motion, and key bindings.",
+      () => {
+        state.difficulty = "adventurer";
+        state.highParticles = true;
+        state.reducedMotion = false;
+        state.activateAltKeys = false;
+        sound.enabled = true;
+        sound.setVolume(0.8);
+        sound.setAmbienceVolume(0.8);
+        document.body.classList.remove("reduced-motion");
+        document.getElementById("difficulty-state-label").textContent = "ADVENTURER";
+        document.getElementById("particles-state-label").textContent = "HIGH";
+        document.getElementById("motion-state-label").textContent = "OFF";
+        document.getElementById("keys-state-label").textContent = "SPACE / E";
+        document.getElementById("sound-state-label").textContent = "ON";
+        document.getElementById("sound-icon-hud").textContent = "🔊";
+        document.getElementById("volume-slider").value = 80;
+        document.getElementById("ambience-slider").value = 80;
+        saveProgress();
+        showOverlay("screen-settings");
+        showFeedback("Settings restored to defaults.");
+      }
+    );
+  });
+
   document.getElementById("btn-settings-back").addEventListener("click", () => {
     sound.playClick();
-    showOverlay("screen-title");
+    showOverlay(state.settingsReturnScreen || "screen-title");
   });
 
   document.getElementById("btn-hud-sound").addEventListener("click", toggleSound);

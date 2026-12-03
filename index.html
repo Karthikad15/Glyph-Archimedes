@@ -264,8 +264,18 @@
               </button>
             </div>
             <div class="setting-row">
-              <span>Master Volume</span>
-              <input id="volume-slider" class="volume-slider" type="range" min="0" max="100" value="80" aria-label="Master Volume" />
+              <span>Music / Ambience Volume</span>
+              <input id="ambience-slider" class="volume-slider" type="range" min="0" max="100" value="80" aria-label="Music and Ambience Volume" />
+            </div>
+            <div class="setting-row">
+              <span>Sound Effects Volume</span>
+              <input id="volume-slider" class="volume-slider" type="range" min="0" max="100" value="80" aria-label="Sound Effects Volume" />
+            </div>
+            <div class="setting-row">
+              <span>Fullscreen Mode</span>
+              <button id="btn-settings-fullscreen" class="btn-royal btn-small" type="button">
+                <span id="fullscreen-state-label">OFF</span>
+              </button>
             </div>
             <div class="setting-row">
               <span>Atmospheric Particles</span>
@@ -286,11 +296,20 @@
               </button>
             </div>
             <div class="setting-row">
+              <span>Reset Preferences</span>
+              <button id="btn-settings-reset-prefs" class="btn-royal btn-small" type="button">
+                DEFAULTS
+              </button>
+            </div>
+            <div class="setting-row">
               <span>Campaign Save Data</span>
               <button id="btn-settings-reset" class="btn-royal btn-small" type="button">
                 RESET
               </button>
             </div>
+          </div>
+          <div class="settings-controls-box">
+            <strong>Controls:</strong> Mouse <code>Click</code> to operate · <code>1-6</code> Screws · <code>Tab</code> / <code>← →</code> Select · <code>Space/E</code> or <code>F/Enter</code> Activate · <code>P</code> Pause · <code>H</code> Hint
           </div>
           <button id="btn-settings-back" class="btn-royal btn-royal-primary" type="button">Done</button>
         </div>
@@ -304,6 +323,7 @@
           <p class="modal-summary">The waters await your command.</p>
           <div class="modal-actions">
             <button id="btn-pause-resume" class="btn-royal btn-royal-primary" type="button">Resume</button>
+            <button id="btn-pause-settings" class="btn-royal" type="button">Settings</button>
             <button id="btn-pause-restart" class="btn-royal" type="button">Restart</button>
             <button id="btn-pause-menu" class="btn-royal" type="button">Main Menu</button>
           </div>

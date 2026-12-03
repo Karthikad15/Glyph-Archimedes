@@ -721,9 +721,34 @@ body {
 .settings-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   text-align: left;
-  margin-bottom: 18px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.settings-controls-box {
+  padding: 8px 10px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: rgba(5, 11, 28, 0.72);
+  border: 1px solid rgba(76, 242, 255, 0.3);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.settings-controls-box strong {
+  color: var(--gold-bright);
+}
+
+.settings-controls-box code {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(76, 242, 255, 0.14);
+  color: var(--cyan-glow);
 }
 
 .instruction-item,
