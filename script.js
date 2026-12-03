@@ -22,7 +22,12 @@ const GAME_STATES = {
 class SoundEngine {
   constructor() {
     this.enabled = true;
+    this.volume = 0.8;
     this.ctx = null;
+    this.masterGain = null;
+    this.ambienceOsc = null;
+    this.ambienceGain = null;
+    this.waterGain = null;
   }
 
   ensureContext() {
@@ -31,6 +36,9 @@ class SoundEngine {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.enabled ? this.volume : 0;
+        this.masterGain.connect(this.ctx.destination);
       }
     }
     if (this.ctx && this.ctx.state === "suspended") {
@@ -39,9 +47,77 @@ class SoundEngine {
     return this.ctx;
   }
 
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, val));
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.enabled ? this.volume : 0, this.ctx.currentTime, 0.05);
+    }
+  }
+
+  startAmbience(themeKey) {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const freqs = {
+      courtyard: 146.83,
+      twinObelisks: 164.81,
+      aqueduct: 130.81,
+      sanctum: 110.0,
+      celestialOasis: 174.61,
+    };
+    const freq = freqs[themeKey] || 146.83;
+
+    if (!this.ambienceOsc) {
+      this.ambienceOsc = ctx.createOscillator();
+      this.ambienceGain = ctx.createGain();
+      this.ambienceOsc.type = "sine";
+      this.ambienceGain.gain.value = 0.001;
+      this.ambienceOsc.connect(this.ambienceGain);
+      this.ambienceGain.connect(this.masterGain);
+      this.ambienceOsc.start();
+    }
+    this.ambienceOsc.frequency.setTargetAtTime(freq, ctx.currentTime, 0.25);
+    this.ambienceGain.gain.setTargetAtTime(0.022, ctx.currentTime, 0.4);
+
+    if (!this.waterGain) {
+      const bufSize = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 720;
+      filter.Q.value = 1.6;
+
+      this.waterGain = ctx.createGain();
+      this.waterGain.gain.value = 0.0;
+      noise.connect(filter);
+      filter.connect(this.waterGain);
+      this.waterGain.connect(this.masterGain);
+      noise.start();
+    }
+  }
+
+  stopAmbience() {
+    if (this.ambienceGain && this.ctx) {
+      this.ambienceGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.2);
+    }
+    if (this.waterGain && this.ctx) {
+      this.waterGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.15);
+    }
+  }
+
+  setWaterFlowing(isFlowing) {
+    if (!this.waterGain || !this.ctx || !this.enabled) return;
+    this.waterGain.gain.setTargetAtTime(isFlowing ? 0.022 : 0.0, this.ctx.currentTime, 0.18);
+  }
+
   playTone(freq, duration, type = "sine", volume = 0.08, slideTo = null) {
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || !this.masterGain) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -57,9 +133,13 @@ class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + duration + 0.02);
+  }
+
+  playTransition() {
+    this.playTone(280, 0.28, "sine", 0.05, 520);
   }
 
   playClick() {
@@ -2455,6 +2535,20 @@ function loadLevel(index, showHUD = true) {
     const toast = document.getElementById("objective-toast");
     document.getElementById("objective-text").textContent = state.level.objective;
     toast.classList.remove("hidden");
+
+    // Cinematic Level Intro Banner & Camera Pan
+    state.parallax.x = 14;
+    const introBanner = document.getElementById("level-intro-banner");
+    if (introBanner) {
+      document.getElementById("intro-numeral").textContent = `CHAMBER ${state.level.numeral}`;
+      document.getElementById("intro-name").textContent = state.level.name;
+      introBanner.classList.remove("hidden");
+      introBanner.style.animation = "none";
+      void introBanner.offsetWidth;
+      introBanner.style.animation = "";
+    }
+    sound.startAmbience(state.level.themeKey);
+
     updateHUD();
     renderControlPanel();
   }
@@ -3018,6 +3112,7 @@ function showOverlay(id) {
 }
 
 function transitionTo(callback) {
+  sound.playTransition();
   const curtain = document.getElementById("transition-curtain");
   curtain.classList.add("active");
   setTimeout(() => {
@@ -3073,17 +3168,21 @@ function updateHUD() {
     } else {
       statusEl.textContent = "STANDBY";
     }
+    sound.setWaterFlowing(anyFlowing && state.mode === "playing");
   }
 }
 
 function triggerVictory(remainingSpring) {
   state.mode = "victory";
-  state.celebrationFlash = 1.0;
+  sound.stopAmbience();
+  const isFinal = state.currentLevelIndex >= LEVELS.length - 2;
+  state.celebrationFlash = isFinal ? 1.35 : 1.0;
 
   if (state.level && state.level.obelisks) {
     state.level.obelisks.forEach((ob) => {
       spawnClickRipple(ob.x, ob.y - ob.height * 0.5, "#ffe07d");
-      for (let i = 0; i < 18; i++) {
+      if (isFinal) spawnClickRipple(ob.x, ob.y - ob.height * 0.8, "#69f5ff");
+      for (let i = 0; i < (isFinal ? 24 : 18); i++) {
         spawnEtchSparkle(ob.x, ob.y - 30 - Math.random() * (ob.height - 40));
       }
     });
@@ -3100,7 +3199,6 @@ function triggerVictory(remainingSpring) {
   saveProgress();
 
   document.getElementById("victory-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
-  const isFinal = state.currentLevelIndex >= LEVELS.length - 2;
   document.getElementById("btn-next-level").style.display = isFinal ? "none" : "inline-flex";
 
   const restartCampBtn = document.getElementById("btn-restart-campaign");
@@ -3134,11 +3232,12 @@ function triggerVictory(remainingSpring) {
     if (state.mode === "victory") {
       showOverlay("screen-victory");
     }
-  }, 550);
+  }, isFinal ? 850 : 550);
 }
 
 function triggerGameOver() {
   state.mode = "gameover";
+  sound.stopAmbience();
   sound.playGameOver();
   showOverlay("screen-gameover");
 }
@@ -3219,6 +3318,12 @@ function buildLevelGrid() {
 
 function toggleSound() {
   sound.enabled = !sound.enabled;
+  sound.setVolume(sound.volume);
+  if (!sound.enabled) {
+    sound.stopAmbience();
+  } else if (state.mode === "playing" && state.level) {
+    sound.startAmbience(state.level.themeKey);
+  }
   document.getElementById("sound-state-label").textContent = sound.enabled ? "ON" : "OFF";
   document.getElementById("sound-icon-hud").textContent = sound.enabled ? "🔊" : "🔇";
   if (sound.enabled) sound.playClick();
@@ -3265,6 +3370,10 @@ function bindUIEvents() {
   });
 
   document.getElementById("btn-settings-sound").addEventListener("click", toggleSound);
+
+  document.getElementById("volume-slider").addEventListener("input", (e) => {
+    sound.setVolume(Number(e.target.value) / 100);
+  });
 
   document.getElementById("btn-settings-particles").addEventListener("click", () => {
     sound.playClick();
@@ -3327,6 +3436,7 @@ function bindUIEvents() {
     sound.playClick();
     transitionTo(() => {
       state.mode = "title";
+      sound.stopAmbience();
       document.getElementById("hud-bar").classList.add("hidden");
       document.getElementById("control-panel").classList.add("hidden");
       document.getElementById("objective-toast").classList.add("hidden");

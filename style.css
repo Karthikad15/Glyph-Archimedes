@@ -241,6 +241,57 @@ body {
   display: none;
 }
 
+.level-intro-banner {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translate(-50%, -10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 32px;
+  background: linear-gradient(180deg, rgba(16, 33, 77, 0.94), rgba(7, 15, 38, 0.96));
+  border: 2px solid var(--gold-bright);
+  border-radius: 12px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75), 0 0 24px rgba(244, 200, 91, 0.35);
+  pointer-events: none;
+  z-index: 8;
+  animation: introSlide 2.3s ease forwards;
+}
+
+.level-intro-banner.hidden {
+  display: none;
+}
+
+.intro-numeral {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: var(--cyan-glow);
+}
+
+.intro-name {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--gold-light);
+  letter-spacing: 0.06em;
+}
+
+@keyframes introSlide {
+  0% { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+  18% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -8px) scale(0.98); }
+}
+
+.volume-slider {
+  width: 120px;
+  accent-color: var(--gold-bright);
+  cursor: pointer;
+}
+
 .toast-glyph {
   color: var(--cyan-glow);
   font-size: 0.95rem;

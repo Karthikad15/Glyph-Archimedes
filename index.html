@@ -73,6 +73,12 @@
       <!-- Mechanism Feedback / Hint Toast -->
       <div id="feedback-toast" class="feedback-toast hidden"></div>
 
+      <!-- Cinematic Level Intro Banner -->
+      <div id="level-intro-banner" class="level-intro-banner hidden">
+        <span id="intro-numeral" class="intro-numeral">CHAMBER I</span>
+        <span id="intro-name" class="intro-name">Forgotten Oasis</span>
+      </div>
+
       <!-- Title Screen Overlay (Transparent over living Megacity Canvas) -->
       <div id="screen-title" class="overlay-screen title-overlay active">
         <div class="title-showcase">
@@ -182,6 +188,10 @@
               <button id="btn-settings-sound" class="btn-royal btn-small" type="button">
                 <span id="sound-state-label">ON</span>
               </button>
+            </div>
+            <div class="setting-row">
+              <span>Master Volume</span>
+              <input id="volume-slider" class="volume-slider" type="range" min="0" max="100" value="80" aria-label="Master Volume" />
             </div>
             <div class="setting-row">
               <span>Atmospheric Particles</span>
