@@ -1866,9 +1866,15 @@ function drawBasins(ctx, lvl, theme) {
       }
     }
 
+    ctx.save();
+    if (b.gaining) {
+      ctx.shadowColor = "#69f5ff";
+      ctx.shadowBlur = 12;
+    }
     ctx.strokeStyle = b.isTarget ? theme.accentGold : theme.stoneLight;
     ctx.lineWidth = 4;
     ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.restore();
 
     // Decorative Bronze Corner Brackets
     ctx.fillStyle = theme.accentGold;
@@ -2033,7 +2039,7 @@ function drawPumps(ctx, lvl, theme) {
     ctx.lineTo(len, 0);
     ctx.stroke();
 
-    // Visible Water Droplets Moving Through the Screw
+    // Visible Water Droplets & Flow Direction Chevrons Through the Screw
     if (p.active) {
       ctx.fillStyle = "#8af7ff";
       for (let i = 0; i < 4; i++) {
@@ -2043,6 +2049,12 @@ function drawPumps(ctx, lvl, theme) {
         ctx.arc(wx, wy, 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.fillStyle = "rgba(255, 241, 184, 0.8)";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const arrowX = ((p.phase * 22) % (len - 24)) + 12;
+      ctx.fillText("▸", arrowX, 0);
     }
 
     // Bronze Mechanical End Collars & Rotating Drive Gear
@@ -2088,6 +2100,18 @@ function drawPumps(ctx, lvl, theme) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(p.key, mx, my);
+
+    // Clear feedback badge if active pump has empty source or blocked output
+    if (p.active) {
+      const src = getBasin(p.fromBasin);
+      const outCh = getChannel(p.toChannel);
+      const statusTag = src && src.level <= 0.2 ? "EMPTY" : outCh && outCh.blocked ? "BLOCKED" : null;
+      if (statusTag) {
+        ctx.fillStyle = "#ff9c47";
+        ctx.font = "bold 9px system-ui, sans-serif";
+        ctx.fillText(statusTag, mx, my - 18);
+      }
+    }
   });
 }
 
@@ -2429,6 +2453,10 @@ function updateSimulation(dt) {
     ch.blocked = false;
   });
 
+  lvl.basins.forEach((b) => {
+    b.gaining = false;
+  });
+
   if (window.PuzzleEngine) {
     window.PuzzleEngine.updateMechanisms(lvl, dt, state.time, showFeedback);
   }
@@ -2533,6 +2561,7 @@ function updateSimulation(dt) {
           }
         } else {
           dest.level = Math.min(dest.capacity, dest.level + amount);
+          if (amount > 0.01) dest.gaining = true;
           if (dest.isOverflow && state.time - lastBlockFeedbackTime > 4) {
             lastBlockFeedbackTime = state.time;
             showFeedback("Water is draining into the Sand Pit — redirect the Diverter!");

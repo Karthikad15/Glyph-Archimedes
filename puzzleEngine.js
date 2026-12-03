@@ -89,6 +89,9 @@ window.PuzzleEngine = (function () {
             onFeedback(`Pressure Plate "${pp.label}" activated!`);
           }
         }
+        const targetPress = pp.active ? 1 : 0;
+        if (pp.pressAnim === undefined) pp.pressAnim = targetPress;
+        pp.pressAnim += (targetPress - pp.pressAnim) * Math.min(1, dt * 12);
       });
     }
 
@@ -480,15 +483,20 @@ window.PuzzleEngine = (function () {
       });
     }
 
-    // Pressure Plates
+    // Pressure Plates (smooth pressed animation & glow)
     if (lvl.pressurePlates) {
       lvl.pressurePlates.forEach((pp) => {
         ctx.save();
+        const pressY = (pp.pressAnim || 0) * 3.5;
+        if (pp.active) {
+          ctx.shadowColor = "#69f5ff";
+          ctx.shadowBlur = 12;
+        }
         ctx.fillStyle = pp.active ? "#5cf2ff" : "#5e4124";
         ctx.strokeStyle = theme.accentGold;
         ctx.lineWidth = 2;
-        ctx.fillRect(pp.x - 18, pp.y - 5, 36, 10);
-        ctx.strokeRect(pp.x - 18, pp.y - 5, 36, 10);
+        ctx.fillRect(pp.x - 18, pp.y - 5 + pressY, 36, 10 - pressY * 0.4);
+        ctx.strokeRect(pp.x - 18, pp.y - 5 + pressY, 36, 10 - pressY * 0.4);
         ctx.fillStyle = "#ffe8a3";
         ctx.font = "bold 10px system-ui, sans-serif";
         ctx.textAlign = "center";
