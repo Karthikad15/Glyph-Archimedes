@@ -773,6 +773,57 @@ body {
   letter-spacing: 0.1em;
 }
 
+/* Relic Gallery */
+.gallery-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 250px;
+  overflow-y: auto;
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.gallery-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(5, 11, 28, 0.72);
+  border: 1px solid rgba(244, 200, 91, 0.45);
+}
+
+.gallery-card.is-locked {
+  opacity: 0.55;
+  border-color: rgba(140, 155, 190, 0.25);
+}
+
+.gallery-icon {
+  flex: 0 0 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(24, 50, 110, 0.9);
+  border: 1px solid var(--gold-bright);
+  color: var(--gold-light);
+  font-size: 1.15rem;
+}
+
+.gallery-info strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--gold-light);
+}
+
+.gallery-info p {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
 .transition-curtain {
   position: absolute;
   inset: 0;

@@ -400,6 +400,18 @@ const LEVELS = [
       },
     ],
     diverters: [],
+    secretRunes: [
+      {
+        id: "sr_oasis",
+        x: 117,
+        y: 230,
+        glyph: "𓏤",
+        relicId: "tablet",
+        rewardReserve: 10,
+        discoveryText: "✦ Hidden Inscription Found: Tablet of Archimedes (+10% Spring Reserve!)",
+        unlocked: false,
+      },
+    ],
     channels: [
       {
         id: "ch1",
@@ -500,6 +512,18 @@ const LEVELS = [
     ],
     gates: [
       { id: "g1", x: 555, y: 174, open: false, timed: true, duration: 13, timer: 0, manual: false, label: "G1" },
+    ],
+    secretRunes: [
+      {
+        id: "sr_aqueduct",
+        x: 901,
+        y: 255,
+        glyph: "◈",
+        relicId: "scarab",
+        rewardReserve: 10,
+        discoveryText: "✦ Concealed Treasure Chamber: Golden Scarab Coffer (+10% Spring Reserve!)",
+        unlocked: false,
+      },
     ],
     channels: [
       {
@@ -676,6 +700,18 @@ const LEVELS = [
     sentries: [
       { id: "s1", x1: 315, x2: 610, x: 340, y: 230, speed: 52, dir: 1, radius: 34, label: "GUARDIAN" },
     ],
+    secretRunes: [
+      {
+        id: "sr_citadel",
+        x: 53,
+        y: 265,
+        glyph: "𓂀",
+        relicId: "crest",
+        rewardReserve: 10,
+        discoveryText: "✦ Hidden Guardian Relic: Anubis Sentinel Crest (+10% Spring Reserve!)",
+        unlocked: false,
+      },
+    ],
     channels: [
       {
         id: "ch_mid_l",
@@ -849,7 +885,16 @@ const LEVELS = [
       { id: "wz1", x: 560, y: 170, w: 80, strength: 0.5, freq: 1.5, penalty: 0.2 },
     ],
     secretRunes: [
-      { id: "sr1", x: 917, y: 250, glyph: "◈", channelId: "ch_secret", unlocked: false },
+      {
+        id: "sr1",
+        x: 917,
+        y: 250,
+        glyph: "◈",
+        channelId: "ch_secret",
+        relicId: "chalice",
+        discoveryText: "✦ Secret Water Chamber & Relic: Subterranean Lotus Chalice!",
+        unlocked: false,
+      },
     ],
     channels: [
       {
@@ -1057,6 +1102,18 @@ const LEVELS = [
     ],
     sentries: [
       { id: "s1", x1: 310, x2: 730, x: 520, y: 228, speed: 50, dir: 1, radius: 32, label: "GUARDIAN" },
+    ],
+    secretRunes: [
+      {
+        id: "sr_eternal",
+        x: 52,
+        y: 245,
+        glyph: "✦",
+        relicId: "sundisc",
+        rewardReserve: 12,
+        discoveryText: "✦ Celestial Artifact Awakened: Astral Sun-Disc (+12% Spring Reserve!)",
+        unlocked: false,
+      },
     ],
     channels: [
       {
@@ -1283,6 +1340,14 @@ const sound = new SoundEngine();
 
 const SAVE_KEY = "obelisk_archimedes_save_v1";
 
+const RELICS = [
+  { id: "tablet", icon: "𓏤", name: "Tablet of Archimedes", chamber: "I. Forgotten Oasis", lore: "An inscribed sandstone tablet detailing the earliest helical water-lift ratios." },
+  { id: "scarab", icon: "◈", name: "Golden Scarab Coffer", chamber: "II. Golden Aqueducts", lore: "A gilded royal chest hidden behind the eastern aqueduct colonnade." },
+  { id: "crest", icon: "𓂀", name: "Anubis Sentinel Crest", chamber: "III. Guardian Citadel", lore: "A bronze medallion worn by the ancient automata that guard the cisterns." },
+  { id: "chalice", icon: "☥", name: "Subterranean Lotus Chalice", chamber: "IV. Shattered Labyrinth", lore: "A turquoise-inlaid vessel recovered from the secret underground aquifer." },
+  { id: "sundisc", icon: "✦", name: "Astral Sun-Disc Artifact", chamber: "V. Eternal Obelisk", lore: "A celestial astrolabe core resonating with the Eternal Obelisk." },
+];
+
 const state = {
   mode: "title",
   currentLevelIndex: 0,
@@ -1293,6 +1358,7 @@ const state = {
   hoverTarget: null,
   selectedId: null,
   starsEarned: Array(LEVELS.length).fill(0),
+  collectedRelics: [],
   highParticles: true,
   dpr: 1,
   parallax: { x: 0, targetX: 0 },
@@ -3020,9 +3086,16 @@ function handleCanvasClick(e) {
     const mechRes = window.PuzzleEngine.handleMechanismClick(state.level, pos.x, pos.y);
     if (mechRes.handled) {
       if (mechRes.soundType === "error") sound.playGameOver();
-      else if (mechRes.soundType === "switch" || mechRes.soundType === "diverter") sound.playDiverter();
+      else if (mechRes.soundType === "relic") {
+        sound.playEtchChime(5);
+        for (let i = 0; i < 10; i++) spawnEtchSparkle(pos.x, pos.y);
+        if (mechRes.relicId && !state.collectedRelics.includes(mechRes.relicId)) {
+          state.collectedRelics.push(mechRes.relicId);
+          saveProgress();
+        }
+      } else if (mechRes.soundType === "switch" || mechRes.soundType === "diverter") sound.playDiverter();
       else sound.playClick();
-      spawnClickRipple(pos.x, pos.y, mechRes.soundType === "error" ? "#e05a47" : "#69f5ff");
+      spawnClickRipple(pos.x, pos.y, mechRes.soundType === "error" ? "#e05a47" : mechRes.soundType === "relic" ? "#ffe07d" : "#69f5ff");
       if (mechRes.message) showFeedback(mechRes.message);
       renderControlPanel();
       return;
@@ -3274,6 +3347,7 @@ function saveProgress() {
       JSON.stringify({
         unlockedLevel: state.unlockedLevel,
         starsEarned: state.starsEarned,
+        collectedRelics: state.collectedRelics,
       })
     );
   } catch (e) {}
@@ -3292,7 +3366,29 @@ function loadProgress() {
         if (i < state.starsEarned.length) state.starsEarned[i] = s || 0;
       });
     }
+    if (Array.isArray(data.collectedRelics)) {
+      state.collectedRelics = data.collectedRelics;
+    }
   } catch (e) {}
+}
+
+function buildGallery() {
+  const grid = document.getElementById("gallery-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  RELICS.forEach((r) => {
+    const found = state.collectedRelics.includes(r.id);
+    const card = document.createElement("div");
+    card.className = "gallery-card" + (found ? "" : " is-locked");
+    card.innerHTML = `
+      <span class="gallery-icon">${found ? r.icon : "?"}</span>
+      <div class="gallery-info">
+        <strong>${found ? r.name : "Undiscovered Relic"} (${r.chamber})</strong>
+        <p>${found ? r.lore : "Inspect glowing glyphs etched into the temple pillars to uncover this secret."}</p>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
 }
 
 function buildLevelGrid() {
@@ -3375,6 +3471,17 @@ function bindUIEvents() {
   });
 
   document.getElementById("btn-levels-back").addEventListener("click", () => {
+    sound.playClick();
+    showOverlay("screen-title");
+  });
+
+  document.getElementById("btn-gallery").addEventListener("click", () => {
+    sound.playClick();
+    buildGallery();
+    showOverlay("screen-gallery");
+  });
+
+  document.getElementById("btn-gallery-back").addEventListener("click", () => {
     sound.playClick();
     showOverlay("screen-title");
   });

@@ -302,19 +302,28 @@ window.PuzzleEngine = (function () {
       }
     }
 
-    // 5. Secret Runes (unlock hidden pathways)
+    // 5. Secret Runes & Hidden Treasures (unlock hidden pathways or relics)
     if (lvl.secretRunes) {
       for (const sr of lvl.secretRunes) {
-        if (!sr.unlocked && Math.hypot(x - sr.x, y - sr.y) <= 22) {
+        if (!sr.unlocked && Math.hypot(x - sr.x, y - sr.y) <= 24) {
           sr.unlocked = true;
           if (lvl.channels && sr.channelId) {
             const secretCh = lvl.channels.find((c) => c.id === sr.channelId);
             if (secretCh) secretCh.hidden = false;
           }
+          if (sr.rewardReserve && lvl.basins) {
+            const spring = lvl.basins.find((b) => b.isSource);
+            if (spring) {
+              spring.level = Math.min(spring.capacity, spring.level + sr.rewardReserve);
+            }
+          }
           return {
             handled: true,
-            soundType: "switch",
-            message: "Secret Aquifer Pathway revealed!",
+            soundType: "relic",
+            relicId: sr.relicId || null,
+            x: sr.x,
+            y: sr.y,
+            message: sr.discoveryText || "Secret Aquifer Pathway revealed!",
           };
         }
       }
