@@ -1407,6 +1407,8 @@ const state = {
   waterParticles: [],
   etchParticles: [],
   clickRipples: [],
+  energyPulses: [],
+  cameraFocus: { offsetX: 0, timer: 0 },
 };
 
 function initLivingWorld() {
@@ -1975,7 +1977,7 @@ function drawPumps(ctx, lvl, theme) {
       }
     }
 
-    // Bronze Mechanical End Collars
+    // Bronze Mechanical End Collars & Rotating Drive Gear
     ctx.fillStyle = "#c98c2b";
     ctx.strokeStyle = "#fff1b8";
     ctx.lineWidth = 1.5;
@@ -1983,6 +1985,23 @@ function drawPumps(ctx, lvl, theme) {
     ctx.strokeRect(-3, -16, 9, 32);
     ctx.fillRect(len - 6, -16, 9, 32);
     ctx.strokeRect(len - 6, -16, 9, 32);
+
+    ctx.save();
+    ctx.translate(1, -20);
+    ctx.rotate(p.phase * 0.6);
+    ctx.strokeStyle = p.active ? "#ffe07d" : "#a8743a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let g = 0; g < 4; g++) {
+      const a = (g / 4) * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * -8, Math.sin(a) * -8);
+      ctx.lineTo(Math.cos(a) * 8, Math.sin(a) * 8);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     ctx.restore();
 
@@ -2075,6 +2094,21 @@ function drawParticles(ctx) {
     ctx.beginPath();
     ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  });
+
+  // Golden Energy Orbs Travelling Between Connected Mechanisms
+  state.energyPulses.forEach((ep) => {
+    const t = 1 - ep.life / ep.maxLife;
+    const x = ep.x1 + (ep.x2 - ep.x1) * t;
+    const y = ep.y1 + (ep.y2 - ep.y1) * t - Math.sin(t * Math.PI) * 24;
+    ctx.save();
+    ctx.shadowColor = "#ffd35c";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#fff1b8";
+    ctx.beginPath();
+    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   });
 
@@ -2468,6 +2502,7 @@ function updateSimulation(dt) {
     if (ratio >= 0.99 && !ob.awakened) {
       ob.awakened = true;
       spawnClickRipple(ob.x, ob.y - ob.height * 0.5, "#7df4ff");
+      focusCameraAt(ob.x, 1.1);
       for (let i = 0; i < 12; i++) {
         spawnEtchSparkle(ob.x, ob.y - ob.height * 0.6);
       }
@@ -2570,6 +2605,15 @@ function updateLivingWorld(dt) {
     r.radius += 58 * dt;
   }
 
+  for (let i = state.energyPulses.length - 1; i >= 0; i--) {
+    const ep = state.energyPulses[i];
+    ep.life -= dt;
+    if (ep.life <= 0) {
+      state.energyPulses[i] = state.energyPulses[state.energyPulses.length - 1];
+      state.energyPulses.pop();
+    }
+  }
+
   if (state.celebrationFlash > 0) {
     state.celebrationFlash = Math.max(0, state.celebrationFlash - dt * 1.4);
   }
@@ -2636,6 +2680,17 @@ function spawnClickRipple(x, y, color = "#69f5ff") {
     maxLife: 0.45,
     color,
   });
+}
+
+function spawnEnergyPulse(x1, y1, x2, y2) {
+  if (state.energyPulses.length > 24) return;
+  state.energyPulses.push({ x1, y1, x2, y2, life: 0.45, maxLife: 0.45 });
+}
+
+function focusCameraAt(worldX, duration = 0.9) {
+  if (state.reducedMotion) return;
+  state.cameraFocus.offsetX = ((worldX / CANVAS_W) - 0.5) * -30;
+  state.cameraFocus.timer = duration;
 }
 
 function getAllInteractives() {
@@ -2786,6 +2841,7 @@ function handleCanvasClick(e) {
       if (mechRes.soundType === "error") sound.playGameOver();
       else if (mechRes.soundType === "relic") {
         sound.playEtchChime(5);
+        focusCameraAt(pos.x, 1.0);
         for (let i = 0; i < 10; i++) spawnEtchSparkle(pos.x, pos.y);
         if (mechRes.relicId && !state.collectedRelics.includes(mechRes.relicId)) {
           state.collectedRelics.push(mechRes.relicId);
@@ -2794,8 +2850,14 @@ function handleCanvasClick(e) {
           }
           saveProgress();
         }
-      } else if (mechRes.soundType === "switch" || mechRes.soundType === "diverter") sound.playDiverter();
-      else sound.playClick();
+      } else if (mechRes.soundType === "switch" || mechRes.soundType === "diverter") {
+        sound.playDiverter();
+        if (state.level && state.level.gates) {
+          state.level.gates.forEach((g) => {
+            if (g.open) spawnEnergyPulse(pos.x, pos.y, g.x, g.y);
+          });
+        }
+      } else sound.playClick();
       spawnClickRipple(pos.x, pos.y, mechRes.soundType === "error" ? "#e05a47" : mechRes.soundType === "relic" ? "#ffe07d" : "#69f5ff");
       if (mechRes.message) showFeedback(mechRes.message);
       renderControlPanel();
@@ -3712,11 +3774,14 @@ function setupCanvas() {
 
 function update(dt) {
   state.time += dt;
-  // Smooth parallax easing (gentle drift during intro, disabled when Reduced Motion is active)
+  // Smooth parallax easing (gentle drift during intro, dramatic focus on key events, disabled when Reduced Motion is active)
   if (state.reducedMotion) {
     state.parallax.x = 0;
   } else if (state.mode === "intro") {
     state.parallax.x = Math.sin(state.time * 0.45) * 14;
+  } else if (state.cameraFocus.timer > 0) {
+    state.cameraFocus.timer = Math.max(0, state.cameraFocus.timer - dt);
+    state.parallax.x += (state.cameraFocus.offsetX - state.parallax.x) * Math.min(1, dt * 6);
   } else {
     state.parallax.x += (state.parallax.targetX - state.parallax.x) * Math.min(1, dt * 4);
   }
