@@ -2328,6 +2328,7 @@ function renderLevelTransition(ctx, lt) {
 function renderScene(ctx) {
   if (state.mode === "intro") {
     renderOpeningCinematic(ctx);
+    drawMagicalMotes(ctx);
     return;
   }
   if (state.mode === "level_transition") {
@@ -2353,15 +2354,6 @@ function renderScene(ctx) {
 
   if (state.finale.active && lvl) {
     renderFinaleSequence(ctx, lvl);
-  }
-
-  if (state.mode === "level_transition") {
-    if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
-      e.preventDefault();
-      sound.playClick();
-      finishLevelTransition();
-    }
-    return;
   }
 
   if (state.mode === "showcase") {
@@ -4983,6 +4975,9 @@ function triggerVictory(remainingSpring) {
     focusCameraAt(560, 2.5);
   } else {
     sound.playVictory();
+    if (state.level && state.level.obelisks && state.level.obelisks.length > 0) {
+      focusCameraAt(state.level.obelisks[0].x, 1.1);
+    }
     setTimeout(() => {
       if (state.mode === "victory") {
         showOverlay("screen-victory");
