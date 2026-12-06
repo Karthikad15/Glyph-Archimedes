@@ -262,20 +262,119 @@
         </div>
       </div>
 
-      <!-- Credits / About Overlay -->
+      <!-- Professional Game Showcase & Credits Presentation Overlay -->
       <div id="screen-credits" class="overlay-screen">
-        <div class="modal-card">
-          <div class="egyptian-divider"><span>✦ CREDITS & ABOUT ✦</span></div>
-          <h2 class="modal-title">Obelisk-Etching Archimedes</h2>
-          <p class="modal-summary" style="margin-bottom: 12px;">
-            A 2D Fantasy-Egyptian Hydro-Physics Puzzle Adventure set across five chambers of an ancient water-engineering civilization.
+        <div class="modal-card credits-showcase-card">
+          <div class="egyptian-divider"><span>✦ GAME SHOWCASE & CREDITS ✦</span></div>
+          <h2 class="modal-title credits-hero-title">OBELISK-ETCHING ARCHIMEDES</h2>
+          <p class="credits-hero-subtitle">
+            A 2D Fantasy-Egyptian Hydro-Physics Puzzle Adventure
           </p>
-          <div class="settings-controls-box">
-            <p><strong>Engine & Rendering:</strong> Pure HTML5 Canvas (HiDPI 2D), CSS3, Vanilla JavaScript</p>
-            <p><strong>Audio & Persistence:</strong> Web Audio API Synthesizer, Browser <code>localStorage</code></p>
-            <p><strong>Architecture:</strong> Modular <code>worldRenderer.js</code>, <code>puzzleEngine.js</code>, and <code>script.js</code></p>
+
+          <!-- Interactive Section Tabs -->
+          <div class="credits-tabs" role="tablist" aria-label="Showcase Sections">
+            <button type="button" class="credits-tab is-active" data-credits-tab="overview" role="tab" aria-selected="true">Game Overview</button>
+            <button type="button" class="credits-tab" data-credits-tab="features" role="tab" aria-selected="false">Features</button>
+            <button type="button" class="credits-tab" data-credits-tab="tech" role="tab" aria-selected="false">Technology</button>
+            <button type="button" class="credits-tab" data-credits-tab="credits" role="tab" aria-selected="false">Credits</button>
           </div>
-          <button id="btn-credits-back" class="btn-royal btn-royal-primary" type="button">Back to Title</button>
+
+          <div class="credits-body">
+            <!-- Section 1: Game Information & 5-Level Overview -->
+            <div id="credits-panel-overview" class="credits-panel is-active">
+              <div class="credits-info-grid">
+                <div class="credits-info-box">
+                  <h3>◈ Game Description</h3>
+                  <p>Journey across a lost celestial kingdom where ancient waterworks lie dormant beneath golden sands. Restore sacred aqueducts and rekindle the Eternal Obelisk.</p>
+                </div>
+                <div class="credits-info-box">
+                  <h3>◈ Main Objective</h3>
+                  <p>Channel living turquoise water from oasis springs into target temple cisterns before the spring reserve runs dry, etching golden runes up every obelisk.</p>
+                </div>
+                <div class="credits-info-box credits-info-wide">
+                  <h3>◈ Core Physics Puzzle Mechanic</h3>
+                  <p>Operate rotating bronze <strong>Archimedes Screw Pumps</strong>, flip hydraulic diverters, unlock gates with switches, and balance flow rates across interconnected channels and pressure plates.</p>
+                </div>
+              </div>
+              <h3 class="credits-subheading">Five-Level Adventure Overview</h3>
+              <div class="credits-level-strip">
+                <div class="credits-lvl-pill"><strong>I. Forgotten Oasis</strong><span>Awaken the first bronze screw</span></div>
+                <div class="credits-lvl-pill"><strong>II. Golden Aqueducts</strong><span>Balance dual royal channels</span></div>
+                <div class="credits-lvl-pill"><strong>III. Guardian Citadel</strong><span>Outwit sentinel gates &amp; switches</span></div>
+                <div class="credits-lvl-pill"><strong>IV. Shattered Labyrinth</strong><span>Navigate arcane sand fissures</span></div>
+                <div class="credits-lvl-pill"><strong>V. Eternal Obelisk</strong><span>Unite all screws in the celestial temple</span></div>
+              </div>
+            </div>
+
+            <!-- Section 2: Game Features -->
+            <div id="credits-panel-features" class="credits-panel">
+              <div class="credits-feature-grid">
+                <div class="credits-feature-card">
+                  <span class="cf-icon">⚙</span>
+                  <h4>Archimedes Screw-Pumps</h4>
+                  <p>Helical bronze pumps lift spring water upward with smooth rotation physics and directional flow indicators.</p>
+                </div>
+                <div class="credits-feature-card">
+                  <span class="cf-icon">💧</span>
+                  <h4>Water Physics &amp; Channels</h4>
+                  <p>Real-time hydraulic simulation with flowing particle streams, surface ripples, splashes, and cistern fill levels.</p>
+                </div>
+                <div class="credits-feature-card">
+                  <span class="cf-icon">⛩</span>
+                  <h4>Interactive Mechanisms</h4>
+                  <p>Diverters, bronze switches, timed stone gates, and water-activated pressure plates with glowing energy pulses.</p>
+                </div>
+                <div class="credits-feature-card">
+                  <span class="cf-icon">🏛</span>
+                  <h4>Fantasy Environments</h4>
+                  <p>Five handcrafted realms featuring layered parallax architecture, celestial skies, waterfalls, and living wildlife.</p>
+                </div>
+                <div class="credits-feature-card">
+                  <span class="cf-icon">⚡</span>
+                  <h4>Environmental Challenges</h4>
+                  <p>Sand-drain fissures, sealed guardian barriers, and spring reserve limits test routing efficiency.</p>
+                </div>
+                <div class="credits-feature-card">
+                  <span class="cf-icon">✦</span>
+                  <h4>Collectibles &amp; Achievements</h4>
+                  <p>Five hidden ancient relics, optional bonus objectives, star ratings, and seven unlockable royal awards.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 3: Technology Information -->
+            <div id="credits-panel-tech" class="credits-panel">
+              <div class="credits-tech-grid">
+                <div class="credits-tech-item"><strong>HTML5</strong><span>Semantic DOM structure &amp; accessible game stage overlays</span></div>
+                <div class="credits-tech-item"><strong>CSS3</strong><span>Responsive royal-gold &amp; midnight-blue UI, gradients &amp; animations</span></div>
+                <div class="credits-tech-item"><strong>JavaScript (Vanilla)</strong><span>Zero-dependency modular architecture (<code>worldRenderer.js</code>, <code>puzzleEngine.js</code>, <code>script.js</code>)</span></div>
+                <div class="credits-tech-item"><strong>HTML5 Canvas</strong><span>HiDPI 2D rendering pipeline with layered parallax &amp; particle effects</span></div>
+                <div class="credits-tech-item credits-tech-wide"><strong>Browser-Based Architecture</strong><span>Synthesized Web Audio API soundscapes &amp; SFX, plus <code>localStorage</code> persistence for progress and settings — runs directly in any modern browser.</span></div>
+              </div>
+            </div>
+
+            <!-- Section 4: Editable Project-Team Credits -->
+            <div id="credits-panel-credits" class="credits-panel">
+              <div class="credits-team-box">
+                <p class="credits-team-note">Project &amp; Team Credits (Editable Template)</p>
+                <div class="credits-team-grid">
+                  <div class="credits-team-row"><span>Lead Developer &amp; Programmer</span><strong>[Developer Name]</strong></div>
+                  <div class="credits-team-row"><span>Game Design &amp; Puzzle Engineering</span><strong>[Designer Name]</strong></div>
+                  <div class="credits-team-row"><span>Visual Art &amp; UI Direction</span><strong>[Artist / UI Name]</strong></div>
+                  <div class="credits-team-row"><span>Course / Institution</span><strong>[Institution / Department Name]</strong></div>
+                  <div class="credits-team-row"><span>Project Version &amp; Year</span><strong>Final Submission · [Year]</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Navigation Footer -->
+          <div class="credits-footer-actions">
+            <button id="btn-credits-play" class="btn-royal btn-royal-primary" type="button">Play Game</button>
+            <button id="btn-credits-levels" class="btn-royal" type="button">View Levels</button>
+            <button id="btn-credits-jump" class="btn-royal" type="button">View Credits</button>
+            <button id="btn-credits-back" class="btn-royal" type="button">Back to Main Menu</button>
+          </div>
         </div>
       </div>
 

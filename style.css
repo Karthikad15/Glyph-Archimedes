@@ -1623,3 +1623,261 @@ button,
   background: rgba(6, 12, 34, 0.82);
   backdrop-filter: blur(4px);
 }
+
+/* =========================================================
+   Professional Game Showcase & Credits Screen
+   ========================================================= */
+.credits-showcase-card {
+  max-width: 780px;
+  width: 96%;
+  max-height: 92%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px;
+}
+
+.credits-hero-title {
+  letter-spacing: 0.08em;
+  margin-bottom: 2px;
+}
+
+.credits-hero-subtitle {
+  font-size: 0.84rem;
+  color: var(--cyan-glow);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.credits-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.credits-tab {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 200, 91, 0.45);
+  background: rgba(11, 22, 56, 0.78);
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.credits-tab.is-active,
+.credits-tab:hover {
+  color: var(--gold-light);
+  border-color: var(--cyan-glow);
+  background: rgba(22, 48, 98, 0.92);
+  box-shadow: 0 0 14px rgba(105, 245, 255, 0.25);
+}
+
+.credits-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  text-align: left;
+  padding-right: 4px;
+  margin-bottom: 14px;
+}
+
+.credits-panel {
+  display: none;
+}
+
+.credits-panel.is-active {
+  display: block;
+  animation: introFadeUp 0.28s ease both;
+}
+
+.credits-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.credits-info-wide {
+  grid-column: 1 / -1;
+}
+
+.credits-info-box {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(8, 17, 46, 0.76);
+  border: 1px solid rgba(244, 200, 91, 0.35);
+}
+
+.credits-info-box h3,
+.credits-subheading {
+  font-size: 0.82rem;
+  color: var(--gold-bright);
+  margin-bottom: 4px;
+  letter-spacing: 0.06em;
+}
+
+.credits-info-box p {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-light);
+}
+
+.credits-level-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.credits-lvl-pill {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(12, 28, 70, 0.72);
+  border: 1px solid rgba(105, 245, 255, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.credits-lvl-pill strong {
+  font-size: 0.76rem;
+  color: var(--gold-light);
+}
+
+.credits-lvl-pill span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.credits-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.credits-feature-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(13, 28, 68, 0.82), rgba(7, 15, 40, 0.88));
+  border: 1px solid rgba(244, 200, 91, 0.38);
+}
+
+.cf-icon {
+  display: inline-block;
+  font-size: 1.2rem;
+  color: var(--cyan-glow);
+  margin-bottom: 4px;
+}
+
+.credits-feature-card h4 {
+  font-size: 0.85rem;
+  color: var(--gold-light);
+  margin-bottom: 4px;
+}
+
+.credits-feature-card p {
+  font-size: 0.78rem;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
+
+.credits-tech-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.credits-tech-wide {
+  grid-column: 1 / -1;
+}
+
+.credits-tech-item {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(8, 17, 46, 0.78);
+  border: 1px solid rgba(105, 245, 255, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.credits-tech-item strong {
+  font-size: 0.84rem;
+  color: var(--cyan-glow);
+}
+
+.credits-tech-item span {
+  font-size: 0.78rem;
+  line-height: 1.42;
+  color: var(--text-light);
+}
+
+.credits-team-box {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(8, 17, 46, 0.82);
+  border: 1px solid rgba(244, 200, 91, 0.45);
+}
+
+.credits-team-note {
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cyan-glow);
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.credits-team-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.credits-team-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(16, 32, 74, 0.55);
+  border-bottom: 1px solid rgba(244, 200, 91, 0.18);
+  font-size: 0.82rem;
+}
+
+.credits-team-row span {
+  color: var(--text-muted);
+}
+
+.credits-team-row strong {
+  color: var(--gold-light);
+}
+
+.credits-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .credits-showcase-card {
+    padding: 14px 14px;
+  }
+
+  .credits-info-grid,
+  .credits-tech-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .credits-team-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+}

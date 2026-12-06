@@ -4680,9 +4680,47 @@ function bindUIEvents() {
     showOverlay("screen-title");
   });
 
+  const switchCreditsTab = (tabKey) => {
+    document.querySelectorAll(".credits-tab").forEach((t) => {
+      const active = t.getAttribute("data-credits-tab") === tabKey;
+      t.classList.toggle("is-active", active);
+      t.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    document.querySelectorAll(".credits-panel").forEach((p) => {
+      p.classList.toggle("is-active", p.id === `credits-panel-${tabKey}`);
+    });
+  };
+
+  document.querySelectorAll(".credits-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      sound.playClick();
+      switchCreditsTab(tab.getAttribute("data-credits-tab"));
+    });
+  });
+
   document.getElementById("btn-credits").addEventListener("click", () => {
     sound.playClick();
+    switchCreditsTab("overview");
     showOverlay("screen-credits");
+  });
+
+  document.getElementById("btn-credits-play").addEventListener("click", () => {
+    sound.playClick();
+    transitionTo(() => {
+      showOverlay(null);
+      loadLevel(0, true);
+    });
+  });
+
+  document.getElementById("btn-credits-levels").addEventListener("click", () => {
+    sound.playClick();
+    buildLevelGrid();
+    showOverlay("screen-levels");
+  });
+
+  document.getElementById("btn-credits-jump").addEventListener("click", () => {
+    sound.playClick();
+    switchCreditsTab("credits");
   });
 
   document.getElementById("btn-credits-back").addEventListener("click", () => {
