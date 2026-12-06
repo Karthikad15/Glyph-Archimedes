@@ -287,10 +287,11 @@ window.WorldRenderer = (function () {
 
     // 2. Level-Specific Distant Sky & Architectural Landmarks (escalating richness I -> V)
     if (themeKey === "courtyard") {
-      // Level 1: Forgotten Oasis — Twin Sunlit Pyramids & Tranquil Pavilion
+      // Level 1: Forgotten Oasis — Golden Desert Temple, Twin Pyramids & Oasis Colonnade
       drawDetailedPyramid(ctx, 200, 318, 195, 132, theme);
       drawDetailedPyramid(ctx, 735, 322, 165, 108, theme);
       drawMegacityPalaces(ctx, theme);
+      drawOasisColonnade(ctx, theme);
     } else if (themeKey === "twinObelisks") {
       // Level 2: Golden Aqueducts — Double-Tiered Arched Aqueducts & Suspended Bridge
       drawFloatingIsland(ctx, 145, 172, 92, 28, theme);
@@ -301,20 +302,22 @@ window.WorldRenderer = (function () {
       drawElevatedAqueduct(ctx, 0, 286, W, 32, theme);
       drawSuspendedBridge(ctx, 210, 212, 540, theme);
     } else if (themeKey === "aqueduct") {
-      // Level 3: Guardian Citadel — Fortress Pylons, Colossi & Elevated Aqueduct
+      // Level 3: Guardian Citadel — Fortress Pylons, Blue Crystals & Enormous Colossi
       drawDetailedPyramid(ctx, 185, 316, 160, 106, theme);
       drawCitadelPylon(ctx, 118, 322, 54, 126, theme);
       drawCitadelPylon(ctx, 842, 322, 54, 126, theme);
+      drawCitadelCrystals(ctx, theme);
       drawMegacityPalaces(ctx, theme);
       drawElevatedAqueduct(ctx, 0, 286, W, 32, theme);
       drawGuardianStatue(ctx, 305, 376, 1, theme);
       drawGuardianStatue(ctx, 655, 376, -1, theme);
     } else if (themeKey === "sanctum") {
-      // Level 4: Shattered Labyrinth — Floating Ruins, Broken Sky-Bridge & Vaulted Caverns
+      // Level 4: Shattered Labyrinth — Floating Ruins, Broken Aqueduct, Sky-Bridge & Caverns
       drawFloatingIsland(ctx, 155, 182, 86, 30, theme);
       drawFloatingIsland(ctx, 815, 174, 94, 34, theme);
       drawMegacityPalaces(ctx, theme);
       drawBrokenBridge(ctx, 210, 238, 540, theme);
+      drawBrokenAqueduct(ctx, 40, 286, W - 80, theme);
       drawUndergroundVaults(ctx, theme);
     } else {
       // Level 5: Eternal Obelisk — Grand Celestial Temple, Giant Luminous Obelisk & 3 Floating Sanctums
@@ -370,6 +373,50 @@ window.WorldRenderer = (function () {
     cachedCanvas = off;
     cachedThemeKey = themeKey;
     return off;
+  }
+
+  function drawOasisColonnade(ctx, theme) {
+    ctx.save();
+    [130, 270, 690, 830].forEach((px) => {
+      ctx.fillStyle = theme.palaceMid;
+      ctx.fillRect(px - 6, 268, 12, 62);
+      ctx.fillStyle = theme.accentGold;
+      ctx.fillRect(px - 9, 265, 18, 4);
+      ctx.fillStyle = theme.runeColor;
+      ctx.globalAlpha = 0.75;
+      ctx.font = "10px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText("☥", px, 294);
+      ctx.globalAlpha = 1;
+    });
+    ctx.restore();
+  }
+
+  function drawCitadelCrystals(ctx, theme) {
+    ctx.save();
+    [118, 240, 720, 842].forEach((cx, idx) => {
+      const cy = idx === 0 || idx === 3 ? 184 : 272;
+      ctx.fillStyle = "#5cf2ff";
+      ctx.shadowColor = "#5cf2ff";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 16);
+      ctx.lineTo(cx + 7, cy);
+      ctx.lineTo(cx, cy + 10);
+      ctx.lineTo(cx - 7, cy);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawBrokenAqueduct(ctx, x, y, w, theme) {
+    ctx.save();
+    const gap1 = x + w * 0.34;
+    const gap2 = x + w * 0.56;
+    drawElevatedAqueduct(ctx, x, y, gap1 - x, 26, theme);
+    drawElevatedAqueduct(ctx, gap2, y, x + w - gap2, 26, theme);
+    ctx.restore();
   }
 
   function drawDesertDunes(ctx, theme) {
@@ -839,6 +886,13 @@ window.WorldRenderer = (function () {
       beamGrad.addColorStop(1, `rgba(255, 224, 130, ${0.18 + activity * 0.25})`);
       ctx.fillStyle = beamGrad;
       ctx.fillRect(466, 20, 28, 298);
+
+      // Blue, gold & purple celestial energy halo around Eternal Obelisk apex
+      ctx.strokeStyle = `rgba(186, 130, 255, ${0.22 + activity * 0.3})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(480, 96, 44 + Math.sin(t * 2) * 5, 13, 0, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
     falls.forEach((f) => {
