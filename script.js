@@ -1577,7 +1577,7 @@ const state = {
   etchParticles: [],
   clickRipples: [],
   energyPulses: [],
-  cameraFocus: { offsetX: 0, timer: 0 },
+  cameraFocus: { offsetX: 0, timer: 0, zoom: 1, targetZoom: 1 },
   opening: { timer: 0, scene: 1, titleShown: false, audioStarted: false },
   showcase: { active: false, slideIndex: 0, paused: false, targetX: null, targetY: null, targetRadius: 58, envIndex: 4 },
   levelTransition: { active: false, levelIndex: 0, timer: 0, duration: 2.9 },
@@ -2340,10 +2340,38 @@ function renderScene(ctx) {
   const themeKey = lvl ? lvl.themeKey : "courtyard";
   const theme = THEMES[themeKey];
 
+  const zoom = state.cameraFocus ? (state.cameraFocus.zoom || 1) : 1;
+  ctx.save();
+  if (zoom > 1.0005) {
+    ctx.translate(CANVAS_W / 2, CANVAS_H / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
+  }
+
   renderBackground(ctx, themeKey, theme);
   renderMidground(ctx, theme, themeKey);
   renderForeground(ctx, lvl, theme);
   renderGameObjects(ctx, lvl, theme);
+
+  // Subtle non-blocking foreground silhouette framing (0.65x parallax)
+  const fgPx = state.parallax ? state.parallax.x * 0.65 : 0;
+  ctx.save();
+  ctx.fillStyle = "rgba(8, 12, 28, 0.36)";
+  ctx.beginPath();
+  ctx.moveTo(-20 + fgPx, CANVAS_H);
+  ctx.lineTo(-20 + fgPx, CANVAS_H - 36);
+  ctx.quadraticCurveTo(18 + fgPx, CANVAS_H - 18, 52 + fgPx, CANVAS_H);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(CANVAS_W + 20 + fgPx, CANVAS_H);
+  ctx.lineTo(CANVAS_W + 20 + fgPx, CANVAS_H - 36);
+  ctx.quadraticCurveTo(CANVAS_W - 18 + fgPx, CANVAS_H - 18, CANVAS_W - 52 + fgPx, CANVAS_H);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
 
   if (state.celebrationFlash > 0) {
     ctx.save();
@@ -4252,9 +4280,10 @@ function spawnEnergyPulse(x1, y1, x2, y2) {
   state.energyPulses.push({ x1, y1, x2, y2, life: 0.45, maxLife: 0.45 });
 }
 
-function focusCameraAt(worldX, duration = 0.9) {
+function focusCameraAt(worldX, duration = 0.9, zoomAmount = 1.022) {
   if (state.reducedMotion) return;
   state.cameraFocus.offsetX = ((worldX / CANVAS_W) - 0.5) * -30;
+  state.cameraFocus.targetZoom = Math.min(1.035, Math.max(1, zoomAmount));
   state.cameraFocus.timer = duration;
 }
 
@@ -5982,13 +6011,19 @@ function update(dt) {
   // Smooth parallax easing (gentle drift during intro, dramatic focus on key events, disabled when Reduced Motion is active)
   if (state.reducedMotion) {
     state.parallax.x = 0;
+    state.cameraFocus.zoom = 1;
+    state.cameraFocus.targetZoom = 1;
   } else if (state.mode === "intro") {
     state.parallax.x = Math.sin(state.time * 0.45) * 14;
+    state.cameraFocus.zoom = 1;
   } else if (state.cameraFocus.timer > 0) {
     state.cameraFocus.timer = Math.max(0, state.cameraFocus.timer - dt);
     state.parallax.x += (state.cameraFocus.offsetX - state.parallax.x) * Math.min(1, dt * 6);
+    const tz = state.cameraFocus.targetZoom || 1;
+    state.cameraFocus.zoom += (tz - state.cameraFocus.zoom) * Math.min(1, dt * 4.5);
   } else {
     state.parallax.x += (state.parallax.targetX - state.parallax.x) * Math.min(1, dt * 4);
+    state.cameraFocus.zoom += (1 - state.cameraFocus.zoom) * Math.min(1, dt * 4);
   }
 
   if (state.mode === "intro") {
