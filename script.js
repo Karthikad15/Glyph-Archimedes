@@ -1008,6 +1008,7 @@ const LEVELS = [
         id: "ch_w2",
         gateId: "g1",
         movingPlatformId: "mp1",
+        leakRate: 0.14,
         points: [
           { x: 400, y: 170 },
           { x: 478, y: 170 },
@@ -1233,6 +1234,7 @@ const LEVELS = [
         id: "ch_w2",
         gateId: "g1",
         movingPlatformId: "mp1",
+        leakRate: 0.14,
         points: [
           { x: 375, y: 168 },
           { x: 465, y: 168 },
@@ -1277,6 +1279,7 @@ const LEVELS = [
       },
       {
         id: "ch_e1b",
+        leakRate: 0.14,
         points: [
           { x: 815, y: 256 },
           { x: 762, y: 256 },
@@ -2588,6 +2591,10 @@ function drawChannels(ctx, lvl, theme) {
       const flowWidth = Math.min(11, (4.5 + ch.flow * 0.2) * (0.45 + 0.55 * fillNorm));
       const flowSpeed = 70 + ch.flow * 2.2;
 
+      if ((ch.pressure || 0) >= 0.65) {
+        ctx.shadowColor = "#7cf5ff";
+        ctx.shadowBlur = 10;
+      }
       ctx.strokeStyle = "#199ee0";
       ctx.lineWidth = flowWidth;
       ctx.stroke();
@@ -2598,6 +2605,19 @@ function drawChannels(ctx, lvl, theme) {
       ctx.lineDashOffset = -state.time * flowSpeed;
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+
+      // Visible Water Leakage Droplets on Damaged Channels
+      if (ch.leakRate && ch.flow > 0.2) {
+        const leakPt = getPointAlongPolyline(pts, 0.5);
+        ctx.fillStyle = "rgba(105, 245, 255, 0.78)";
+        for (let d = 0; d < 3; d++) {
+          const dropY = leakPt.y + 6 + ((state.time * 42 + d * 12) % 34);
+          ctx.beginPath();
+          ctx.arc(leakPt.x + (d - 1) * 5, dropY, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
       // Animated Glowing Water Parcels
       if (fillNorm > 0.15) {
@@ -2675,14 +2695,26 @@ function drawBasins(ctx, lvl, theme) {
     }
 
     ctx.save();
-    if (b.gaining) {
+    if (b.overflowing) {
+      ctx.shadowColor = "#ff9654";
+      ctx.shadowBlur = 14;
+    } else if (b.gaining) {
       ctx.shadowColor = "#69f5ff";
       ctx.shadowBlur = 12;
     }
-    ctx.strokeStyle = b.isTarget ? theme.accentGold : theme.stoneLight;
+    ctx.strokeStyle = b.overflowing ? "#ff9654" : b.isTarget ? theme.accentGold : theme.stoneLight;
     ctx.lineWidth = 4;
     ctx.strokeRect(b.x, b.y, b.w, b.h);
     ctx.restore();
+
+    if (!b.isOverflow && (b.overflowing || (fillRatio >= 0.92 && b.gaining))) {
+      ctx.save();
+      ctx.fillStyle = b.overflowing ? "#ff8b66" : "#ffd35c";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(b.overflowing ? "⚠ OVERFLOW" : "⚠ NEAR FULL", b.x + b.w / 2, b.y - 6);
+      ctx.restore();
+    }
 
     // Decorative Bronze Corner Brackets
     ctx.fillStyle = theme.accentGold;
@@ -3373,6 +3405,8 @@ function stepWaterTransfer(lvl, stepDt, diffCfg) {
   lvl.basins.forEach((b) => {
     b.gaining = false;
     b.draining = false;
+    b.overflowing = false;
+    b.pressure = b.capacity > 0 ? b.level / b.capacity : 0;
   });
 
   const springs = lvl.basins.filter((b) => b.isSource);
@@ -3448,6 +3482,11 @@ function stepWaterTransfer(lvl, stepDt, diffCfg) {
       ch.flow = Math.min(ch.capacity, ch.flow * cond.multiplier);
     }
 
+    if (ch.leakRate && ch.flow > 0) {
+      ch.flow *= Math.max(0.2, 1 - ch.leakRate);
+    }
+    ch.pressure = Math.min(1, ch.flow / Math.max(1, ch.capacity));
+
     const fillRate = 2.6 + (ch.flow / Math.max(1, ch.capacity)) * 3.4;
     ch.fill = Math.min(1, ch.fill + stepDt * fillRate);
     if (ch.fill < 0.25) return; // Water is still travelling down this channel
@@ -3473,8 +3512,13 @@ function stepWaterTransfer(lvl, stepDt, diffCfg) {
         const amount = ch.flow * stepDt;
         const space = Math.max(0, dest.capacity - dest.level);
         if (space <= 0.05 && !dest.isOverflow) {
+          dest.overflowing = true;
           if (Math.random() < 0.25) {
             spawnWaterSplash(dest.x + dest.w / 2, dest.y, 1);
+          }
+          if (state.time - lastBlockFeedbackTime > 4) {
+            lastBlockFeedbackTime = state.time;
+            showFeedback("Cistern at capacity — redirect flow to prevent overflow!");
           }
         } else {
           dest.level = Math.min(dest.capacity, dest.level + amount);
