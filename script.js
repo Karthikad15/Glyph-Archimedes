@@ -2489,6 +2489,22 @@ function drawTemplePlatforms(ctx, lvl, theme) {
     ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
 
     if (plat.style === "pillar") {
+      // Fluted carved sandstone column grooves & highlights
+      ctx.strokeStyle = "rgba(43, 22, 10, 0.34)";
+      ctx.lineWidth = 1.5;
+      for (let gx = plat.x + 8; gx < plat.x + plat.w - 6; gx += 8) {
+        ctx.beginPath();
+        ctx.moveTo(gx, plat.y + 10);
+        ctx.lineTo(gx, plat.y + plat.h - 12);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(255, 241, 184, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(plat.x + 3, plat.y + 10);
+      ctx.lineTo(plat.x + 3, plat.y + plat.h - 12);
+      ctx.stroke();
+
       ctx.fillStyle = theme.accentGold;
       ctx.fillRect(plat.x - 4, plat.y, plat.w + 8, 8);
       ctx.fillRect(plat.x - 4, plat.y + plat.h - 10, plat.w + 8, 10);
@@ -2517,12 +2533,22 @@ function drawTemplePlatforms(ctx, lvl, theme) {
 
       ctx.strokeStyle = "rgba(43, 22, 10, 0.38)";
       ctx.lineWidth = 1;
+      if (plat.h >= 24) {
+        ctx.beginPath();
+        ctx.moveTo(plat.x + 2, plat.y + Math.min(18, plat.h * 0.5));
+        ctx.lineTo(plat.x + plat.w - 2, plat.y + Math.min(18, plat.h * 0.5));
+        ctx.stroke();
+      }
       for (let xx = plat.x + 48; xx < plat.x + plat.w; xx += 48) {
         ctx.beginPath();
         ctx.moveTo(xx, plat.y + 6);
         ctx.lineTo(xx, plat.y + Math.min(plat.h, 36));
         ctx.stroke();
       }
+
+      // Subtle bottom shadow bevel
+      ctx.fillStyle = "rgba(18, 9, 4, 0.36)";
+      ctx.fillRect(plat.x + 2, plat.y + plat.h - 4, plat.w - 4, 3);
 
       if (act > 0.25 && plat.w >= 140) {
         ctx.save();
@@ -2604,6 +2630,10 @@ function drawHangingVinesAndBraziers(ctx, lvl, theme) {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = theme.accentGold;
+      ctx.font = "9px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText("☥", bx + sway * 0.45, by + 20);
       ctx.restore();
     });
 }
@@ -2620,6 +2650,15 @@ function drawReactiveCrystals(ctx, lvl, theme) {
       const bob = Math.sin(state.time * (2.2 + boost * 2) + idx) * (2 + boost * 2);
 
       ctx.save();
+      if (boost) {
+        const cGlow = ctx.createRadialGradient(cx, cy + bob, 2, cx, cy + bob, 22);
+        cGlow.addColorStop(0, "rgba(110, 248, 255, 0.32)");
+        cGlow.addColorStop(1, "rgba(110, 248, 255, 0)");
+        ctx.fillStyle = cGlow;
+        ctx.beginPath();
+        ctx.arc(cx, cy + bob, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.fillStyle = boost ? "#8af7ff" : theme.runeColor;
       ctx.globalAlpha = boost ? 0.92 : 0.62;
       ctx.beginPath();
@@ -2627,6 +2666,13 @@ function drawReactiveCrystals(ctx, lvl, theme) {
       ctx.lineTo(cx + 6, cy + bob);
       ctx.lineTo(cx, cy + 7 + bob);
       ctx.lineTo(cx - 6, cy + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 8 + bob);
+      ctx.lineTo(cx + 2.5, cy + bob);
+      ctx.lineTo(cx, cy + 4 + bob);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
