@@ -2727,15 +2727,31 @@ function drawChannels(ctx, lvl, theme) {
           ctx.shadowColor = "#7cf5ff";
           ctx.shadowBlur = 10;
         }
-        ctx.strokeStyle = "#199ee0";
+        // Deep turquoise base stream
+        ctx.strokeStyle = "#0e7ab8";
         ctx.lineWidth = flowWidth;
         ctx.stroke();
 
-        ctx.strokeStyle = "#7cf5ff";
-        ctx.lineWidth = Math.max(2.2, flowWidth * 0.45);
+        // Luminous mid-stream core
+        ctx.strokeStyle = "#26caf5";
+        ctx.lineWidth = Math.max(2.6, flowWidth * 0.66);
+        ctx.stroke();
+
+        // Flowing foam & caustic streaks
+        ctx.strokeStyle = "rgba(195, 253, 255, 0.88)";
+        ctx.lineWidth = Math.max(1.8, flowWidth * 0.36);
         ctx.setLineDash([12, 14]);
         ctx.lineDashOffset = -state.time * flowSpeed;
         ctx.stroke();
+
+        // Subtle golden sun-glint reflections on flowing water
+        if (ch.flow > 0.2) {
+          ctx.strokeStyle = "rgba(255, 240, 180, 0.36)";
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([5, 24]);
+          ctx.lineDashOffset = -state.time * (flowSpeed * 1.18) + 8;
+          ctx.stroke();
+        }
         ctx.setLineDash([]);
         ctx.shadowBlur = 0;
 
@@ -2821,15 +2837,31 @@ function drawBasins(ctx, lvl, theme) {
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = "rgba(210, 252, 255, 0.78)";
-      ctx.lineWidth = 1.6;
+      // Dual-frequency surface foam crest & sunlit highlight
+      ctx.strokeStyle = b.isOverflow ? "rgba(210, 180, 130, 0.5)" : "rgba(225, 254, 255, 0.88)";
+      ctx.lineWidth = b.gaining ? 2.2 : 1.6;
       ctx.beginPath();
-      for (let wx = b.x + 6; wx <= b.x + b.w - 6; wx += 8) {
-        const wave = Math.sin(state.time * 4.2 + wx * 0.09) * waveAmp;
-        if (wx === b.x + 6) ctx.moveTo(wx, wy + wave);
+      for (let wx = b.x + 5; wx <= b.x + b.w - 5; wx += 7) {
+        const wave = Math.sin(state.time * 4.2 + wx * 0.09) * waveAmp + Math.cos(state.time * 6.5 - wx * 0.14) * (waveAmp * 0.28);
+        if (wx === b.x + 5) ctx.moveTo(wx, wy + wave);
         else ctx.lineTo(wx, wy + wave);
       }
       ctx.stroke();
+
+      // Subtle underwater caustic light ribbons & rising bubbles
+      if (!b.isOverflow && waterH > 18) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(155, 252, 255, 0.16)";
+        ctx.lineWidth = 3;
+        for (let c = 0; c < 2; c++) {
+          const cx = b.x + 16 + ((c * 38 + state.time * 12) % Math.max(12, b.w - 32));
+          ctx.beginPath();
+          ctx.moveTo(cx, wy + 5);
+          ctx.lineTo(cx - 8, b.y + b.h - 5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       // Rising Water Bubbles
       if (!b.isOverflow && waterH > 14) {
@@ -3060,10 +3092,21 @@ function drawPumps(ctx, lvl, theme) {
     ctx.rect(4, -11, len - 8, 22);
     ctx.clip();
 
-    ctx.strokeStyle = isReverse ? "#ff9b7a" : p.active ? "#ffe07d" : "#a8743a";
-    ctx.lineWidth = 4;
     const spacing = 18;
     const offset = (((p.phase * 12) % spacing) + spacing) % spacing;
+
+    // Turquoise water pockets trapped & lifted between screw helix blades
+    if (p.lifting) {
+      ctx.fillStyle = "rgba(72, 232, 255, 0.44)";
+      for (let x = -spacing + offset; x < len + spacing; x += spacing) {
+        ctx.beginPath();
+        ctx.ellipse(x + 6, 2, 7.5, 6.5, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.strokeStyle = isReverse ? "#ff9b7a" : p.active ? "#ffe07d" : "#a8743a";
+    ctx.lineWidth = 4;
 
     for (let x = -spacing + offset; x < len + spacing; x += spacing) {
       ctx.beginPath();
@@ -3228,7 +3271,12 @@ function drawDiverters(ctx, lvl, theme) {
 function drawParticles(ctx) {
   state.waterParticles.forEach((p) => {
     const alpha = Math.max(0, p.life / p.maxLife);
-    ctx.fillStyle = `rgba(125, 240, 255, ${alpha})`;
+    ctx.fillStyle = `rgba(76, 232, 255, ${alpha * 0.38})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * 1.75, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(205, 252, 255, ${alpha})`;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     ctx.fill();
