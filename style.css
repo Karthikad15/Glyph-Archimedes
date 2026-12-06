@@ -1560,3 +1560,66 @@ button,
     margin-left: 0;
   }
 }
+
+/* =========================================================
+   Cinematic Five-Level Transitions
+   ========================================================= */
+.level-transition-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at center, rgba(8, 15, 42, 0.25), rgba(3, 6, 18, 0.68));
+}
+
+.level-transition-overlay.hidden {
+  display: none;
+}
+
+.level-trans-card {
+  width: 100%;
+  max-width: 560px;
+  padding: 24px 28px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(12, 24, 62, 0.86), rgba(5, 10, 28, 0.92));
+  border: 2px solid var(--gold-bright);
+  border-radius: 16px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.82), 0 0 34px rgba(244, 200, 91, 0.28);
+  animation: introFadeUp 0.65s ease both;
+}
+
+.level-trans-numeral {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.34em;
+  color: var(--cyan-glow);
+  margin-bottom: 6px;
+  text-shadow: 0 0 12px rgba(105, 245, 255, 0.55);
+}
+
+.level-trans-name {
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.5rem, 3.6vw, 2.3rem);
+  color: var(--gold-light);
+  letter-spacing: 0.08em;
+  text-shadow: 0 4px 18px rgba(244, 200, 91, 0.45);
+  margin-bottom: 6px;
+}
+
+.level-trans-objective {
+  font-size: clamp(0.86rem, 1.5vw, 0.98rem);
+  line-height: 1.5;
+  color: var(--text-light);
+}
+
+.level-trans-skip {
+  position: absolute;
+  top: clamp(14px, 3vh, 22px);
+  right: clamp(14px, 3vw, 24px);
+  background: rgba(6, 12, 34, 0.82);
+  backdrop-filter: blur(4px);
+}

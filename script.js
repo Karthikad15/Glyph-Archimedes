@@ -235,6 +235,21 @@ class SoundEngine {
       setTimeout(() => this.playTone(f, 0.9, "triangle", 0.055), idx * 240);
     });
   }
+
+  playLevelTransition(levelIndex) {
+    if (!this.canPlay(`lvl_trans_${levelIndex}`, 800)) return;
+    const motifs = [
+      [293.66, 369.99, 440],
+      [329.63, 415.3, 493.88],
+      [220, 293.66, 392],
+      [246.94, 311.13, 415.3],
+      [261.63, 392, 523.25, 659.25],
+    ];
+    const seq = motifs[levelIndex] || motifs[0];
+    seq.forEach((f, idx) => {
+      setTimeout(() => this.playTone(f, 0.45, "triangle", 0.06), idx * 120);
+    });
+  }
 }
 
 /* =========================================================
@@ -1499,6 +1514,7 @@ const state = {
   cameraFocus: { offsetX: 0, timer: 0 },
   opening: { timer: 0, scene: 1, titleShown: false, audioStarted: false },
   showcase: { active: false, slideIndex: 0, paused: false, targetX: null, targetY: null, targetRadius: 58, envIndex: 4 },
+  levelTransition: { active: false, levelIndex: 0, timer: 0, duration: 2.9 },
 };
 
 function initLivingWorld() {
@@ -1960,28 +1976,253 @@ function renderOpeningCinematic(ctx) {
   ctx.restore();
 }
 
-function renderScene(ctx) {
-  if (state.mode === "showcase") {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      exitShowcaseMode();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      sound.playClick();
-      loadShowcaseSlide((state.showcase.slideIndex + 1) % SHOWCASE_SLIDES.length);
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      sound.playClick();
-      loadShowcaseSlide((state.showcase.slideIndex - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length);
-    } else if (e.key === " ") {
-      e.preventDefault();
-      toggleShowcasePause();
+function renderLevelTransition(ctx, lt) {
+  const idx = lt.levelIndex;
+  const p = Math.min(1, lt.timer / lt.duration);
+  const t = state.time;
+  const rm = state.reducedMotion;
+  const camX = rm ? 0 : (p - 0.5) * 44;
+  const camZoom = rm ? 1 : 1 + p * 0.06;
+
+  ctx.save();
+  ctx.translate(CANVAS_W / 2, CANVAS_H / 2);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
+
+  // Base sky per level
+  const sky = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+  if (idx === 0) {
+    sky.addColorStop(0, "#101942");
+    sky.addColorStop(0.55, "#46295a");
+    sky.addColorStop(1, "#c87d42");
+  } else if (idx === 1) {
+    sky.addColorStop(0, "#0b1438");
+    sky.addColorStop(0.55, "#232a63");
+    sky.addColorStop(1, "#8f6234");
+  } else if (idx === 2) {
+    sky.addColorStop(0, "#070b24");
+    sky.addColorStop(0.55, "#19204a");
+    sky.addColorStop(1, "#3b2c44");
+  } else if (idx === 3) {
+    sky.addColorStop(0, "#110726");
+    sky.addColorStop(0.55, "#2c114d");
+    sky.addColorStop(1, "#4e2447");
+  } else {
+    sky.addColorStop(0, "#04071a");
+    sky.addColorStop(0.5, "#1a144a");
+    sky.addColorStop(1, "#46316b");
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  // Twinkling stars
+  state.stars.forEach((s) => {
+    const tw = 0.4 + 0.6 * Math.sin(t * s.speed + s.phase);
+    ctx.fillStyle = `rgba(255, 240, 195, ${tw * 0.65})`;
+    ctx.beginPath();
+    ctx.arc(((s.x - camX * 0.2 + CANVAS_W) % CANVAS_W), s.y * 0.68, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  if (idx === 0) {
+    // LEVEL 1 – FORGOTTEN OASIS: Golden desert particles, ancient oasis reveal, gentle turquoise water
+    ctx.fillStyle = "#8a5228";
+    ctx.beginPath();
+    ctx.moveTo(0, 440);
+    ctx.quadraticCurveTo(280 - camX * 0.5, 360, 580 - camX * 0.5, 420);
+    ctx.quadraticCurveTo(860 - camX * 0.5, 470, CANVAS_W, 390);
+    ctx.lineTo(CANVAS_W, CANVAS_H);
+    ctx.lineTo(0, CANVAS_H);
+    ctx.closePath();
+    ctx.fill();
+
+    const poolGrad = ctx.createRadialGradient(560 - camX * 0.8, 495, 20, 560 - camX * 0.8, 495, 290);
+    poolGrad.addColorStop(0, "rgba(105, 245, 255, 0.92)");
+    poolGrad.addColorStop(0.6, "rgba(26, 158, 184, 0.78)");
+    poolGrad.addColorStop(1, "rgba(12, 65, 92, 0)");
+    ctx.fillStyle = poolGrad;
+    ctx.beginPath();
+    ctx.ellipse(560 - camX * 0.8, 495, 270, 58, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(205, 255, 255, 0.45)";
+    ctx.lineWidth = 1.6;
+    for (let r = 0; r < 3; r++) {
+      const rw = ((t * 45 + r * 70) % 210) + 30;
+      ctx.beginPath();
+      ctx.ellipse(560 - camX * 0.8, 495, rw, rw * 0.18, 0, 0, Math.PI * 2);
+      ctx.stroke();
     }
-    return;
+
+    for (let i = 0; i < 36; i++) {
+      const dx = ((i * 73 + t * 55) % (CANVAS_W + 40)) - 20;
+      const dy = 180 + (i * 41) % 380 + Math.sin(t * 2 + i) * 10;
+      ctx.fillStyle = "rgba(255, 215, 115, 0.65)";
+      ctx.beginPath();
+      ctx.arc(dx, dy, 1.8 + (i % 2), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (idx === 1) {
+    // LEVEL 2 – GOLDEN AQUEDUCTS: Animated golden bridges, flowing water, royal architecture
+    const bx = -camX * 0.65;
+    ctx.fillStyle = "#5c3b24";
+    ctx.fillRect(0, 345, CANVAS_W, 34);
+    ctx.fillStyle = "#f4c85b";
+    ctx.fillRect(0, 342, CANVAS_W, 5);
+    ctx.fillStyle = "#4fe9ff";
+    ctx.fillRect(0, 353, CANVAS_W, 9);
+
+    for (let ax = 50 + (bx % 120); ax < CANVAS_W; ax += 120) {
+      ctx.fillStyle = "#7a512a";
+      ctx.fillRect(ax, 379, 22, 210);
+      ctx.strokeStyle = "#d9a44c";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(ax + 60, 415, 36, Math.PI, 0);
+      ctx.stroke();
+    }
+
+    for (let i = 0; i < 16; i++) {
+      const wx = ((i * 75 + t * 180) % (CANVAS_W + 40)) - 20;
+      ctx.fillStyle = "rgba(210, 255, 255, 0.85)";
+      ctx.beginPath();
+      ctx.ellipse(wx, 357, 10, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (idx === 2) {
+    // LEVEL 3 – GUARDIAN CITADEL: Guardian statues, glowing ancient symbols, fortress reveal
+    const gx = -camX * 0.7;
+    ctx.fillStyle = "#222745";
+    ctx.fillRect(140 + gx, 260, 840, 320);
+    ctx.fillStyle = "#363c63";
+    for (let x = 150 + gx; x < 960 + gx; x += 65) {
+      ctx.fillRect(x, 238, 36, 26);
+    }
+
+    [290 + gx, 830 + gx].forEach((sx) => {
+      ctx.fillStyle = "#7d5b2d";
+      ctx.fillRect(sx - 28, 290, 56, 175);
+      ctx.beginPath();
+      ctx.arc(sx, 275, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#69f5ff";
+      ctx.beginPath();
+      ctx.arc(sx - 7, 272, 3.2, 0, Math.PI * 2);
+      ctx.arc(sx + 7, 272, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    const symbols = ["☥", "◈", "𓂀", "✦"];
+    ctx.font = "bold 28px Georgia, serif";
+    ctx.textAlign = "center";
+    symbols.forEach((sym, i) => {
+      const glow = 0.5 + 0.5 * Math.sin(t * 3.5 + i);
+      ctx.fillStyle = `rgba(105, 245, 255, ${0.4 + 0.6 * glow})`;
+      ctx.fillText(sym, 410 + i * 100 + gx * 0.5, 345);
+    });
+  } else if (idx === 3) {
+    // LEVEL 4 – SHATTERED LABYRINTH: Purple storms, floating broken structures, moving sand
+    const storm = ctx.createRadialGradient(560, 210, 20, 560, 210, 420);
+    storm.addColorStop(0, "rgba(182, 85, 255, 0.35)");
+    storm.addColorStop(0.6, "rgba(102, 42, 185, 0.2)");
+    storm.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = storm;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    if (Math.sin(t * 9) > 0.82) {
+      ctx.strokeStyle = "rgba(215, 170, 255, 0.8)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(460, 20);
+      ctx.lineTo(490, 120);
+      ctx.lineTo(445, 190);
+      ctx.lineTo(480, 285);
+      ctx.stroke();
+    }
+
+    [
+      { x: 240, y: 260, w: 68, h: 110, ph: 0 },
+      { x: 560, y: 225, w: 84, h: 135, ph: 1.4 },
+      { x: 870, y: 270, w: 64, h: 105, ph: 2.7 },
+    ].forEach((b) => {
+      const fy = b.y + Math.sin(t * 1.8 + b.ph) * 10;
+      ctx.fillStyle = "#5c3b5c";
+      ctx.fillRect(b.x - b.w / 2 - camX * 0.6, fy, b.w, b.h);
+      ctx.fillStyle = "#c97aff";
+      ctx.fillRect(b.x - b.w / 2 - camX * 0.6, fy, b.w, 4);
+    });
+
+    ctx.strokeStyle = "rgba(244, 195, 125, 0.32)";
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i < 18; i++) {
+      const sx = ((i * 80 + t * 240) % (CANVAS_W + 120)) - 100;
+      const sy = 360 + (i * 23) % 210;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + 65, sy - 6);
+      ctx.stroke();
+    }
+  } else {
+    // LEVEL 5 – ETERNAL OBELISK: Celestial energy, glowing golden runes, temple reveal
+    const ox = CANVAS_W / 2 - camX * 0.5;
+    ctx.fillStyle = "#6e4b26";
+    [220, 340, 780, 900].forEach((cx) => {
+      ctx.fillRect(cx - 18 - camX * 0.6, 220, 36, 360);
+      ctx.fillStyle = "#f4c85b";
+      ctx.fillRect(cx - 22 - camX * 0.6, 214, 44, 10);
+      ctx.fillStyle = "#6e4b26";
+    });
+
+    const obGrad = ctx.createLinearGradient(ox - 34, 140, ox + 34, 520);
+    obGrad.addColorStop(0, "#ffe494");
+    obGrad.addColorStop(0.5, "#bd8738");
+    obGrad.addColorStop(1, "#5c3b1e");
+    ctx.fillStyle = obGrad;
+    ctx.beginPath();
+    ctx.moveTo(ox - 36, 520);
+    ctx.lineTo(ox - 18, 185);
+    ctx.lineTo(ox, 140);
+    ctx.lineTo(ox + 18, 185);
+    ctx.lineTo(ox + 36, 520);
+    ctx.closePath();
+    ctx.fill();
+
+    const beam = ctx.createLinearGradient(ox, 140, ox, 0);
+    beam.addColorStop(0, "rgba(105, 245, 255, 0.72)");
+    beam.addColorStop(1, "rgba(105, 245, 255, 0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(ox - 6, 140);
+    ctx.lineTo(ox + 6, 140);
+    ctx.lineTo(ox + 34, 0);
+    ctx.lineTo(ox - 34, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffe588";
+    ctx.lineWidth = 2.4;
+    for (let r = 0; r < 6; r++) {
+      if (p < r / 6) break;
+      const ry = 460 - r * 44;
+      ctx.beginPath();
+      ctx.moveTo(ox - 10, ry);
+      ctx.lineTo(ox + 10, ry);
+      ctx.moveTo(ox, ry - 8);
+      ctx.lineTo(ox, ry + 8);
+      ctx.stroke();
+    }
   }
 
+  ctx.restore();
+}
+
+function renderScene(ctx) {
   if (state.mode === "intro") {
     renderOpeningCinematic(ctx);
+    return;
+  }
+  if (state.mode === "level_transition") {
+    renderLevelTransition(ctx, state.levelTransition);
     return;
   }
 
@@ -2003,6 +2244,15 @@ function renderScene(ctx) {
 
   if (state.finale.active && lvl) {
     renderFinaleSequence(ctx, lvl);
+  }
+
+  if (state.mode === "level_transition") {
+    if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      sound.playClick();
+      finishLevelTransition();
+    }
+    return;
   }
 
   if (state.mode === "showcase") {
@@ -2916,15 +3166,40 @@ function loadLevel(index, showHUD = true) {
     updateHUD();
     renderControlPanel();
 
-    if (!state.tutorialActive && index < LEVEL_STORIES.length && !state.seenStories.includes(index)) {
-      const st = LEVEL_STORIES[index];
-      state.mode = "story";
-      document.getElementById("story-emblem").textContent = st.emblem;
-      document.getElementById("story-chapter").textContent = st.chapter;
-      document.getElementById("story-inscription").textContent = st.inscription;
-      document.getElementById("story-body").textContent = st.body;
-      showOverlay("screen-story");
+    if (!state.tutorialActive && index >= 0 && index < 5) {
+      startLevelTransition(index);
     }
+  }
+}
+
+function startLevelTransition(index) {
+  state.levelTransition.active = true;
+  state.levelTransition.levelIndex = index;
+  state.levelTransition.timer = 0;
+  state.mode = "level_transition";
+  const lvl = state.level;
+  document.getElementById("level-trans-numeral").textContent = `CHAMBER ${lvl.numeral}`;
+  document.getElementById("level-trans-name").textContent = lvl.name;
+  document.getElementById("level-trans-objective").textContent = lvl.objective;
+  document.getElementById("level-transition-overlay").classList.remove("hidden");
+  sound.playLevelTransition(index);
+}
+
+function finishLevelTransition() {
+  if (!state.levelTransition.active) return;
+  state.levelTransition.active = false;
+  document.getElementById("level-transition-overlay").classList.add("hidden");
+  const idx = state.currentLevelIndex;
+  if (!state.tutorialActive && idx < LEVEL_STORIES.length && !state.seenStories.includes(idx)) {
+    const st = LEVEL_STORIES[idx];
+    state.mode = "story";
+    document.getElementById("story-emblem").textContent = st.emblem;
+    document.getElementById("story-chapter").textContent = st.chapter;
+    document.getElementById("story-inscription").textContent = st.inscription;
+    document.getElementById("story-body").textContent = st.body;
+    showOverlay("screen-story");
+  } else {
+    state.mode = "playing";
   }
 }
 
@@ -3500,6 +3775,15 @@ function handleCanvasMove(e) {
 
 function handleKeyDown(e) {
   if (!state.level) return;
+
+  if (state.mode === "level_transition") {
+    if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      sound.playClick();
+      finishLevelTransition();
+    }
+    return;
+  }
 
   if (state.mode === "showcase") {
     if (e.key === "Escape") {
@@ -4276,6 +4560,10 @@ function bindUIEvents() {
   });
   document.getElementById("btn-story-continue").addEventListener("click", finishStoryScene);
   document.getElementById("btn-story-skip").addEventListener("click", finishStoryScene);
+  document.getElementById("btn-level-trans-skip").addEventListener("click", () => {
+    sound.playClick();
+    finishLevelTransition();
+  });
   document.getElementById("btn-skip-finale").addEventListener("click", () => {
     sound.playClick();
     finishFinale();
@@ -4715,6 +5003,15 @@ function update(dt) {
     state.parallax.x += (state.parallax.targetX - state.parallax.x) * Math.min(1, dt * 4);
   }
 
+  if (state.mode === "level_transition") {
+    if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      sound.playClick();
+      finishLevelTransition();
+    }
+    return;
+  }
+
   if (state.mode === "showcase") {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -4736,6 +5033,11 @@ function update(dt) {
 
   if (state.mode === "intro") {
     updateOpeningCinematic(dt);
+  } else if (state.mode === "level_transition" && state.levelTransition.active) {
+    state.levelTransition.timer += dt;
+    if (state.levelTransition.timer >= state.levelTransition.duration) {
+      finishLevelTransition();
+    }
   } else if (state.mode === GAME_STATES.PLAYING || (state.mode === "showcase" && !state.showcase.paused)) {
     updateSimulation(dt);
   }
