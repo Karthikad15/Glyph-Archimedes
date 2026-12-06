@@ -254,8 +254,11 @@ window.WorldRenderer = (function () {
     off.height = H;
     const ctx = off.getContext("2d");
 
-    // 1. Far Misty Mountain Peaks
-    ctx.fillStyle = theme.mountainFar;
+    // 1. Far Misty Mountain Peaks with Gradient Depth & Sunlit Ridges
+    const mtnGrad = ctx.createLinearGradient(0, 195, 0, 340);
+    mtnGrad.addColorStop(0, theme.mountainFar);
+    mtnGrad.addColorStop(1, theme.mistColor || theme.mountainFar);
+    ctx.fillStyle = mtnGrad;
     ctx.beginPath();
     ctx.moveTo(0, 325);
     const peaks = [
@@ -268,14 +271,28 @@ window.WorldRenderer = (function () {
     ctx.closePath();
     ctx.fill();
 
-    // 2. Level-Specific Distant Sky & Architectural Landmarks
+    // Sunlit Rim Highlight along Mountain Crests
+    ctx.save();
+    ctx.strokeStyle = theme.accentGold;
+    ctx.globalAlpha = 0.22;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 325);
+    peaks.forEach(([px, py]) => ctx.lineTo(px, py));
+    ctx.stroke();
+    ctx.restore();
+
+    // 1b. Sculpted Sweeping Desert Dunes (Mid-Far Depth Layer)
+    drawDesertDunes(ctx, theme);
+
+    // 2. Level-Specific Distant Sky & Architectural Landmarks (escalating richness I -> V)
     if (themeKey === "courtyard") {
-      // Level 1: Peaceful Golden Oasis — Twin Pyramids & Lush Pavilion
+      // Level 1: Forgotten Oasis — Twin Sunlit Pyramids & Tranquil Pavilion
       drawDetailedPyramid(ctx, 200, 318, 195, 132, theme);
       drawDetailedPyramid(ctx, 735, 322, 165, 108, theme);
       drawMegacityPalaces(ctx, theme);
     } else if (themeKey === "twinObelisks") {
-      // Level 2: Golden Aqueducts — Double-Tiered Elevated Water City
+      // Level 2: Golden Aqueducts — Double-Tiered Arched Aqueducts & Suspended Bridge
       drawFloatingIsland(ctx, 145, 172, 92, 28, theme);
       drawDetailedPyramid(ctx, 225, 316, 155, 105, theme);
       drawCircularRotunda(ctx, 725, 318, 104, 86, theme);
@@ -284,27 +301,31 @@ window.WorldRenderer = (function () {
       drawElevatedAqueduct(ctx, 0, 286, W, 32, theme);
       drawSuspendedBridge(ctx, 210, 212, 540, theme);
     } else if (themeKey === "aqueduct") {
-      // Level 3: Guardian Citadel — Enormous Statue-Filled Fortress Temple
+      // Level 3: Guardian Citadel — Fortress Pylons, Colossi & Elevated Aqueduct
       drawDetailedPyramid(ctx, 185, 316, 160, 106, theme);
+      drawCitadelPylon(ctx, 118, 322, 54, 126, theme);
+      drawCitadelPylon(ctx, 842, 322, 54, 126, theme);
       drawMegacityPalaces(ctx, theme);
       drawElevatedAqueduct(ctx, 0, 286, W, 32, theme);
       drawGuardianStatue(ctx, 305, 376, 1, theme);
       drawGuardianStatue(ctx, 655, 376, -1, theme);
     } else if (themeKey === "sanctum") {
-      // Level 4: Shattered Labyrinth — Broken Bridges & Underground Vaulted Ruins
+      // Level 4: Shattered Labyrinth — Floating Ruins, Broken Sky-Bridge & Vaulted Caverns
       drawFloatingIsland(ctx, 155, 182, 86, 30, theme);
       drawFloatingIsland(ctx, 815, 174, 94, 34, theme);
       drawMegacityPalaces(ctx, theme);
       drawBrokenBridge(ctx, 210, 238, 540, theme);
       drawUndergroundVaults(ctx, theme);
     } else {
-      // Level 5: Eternal Obelisk — Grand Celestial Temple, Giant Luminous Obelisk & Floating Islands
+      // Level 5: Eternal Obelisk — Grand Celestial Temple, Giant Luminous Obelisk & 3 Floating Sanctums
       drawGiantLuminousObelisk(ctx, 480, 318, theme);
       drawFloatingIsland(ctx, 138, 174, 96, 32, theme);
       drawFloatingIsland(ctx, 480, 128, 78, 24, theme);
       drawFloatingIsland(ctx, 818, 160, 106, 36, theme);
       drawDetailedPyramid(ctx, 210, 316, 175, 118, theme);
       drawCircularRotunda(ctx, 685, 318, 96, 82, theme);
+      drawCitadelPylon(ctx, 96, 322, 48, 115, theme);
+      drawCitadelPylon(ctx, 864, 322, 48, 115, theme);
       drawMegacityPalaces(ctx, theme);
       drawElevatedAqueduct(ctx, 0, 286, W, 32, theme);
       drawSuspendedBridge(ctx, 240, 226, 480, theme);
@@ -349,6 +370,67 @@ window.WorldRenderer = (function () {
     cachedCanvas = off;
     cachedThemeKey = themeKey;
     return off;
+  }
+
+  function drawDesertDunes(ctx, theme) {
+    ctx.save();
+    const duneGrad = ctx.createLinearGradient(0, 265, 0, 355);
+    duneGrad.addColorStop(0, theme.pyramidLight);
+    duneGrad.addColorStop(1, theme.mountainNear);
+    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = duneGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 332);
+    ctx.quadraticCurveTo(160, 286, 340, 318);
+    ctx.quadraticCurveTo(540, 282, 740, 320);
+    ctx.quadraticCurveTo(860, 294, W, 316);
+    ctx.lineTo(W, 380);
+    ctx.lineTo(0, 380);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sunlit dune crest line
+    ctx.strokeStyle = theme.accentGold;
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 332);
+    ctx.quadraticCurveTo(160, 286, 340, 318);
+    ctx.quadraticCurveTo(540, 282, 740, 320);
+    ctx.quadraticCurveTo(860, 294, W, 316);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCitadelPylon(ctx, cx, baseY, w, h, theme) {
+    ctx.save();
+    const topW = w * 0.72;
+    ctx.fillStyle = theme.palaceDark;
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, baseY);
+    ctx.lineTo(cx - topW / 2, baseY - h);
+    ctx.lineTo(cx + topW / 2, baseY - h);
+    ctx.lineTo(cx + w / 2, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sunlit side face
+    ctx.fillStyle = theme.palaceMid;
+    ctx.beginPath();
+    ctx.moveTo(cx, baseY);
+    ctx.lineTo(cx, baseY - h);
+    ctx.lineTo(cx + topW / 2, baseY - h);
+    ctx.lineTo(cx + w / 2, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Golden cornice cap & glowing rune slit
+    ctx.fillStyle = theme.accentGold;
+    ctx.fillRect(cx - topW / 2 - 4, baseY - h - 5, topW + 8, 6);
+    ctx.fillStyle = theme.runeColor;
+    ctx.globalAlpha = 0.75;
+    ctx.fillRect(cx - 2, baseY - h + 18, 4, h * 0.45);
+    ctx.restore();
   }
 
   function drawFloatingIsland(ctx, cx, cy, w, h, theme) {
@@ -398,6 +480,22 @@ window.WorldRenderer = (function () {
     ctx.lineTo(cx - width / 2, baseY);
     ctx.closePath();
     ctx.fill();
+
+    // Subtle sandstone masonry courses
+    ctx.save();
+    ctx.strokeStyle = "rgba(40, 20, 10, 0.16)";
+    ctx.lineWidth = 1;
+    for (let row = 1; row <= 5; row++) {
+      const frac = row / 6;
+      const yy = apexY + height * frac;
+      const lx = cx - (width * 0.5) * frac;
+      const rx = cx + (width * 0.5) * frac;
+      ctx.beginPath();
+      ctx.moveTo(lx, yy);
+      ctx.lineTo(rx, yy);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     // Golden Capstone
     const capH = height * 0.16;
@@ -492,16 +590,29 @@ window.WorldRenderer = (function () {
   }
 
   function drawElevatedAqueduct(ctx, x, y, w, h, theme) {
+    ctx.save();
     ctx.fillStyle = theme.palaceMid;
     ctx.fillRect(x, y, w, 10);
     ctx.fillStyle = theme.accentGold;
     ctx.fillRect(x, y, w, 2.5);
 
-    // Aqueduct Arches
-    ctx.fillStyle = theme.palaceDark;
-    for (let ax = 12; ax < w; ax += 48) {
-      ctx.fillRect(ax, y + 10, 14, h);
+    // Sculpted Stone Arches & Golden Keystones
+    const span = 48;
+    for (let ax = 0; ax < w; ax += span) {
+      ctx.fillStyle = theme.palaceDark;
+      ctx.fillRect(ax + 2, y + 10, 12, h);
+      ctx.beginPath();
+      ctx.moveTo(ax + 14, y + 10);
+      ctx.lineTo(ax + span + 2, y + 10);
+      ctx.lineTo(ax + span + 2, y + 26);
+      ctx.arc(ax + 14 + (span - 12) / 2, y + 26, (span - 12) / 2, 0, Math.PI, true);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = theme.accentGold;
+      ctx.fillRect(ax + span / 2 + 4, y + 9, 4, 4);
     }
+    ctx.restore();
   }
 
   function drawSuspendedBridge(ctx, x1, y, w, theme) {
@@ -531,25 +642,42 @@ window.WorldRenderer = (function () {
   function drawGiantLuminousObelisk(ctx, cx, baseY, theme) {
     const h = 235;
     const w = 44;
-    const glow = ctx.createRadialGradient(cx, baseY - h * 0.55, 12, cx, baseY - h * 0.55, 135);
-    glow.addColorStop(0, "rgba(115, 248, 255, 0.38)");
-    glow.addColorStop(0.5, "rgba(255, 220, 120, 0.18)");
+    const glow = ctx.createRadialGradient(cx, baseY - h * 0.55, 12, cx, baseY - h * 0.55, 145);
+    glow.addColorStop(0, "rgba(115, 248, 255, 0.42)");
+    glow.addColorStop(0.5, "rgba(255, 220, 120, 0.2)");
     glow.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, baseY - h * 0.55, 135, 0, Math.PI * 2);
+    ctx.arc(cx, baseY - h * 0.55, 145, 0, Math.PI * 2);
     ctx.fill();
 
+    // Stepped Monumental Pedestal
+    ctx.fillStyle = theme.palaceDark;
+    ctx.fillRect(cx - w * 0.85, baseY - 14, w * 1.7, 14);
+    ctx.fillStyle = theme.accentGold;
+    ctx.fillRect(cx - w * 0.88, baseY - 16, w * 1.76, 3);
+
+    // Sunlit & Shadowed Obelisk Faces
     ctx.fillStyle = theme.palaceLight;
     ctx.beginPath();
-    ctx.moveTo(cx - w / 2, baseY);
+    ctx.moveTo(cx - w / 2, baseY - 14);
     ctx.lineTo(cx - w * 0.3, baseY - h + 28);
     ctx.lineTo(cx, baseY - h);
     ctx.lineTo(cx + w * 0.3, baseY - h + 28);
-    ctx.lineTo(cx + w / 2, baseY);
+    ctx.lineTo(cx + w / 2, baseY - 14);
     ctx.closePath();
     ctx.fill();
 
+    ctx.fillStyle = theme.palaceMid;
+    ctx.beginPath();
+    ctx.moveTo(cx, baseY - 14);
+    ctx.lineTo(cx, baseY - h);
+    ctx.lineTo(cx + w * 0.3, baseY - h + 28);
+    ctx.lineTo(cx + w / 2, baseY - 14);
+    ctx.closePath();
+    ctx.fill();
+
+    // Golden Pyramidion Capstone
     ctx.fillStyle = theme.accentGold;
     ctx.beginPath();
     ctx.moveTo(cx - w * 0.3, baseY - h + 28);
@@ -557,6 +685,18 @@ window.WorldRenderer = (function () {
     ctx.lineTo(cx + w * 0.3, baseY - h + 28);
     ctx.closePath();
     ctx.fill();
+
+    // Glowing Etched Celestial Runes up the Shaft
+    ctx.save();
+    ctx.fillStyle = theme.runeColor;
+    ctx.shadowColor = theme.runeColor;
+    ctx.shadowBlur = 8;
+    ctx.font = "bold 11px Georgia, serif";
+    ctx.textAlign = "center";
+    ["✦", "☥", "◈", "☀", "☥"].forEach((glyph, idx) => {
+      ctx.fillText(glyph, cx, baseY - h + 56 + idx * 30);
+    });
+    ctx.restore();
   }
 
   function drawUndergroundVaults(ctx, theme) {
@@ -582,22 +722,38 @@ window.WorldRenderer = (function () {
     ctx.translate(x, y);
     ctx.scale(dir, 1);
 
+    // Pedestal
     ctx.fillStyle = theme.palaceDark;
     ctx.fillRect(-18, -14, 36, 14);
     ctx.fillStyle = theme.accentGold;
     ctx.fillRect(-20, -16, 40, 3);
 
+    // Torso & Golden Collar
     ctx.fillStyle = theme.palaceMid;
     ctx.fillRect(-12, -54, 22, 40);
+    ctx.fillStyle = theme.accentGold;
+    ctx.fillRect(-12, -54, 22, 5);
+
+    // Nemes Headdress Wings & Head
+    ctx.fillStyle = theme.palaceDark;
+    ctx.beginPath();
+    ctx.moveTo(-14, -52);
+    ctx.lineTo(-10, -72);
+    ctx.lineTo(10, -72);
+    ctx.lineTo(13, -52);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.fillStyle = theme.palaceLight;
     ctx.beginPath();
     ctx.arc(0, -62, 10, 0, Math.PI * 2);
     ctx.fill();
 
+    // Uraeus Crown Crest
     ctx.fillStyle = theme.accentGold;
     ctx.beginPath();
     ctx.moveTo(-6, -70);
-    ctx.lineTo(0, -86);
+    ctx.lineTo(0, -88);
     ctx.lineTo(6, -70);
     ctx.closePath();
     ctx.fill();
@@ -662,14 +818,29 @@ window.WorldRenderer = (function () {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 4. Giant Waterfalls from Floating Islands & Aqueduct (react to active water channels)
+    // 4. Giant Waterfalls from Floating Islands & Aqueduct (escalate by level & react to water network)
     const activity = state.worldActivity || 0;
-    const falls = [
+    const allFalls = [
       { x: 132, y: 184, w: 10 + activity * 4, h: 204 },
       { x: 422, y: 286, w: 12 + activity * 4, h: 102 },
       { x: 576, y: 286, w: 12 + activity * 4, h: 102 },
       { x: 814, y: 168, w: 10 + activity * 4, h: 216 },
     ];
+    const falls = themeKey === "courtyard"
+      ? allFalls.slice(1, 3)
+      : (themeKey === "twinObelisks" || themeKey === "aqueduct" ? allFalls.slice(0, 3) : allFalls);
+
+    if (themeKey === "celestialOasis" && activity > 0.15) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const beamGrad = ctx.createLinearGradient(480, 30, 480, 318);
+      beamGrad.addColorStop(0, "rgba(110, 250, 255, 0)");
+      beamGrad.addColorStop(0.5, `rgba(110, 250, 255, ${0.12 + activity * 0.2})`);
+      beamGrad.addColorStop(1, `rgba(255, 224, 130, ${0.18 + activity * 0.25})`);
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(466, 20, 28, 298);
+      ctx.restore();
+    }
     falls.forEach((f) => {
       const fGrad = ctx.createLinearGradient(f.x, f.y, f.x, f.y + f.h);
       fGrad.addColorStop(0, "#9efaff");
