@@ -2798,24 +2798,49 @@ function drawObelisks(ctx, lvl, theme) {
 }
 
 function drawPumps(ctx, lvl, theme) {
+  // Optional mechanical linkages between explicitly connected pumps
+  lvl.pumps.forEach((p) => {
+    if (!p.linkedPumpId) return;
+    const other = lvl.pumps.find((x) => x.id === p.linkedPumpId);
+    if (!other) return;
+    const x1 = (p.x1 + p.x2) / 2;
+    const y1 = (p.y1 + p.y2) / 2;
+    const x2 = (other.x1 + other.x2) / 2;
+    const y2 = (other.y1 + other.y2) / 2;
+    ctx.save();
+    ctx.strokeStyle = p.active ? "rgba(255, 224, 125, 0.75)" : "rgba(168, 116, 58, 0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
   lvl.pumps.forEach((p) => {
     const dx = p.x2 - p.x1;
     const dy = p.y2 - p.y1;
     const len = Math.hypot(dx, dy);
     const angle = Math.atan2(dy, dx);
     const isHovered = state.hoverTarget && state.hoverTarget.id === p.id;
+    const isReverse = p.active && (p.dir ?? 1) === -1;
 
     ctx.save();
     ctx.translate(p.x1, p.y1);
     ctx.rotate(angle);
 
     if (p.active || isHovered) {
-      ctx.shadowColor = p.active ? "#ffd35c" : "#fff1b8";
+      ctx.shadowColor = isReverse ? "#e05a47" : p.active ? "#ffd35c" : "#fff1b8";
       ctx.shadowBlur = p.active ? 18 : 10;
     }
 
-    ctx.fillStyle = p.active ? "rgba(38, 140, 195, 0.38)" : "rgba(25, 16, 10, 0.72)";
-    ctx.strokeStyle = p.active ? "#ffd35c" : theme.stoneLight;
+    ctx.fillStyle = isReverse
+      ? "rgba(140, 42, 32, 0.48)"
+      : p.lifting
+      ? "rgba(38, 140, 195, 0.42)"
+      : "rgba(25, 16, 10, 0.72)";
+    ctx.strokeStyle = isReverse ? "#ff8b73" : p.active ? "#ffd35c" : theme.stoneLight;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.roundRect(0, -14, len, 28, 8);
@@ -2827,10 +2852,10 @@ function drawPumps(ctx, lvl, theme) {
     ctx.rect(4, -11, len - 8, 22);
     ctx.clip();
 
-    ctx.strokeStyle = p.active ? "#ffe07d" : "#a8743a";
+    ctx.strokeStyle = isReverse ? "#ff9b7a" : p.active ? "#ffe07d" : "#a8743a";
     ctx.lineWidth = 4;
     const spacing = 18;
-    const offset = (p.phase * 12) % spacing;
+    const offset = (((p.phase * 12) % spacing) + spacing) % spacing;
 
     for (let x = -spacing + offset; x < len + spacing; x += spacing) {
       ctx.beginPath();
@@ -2847,22 +2872,35 @@ function drawPumps(ctx, lvl, theme) {
     ctx.lineTo(len, 0);
     ctx.stroke();
 
-    // Visible Water Droplets & Flow Direction Chevrons Through the Screw
-    if (p.active) {
+    // Water Lifting Visuals (Intake swirl -> Rising helical droplets -> Outlet stream)
+    if (p.lifting) {
+      ctx.fillStyle = "rgba(105, 245, 255, 0.65)";
+      ctx.beginPath();
+      ctx.arc(4, 0, 5 + Math.sin(state.time * 10) * 1.5, 0, Math.PI * 2);
+      ctx.arc(len - 4, 0, 5 + Math.cos(state.time * 10) * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.fillStyle = "#8af7ff";
       for (let i = 0; i < 4; i++) {
-        const wx = ((p.phase * 18 + i * (len / 4)) % (len - 16)) + 8;
+        const wx = ((((p.phase * 18 + i * (len / 4)) % (len - 16)) + (len - 16)) % (len - 16)) + 8;
         const wy = Math.sin(wx * 0.14 - p.phase) * 6;
         ctx.beginPath();
         ctx.arc(wx, wy, 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = "rgba(255, 241, 184, 0.8)";
+      ctx.fillStyle = "rgba(255, 241, 184, 0.85)";
       ctx.font = "bold 11px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const arrowX = ((p.phase * 22) % (len - 24)) + 12;
+      const arrowX = ((((p.phase * 22) % (len - 24)) + (len - 24)) % (len - 24)) + 12;
       ctx.fillText("▸", arrowX, 0);
+    } else if (isReverse) {
+      ctx.fillStyle = "rgba(255, 165, 130, 0.9)";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const revX = ((((p.phase * 22) % (len - 24)) + (len - 24)) % (len - 24)) + 12;
+      ctx.fillText("◂", revX, 0);
     }
 
     // Bronze Mechanical End Collars & Rotating Drive Gear
@@ -3344,22 +3382,30 @@ function stepWaterTransfer(lvl, stepDt, diffCfg) {
     }
   });
 
-  // Pump-driven water transfer (affected by source water pressure & pump rate)
+  // Pump-driven water transfer (affected by rotation direction, speed & source water pressure)
   lvl.pumps.forEach((pump) => {
     const sourceBasin = getBasin(pump.fromBasin);
     const targetChannel = getChannel(pump.toChannel);
-    if (pump.active && sourceBasin && sourceBasin.level > 0.2) {
-      const pressure = 0.72 + 0.42 * (sourceBasin.level / sourceBasin.capacity);
-      pump.phase += stepDt * (5.5 + 3.5 * pressure);
-      const effectiveRate = pump.rate * pressure;
-      const transfer = Math.min(sourceBasin.level, effectiveRate * stepDt);
-      sourceBasin.level -= transfer;
-      sourceBasin.draining = true;
-      if (targetChannel) {
-        targetChannel.flow = Math.min(targetChannel.capacity, targetChannel.flow + transfer / stepDt);
-      }
-      if (Math.random() < 0.25) {
-        spawnWaterSplash(pump.x2, pump.y2, 1);
+    const dir = pump.dir ?? 1;
+    pump.lifting = false;
+    if (pump.active) {
+      const hasWater = Boolean(sourceBasin && sourceBasin.level > 0.2);
+      const pressure = hasWater ? 0.72 + 0.42 * (sourceBasin.level / sourceBasin.capacity) : 0.65;
+      const speedScale = 3.5 + (pump.rate / 18) * 3.5 * pressure;
+      pump.phase += stepDt * speedScale * dir;
+
+      if (dir === 1 && hasWater) {
+        pump.lifting = true;
+        const effectiveRate = pump.rate * pressure;
+        const transfer = Math.min(sourceBasin.level, effectiveRate * stepDt);
+        sourceBasin.level -= transfer;
+        sourceBasin.draining = true;
+        if (targetChannel) {
+          targetChannel.flow = Math.min(targetChannel.capacity, targetChannel.flow + transfer / stepDt);
+        }
+        if (Math.random() < 0.25) {
+          spawnWaterSplash(pump.x2, pump.y2, 1);
+        }
       }
     }
   });
@@ -3753,11 +3799,14 @@ function getAllInteractives() {
   const list = [];
 
   lvl.pumps.forEach((p) => {
+    const locked = !p.active && window.PuzzleEngine && window.PuzzleEngine.canActivatePump &&
+      !window.PuzzleEngine.canActivatePump(lvl, p).allowed;
+    const isRev = p.active && (p.dir ?? 1) === -1;
     list.push({
       type: "pump",
       id: p.id,
       label: `Screw ${p.key}`,
-      status: p.active ? "ON" : "OFF",
+      status: locked ? "LOCKED" : isRev ? "REVERSE" : p.active ? "ON" : "OFF",
       active: p.active,
       x: (p.x1 + p.x2) / 2,
       y: (p.y1 + p.y2) / 2,
@@ -3845,8 +3894,16 @@ function activateInteractive(item) {
       }
     }
     item.obj.active = !item.obj.active;
+    if (item.obj.dir === undefined) item.obj.dir = 1;
     sound.playPumpToggle(item.obj.active);
     spawnClickRipple(item.x, item.y, item.obj.active ? "#ffd35c" : "#69f5ff");
+    if (item.obj.linkedPumpId && state.level && state.level.pumps) {
+      const lp = state.level.pumps.find((p) => p.id === item.obj.linkedPumpId);
+      if (lp) {
+        lp.active = item.obj.active;
+        spawnEnergyPulse(item.x, item.y, (lp.x1 + lp.x2) / 2, (lp.y1 + lp.y2) / 2);
+      }
+    }
     const seqBonus = item.obj.active && (item.obj.requiresBasin || item.obj.requiresPumpId);
     showFeedback(seqBonus ? `Correct sequence! ${item.label} activated` : `${item.label} ${item.obj.active ? "activated" : "stopped"}`);
   } else if (item.type === "diverter") {
@@ -4068,6 +4125,25 @@ function handleKeyDown(e) {
     const item = getAllInteractives().find((i) => i.id === pump.id);
     if (item) activateInteractive(item);
     return;
+  }
+
+  // Toggle pump rotation direction (D key)
+  if ((e.key === "d" || e.key === "D") && state.selectedId) {
+    const items = getAllInteractives();
+    const sel = items.find((i) => i.id === state.selectedId && i.type === "pump");
+    if (sel) {
+      e.preventDefault();
+      sel.obj.dir = (sel.obj.dir ?? 1) * -1;
+      sound.playDiverter();
+      spawnClickRipple(sel.x, sel.y, sel.obj.dir === 1 ? "#69f5ff" : "#e05a47");
+      showFeedback(
+        sel.obj.dir === 1
+          ? `${sel.label} set to Forward Lift`
+          : `${sel.label} set to Reverse (No Water Lift — press D to restore)`
+      );
+      renderControlPanel();
+      return;
+    }
   }
 
   // Cycle selection with Tab or ArrowLeft / ArrowRight
