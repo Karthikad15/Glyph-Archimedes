@@ -227,6 +227,14 @@ class SoundEngine {
     this.playTone(220, 0.4, "sawtooth", 0.06, 110);
     setTimeout(() => this.playTone(164.8, 0.55, "sine", 0.07, 98), 180);
   }
+
+  playOpeningCinematic() {
+    if (!this.canPlay("opening_cine", 3500)) return;
+    const notes = [196, 246.94, 293.66, 392, 493.88, 587.33];
+    notes.forEach((f, idx) => {
+      setTimeout(() => this.playTone(f, 0.9, "triangle", 0.055), idx * 240);
+    });
+  }
 }
 
 /* =========================================================
@@ -3435,9 +3443,17 @@ function handleKeyDown(e) {
   if (!state.level) return;
 
   if (state.mode === "intro") {
-    if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
+    if (!state.opening.audioStarted) {
+      state.opening.audioStarted = true;
+      sound.playOpeningCinematic();
+    }
+    if (e.key === "Escape") {
       e.preventDefault();
       finishIntro();
+    } else if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      if (!state.opening.titleShown) jumpToOpeningTitle();
+      else finishIntro();
     }
     return;
   }
@@ -3984,6 +4000,12 @@ function bindUIEvents() {
 
   document.getElementById("btn-intro-begin").addEventListener("click", finishIntro);
   document.getElementById("btn-intro-skip").addEventListener("click", finishIntro);
+  document.getElementById("screen-intro").addEventListener("pointerdown", () => {
+    if (state.mode === "intro" && !state.opening.audioStarted) {
+      state.opening.audioStarted = true;
+      sound.playOpeningCinematic();
+    }
+  });
   document.getElementById("btn-story-continue").addEventListener("click", finishStoryScene);
   document.getElementById("btn-story-skip").addEventListener("click", finishStoryScene);
   document.getElementById("btn-skip-finale").addEventListener("click", () => {
@@ -4397,7 +4419,9 @@ function update(dt) {
     state.parallax.x += (state.parallax.targetX - state.parallax.x) * Math.min(1, dt * 4);
   }
 
-  if (state.mode === GAME_STATES.PLAYING) {
+  if (state.mode === "intro") {
+    updateOpeningCinematic(dt);
+  } else if (state.mode === GAME_STATES.PLAYING) {
     updateSimulation(dt);
   }
   if (state.mode === "finale" && state.finale.active) {
