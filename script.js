@@ -2286,6 +2286,42 @@ function renderLevelTransition(ctx, lt) {
     }
   }
 
+  // Drifting sandstone dust particles & rotating ancient bronze gear accent
+  for (let d = 0; d < 20; d++) {
+    const dx = ((d * 67 + t * 48) % (CANVAS_W + 30)) - 15;
+    const dy = 80 + (d * 53) % (CANVAS_H - 120) + Math.sin(t * 1.8 + d) * 8;
+    ctx.fillStyle = "rgba(255, 224, 148, 0.42)";
+    ctx.beginPath();
+    ctx.arc(dx, dy, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.translate(64, CANVAS_H - 64);
+  ctx.rotate(t * 0.8);
+  ctx.strokeStyle = "rgba(244, 200, 91, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 18, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let g = 0; g < 6; g++) {
+    const a = (g / 6) * Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * -23, Math.sin(a) * -23);
+    ctx.lineTo(Math.cos(a) * 23, Math.sin(a) * 23);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Gradual reveal from/into dark veil (0..0.18 fade-in, 0.85..1.0 crossfade)
+  if (p < 0.18) {
+    ctx.fillStyle = `rgba(4, 7, 22, ${(1 - p / 0.18) * 0.75})`;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  } else if (p > 0.85) {
+    ctx.fillStyle = `rgba(4, 7, 22, ${((p - 0.85) / 0.15) * 0.45})`;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  }
+
   ctx.restore();
 }
 
@@ -4605,6 +4641,17 @@ function triggerVictory(remainingSpring) {
     ? `The Shattered Labyrinth is conquered! Level 5 unlocked with ${Math.round(remainingSpring)}% reserve.`
     : `Chamber ${state.level.numeral} awakened with ${Math.round(remainingSpring)}% spring reserve remaining.`;
 
+  const levelAchIds = [
+    "first_flow",
+    "master_aqueducts",
+    "guardian_strategist",
+    "labyrinth_explorer",
+    "eternal_architect",
+  ];
+  if (state.currentLevelIndex < levelAchIds.length) {
+    unlockAchievement(levelAchIds[state.currentLevelIndex]);
+  }
+
   const bonusEl = document.getElementById("victory-bonus");
   if (bonusEl && window.PuzzleEngine) {
     const sec = window.PuzzleEngine.evaluateSecondaryObjective(state.level, remainingSpring);
@@ -4628,30 +4675,20 @@ function triggerVictory(remainingSpring) {
       }
     }
     if (secretsTotal > 0) {
-      parts.push(`◈ Secrets Discovered: ${secretsFound}/${secretsTotal}`);
+      parts.push(`◈ Secrets: ${secretsFound}/${secretsTotal}`);
     }
+    parts.push(`🏆 Achievements: ${state.unlockedAchievements.length}/${ACHIEVEMENTS.length}`);
     if (ch) {
       parts.push(
         state.challengeMedals[state.currentLevelIndex]
-          ? `🏅 Challenge Medal Earned: ${ch.title}`
-          : `○ Challenge Target: ${ch.goalText}`
+          ? `🏅 Medal: ${ch.title}`
+          : `○ Trial: ${ch.goalText}`
       );
     }
     bonusEl.classList.remove("hidden");
     bonusEl.innerHTML = parts.join(" &nbsp;|&nbsp; ");
   }
   state.activeChallenge = null;
-
-  const levelAchIds = [
-    "first_flow",
-    "master_aqueducts",
-    "guardian_strategist",
-    "labyrinth_explorer",
-    "eternal_architect",
-  ];
-  if (state.currentLevelIndex < levelAchIds.length) {
-    unlockAchievement(levelAchIds[state.currentLevelIndex]);
-  }
   saveProgress();
 
   if (isFinal) {
