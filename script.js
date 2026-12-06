@@ -2893,23 +2893,49 @@ function drawPumps(ctx, lvl, theme) {
     const len = Math.hypot(dx, dy);
     const angle = Math.atan2(dy, dx);
     const isHovered = state.hoverTarget && state.hoverTarget.id === p.id;
+    const isSelected = state.selectedId === p.id;
     const isReverse = p.active && (p.dir ?? 1) === -1;
+    const isLocked = !p.active && window.PuzzleEngine && window.PuzzleEngine.canActivatePump &&
+      !window.PuzzleEngine.canActivatePump(lvl, p).allowed;
+    const outCh = getChannel(p.toChannel);
+    const isBlocked = Boolean(p.active && outCh && outCh.blocked);
+    const vib = p.active && !state.reducedMotion ? Math.sin(state.time * 42 + p.x1) * 0.65 : 0;
 
     ctx.save();
-    ctx.translate(p.x1, p.y1);
+    ctx.translate(p.x1, p.y1 + vib);
     ctx.rotate(angle);
 
+    if (isSelected) {
+      ctx.save();
+      ctx.strokeStyle = "#69f5ff";
+      ctx.shadowColor = "#69f5ff";
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-5, -18, len + 10, 36, 11);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (p.active || isHovered) {
-      ctx.shadowColor = isReverse ? "#e05a47" : p.active ? "#ffd35c" : "#fff1b8";
+      ctx.shadowColor = isReverse || isBlocked ? "#e05a47" : p.active ? "#ffd35c" : "#fff1b8";
       ctx.shadowBlur = p.active ? 18 : 10;
     }
 
-    ctx.fillStyle = isReverse
+    ctx.fillStyle = isReverse || isBlocked
       ? "rgba(140, 42, 32, 0.48)"
+      : isLocked
+      ? "rgba(42, 24, 24, 0.72)"
       : p.lifting
       ? "rgba(38, 140, 195, 0.42)"
       : "rgba(25, 16, 10, 0.72)";
-    ctx.strokeStyle = isReverse ? "#ff8b73" : p.active ? "#ffd35c" : theme.stoneLight;
+    ctx.strokeStyle = isReverse || isBlocked
+      ? "#ff8b73"
+      : isLocked
+      ? "#b55d53"
+      : p.active
+      ? "#ffd35c"
+      : theme.stoneLight;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.roundRect(0, -14, len, 28, 8);
@@ -2998,34 +3024,47 @@ function drawPumps(ctx, lvl, theme) {
     }
     ctx.restore();
 
+    if (p.active) {
+      ctx.fillStyle = isReverse ? "#ff9b7a" : "#69f5ff";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(isReverse ? "↺" : "↻", -11, -20);
+    }
+
     ctx.restore();
 
     const mx = (p.x1 + p.x2) / 2;
     const my = (p.y1 + p.y2) / 2 - 26;
-    ctx.fillStyle = p.active ? "#f4c96b" : "#2b1a0e";
-    ctx.strokeStyle = "#f4c96b";
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = isLocked ? "#3d1e1e" : p.active ? "#f4c96b" : "#2b1a0e";
+    ctx.strokeStyle = isLocked ? "#d96b5b" : isSelected ? "#69f5ff" : "#f4c96b";
+    ctx.lineWidth = isSelected ? 2.2 : 1.5;
     ctx.beginPath();
     ctx.arc(mx, my, 12, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = p.active ? "#1c1005" : "#f4c96b";
+    ctx.fillStyle = p.active ? "#1c1005" : isLocked ? "#ff9c8a" : "#f4c96b";
     ctx.font = "bold 11px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(p.key, mx, my);
 
-    // Clear feedback badge if active pump has empty source or blocked output
-    if (p.active) {
-      const src = getBasin(p.fromBasin);
-      const outCh = getChannel(p.toChannel);
-      const statusTag = src && src.level <= 0.2 ? "EMPTY" : outCh && outCh.blocked ? "BLOCKED" : null;
-      if (statusTag) {
-        ctx.fillStyle = "#ff9c47";
-        ctx.font = "bold 9px system-ui, sans-serif";
-        ctx.fillText(statusTag, mx, my - 18);
-      }
+    // Clear feedback badge for locked, empty, reverse, or blocked pumps
+    const src = getBasin(p.fromBasin);
+    const statusTag = isLocked
+      ? "LOCKED"
+      : isReverse
+      ? "CCW REV"
+      : p.active && src && src.level <= 0.2
+      ? "EMPTY"
+      : isBlocked
+      ? "BLOCKED"
+      : null;
+    if (statusTag) {
+      ctx.fillStyle = isLocked || isBlocked || isReverse ? "#ff8b73" : "#ff9c47";
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.fillText(statusTag, mx, my - 18);
     }
   });
 }
@@ -4063,6 +4102,27 @@ function renderControlPanel() {
     });
     container.appendChild(btn);
   });
+
+  if (selected && selected.type === "pump") {
+    const dirBtn = document.createElement("button");
+    dirBtn.type = "button";
+    dirBtn.className = "mech-btn";
+    const isCw = (selected.obj.dir ?? 1) === 1;
+    dirBtn.textContent = isCw ? `↻ ${selected.label}: CW (Lift)` : `↺ ${selected.label}: CCW (Rev)`;
+    dirBtn.title = "Toggle clockwise / anticlockwise rotation (Key: D)";
+    dirBtn.addEventListener("click", () => {
+      selected.obj.dir = isCw ? -1 : 1;
+      sound.playDiverter();
+      spawnClickRipple(selected.x, selected.y, selected.obj.dir === 1 ? "#69f5ff" : "#e05a47");
+      showFeedback(
+        selected.obj.dir === 1
+          ? `${selected.label} set to Clockwise (Forward Lift)`
+          : `${selected.label} set to Anticlockwise (No Lift)`
+      );
+      renderControlPanel();
+    });
+    container.appendChild(dirBtn);
+  }
 }
 
 function handleCanvasClick(e) {
