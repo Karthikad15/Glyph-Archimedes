@@ -324,6 +324,8 @@ window.PuzzleEngine = (function () {
             handled: true,
             soundType: "relic",
             relicId: sr.relicId || null,
+            secretId: sr.id,
+            storyClue: sr.storyClue || null,
             x: sr.x,
             y: sr.y,
             message: sr.discoveryText || "Secret Aquifer Pathway revealed!",
@@ -340,6 +342,79 @@ window.PuzzleEngine = (function () {
    */
   function renderMechanisms(ctx, lvl, theme, time) {
     if (!lvl) return;
+
+    // Hidden Chambers & Treasure Rooms (golden doors -> glowing crystal treasure alcoves)
+    if (lvl.secretChambers) {
+      lvl.secretChambers.forEach((sc) => {
+        const linkedRune = lvl.secretRunes && lvl.secretRunes.find((r) => r.id === sc.runeId);
+        const isOpen = Boolean(linkedRune && linkedRune.unlocked);
+        ctx.save();
+        // Outer golden temple archway
+        ctx.fillStyle = "#2b1d12";
+        ctx.strokeStyle = isOpen ? "#ffe07d" : "#b88435";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(sc.x - sc.w / 2, sc.y - sc.h / 2, sc.w, sc.h, [18, 18, 4, 4]);
+        ctx.fill();
+        ctx.stroke();
+
+        if (!isOpen) {
+          // Sealed ancient golden door with faint turquoise rune seam
+          const doorGrad = ctx.createLinearGradient(sc.x - sc.w / 2, sc.y - sc.h / 2, sc.x + sc.w / 2, sc.y + sc.h / 2);
+          doorGrad.addColorStop(0, "#a8732a");
+          doorGrad.addColorStop(0.5, "#6b4418");
+          doorGrad.addColorStop(1, "#45290d");
+          ctx.fillStyle = doorGrad;
+          ctx.beginPath();
+          ctx.roundRect(sc.x - sc.w / 2 + 4, sc.y - sc.h / 2 + 4, sc.w - 8, sc.h - 8, [14, 14, 2, 2]);
+          ctx.fill();
+
+          const shimmer = 0.4 + 0.4 * Math.sin(time * 2.6);
+          ctx.strokeStyle = `rgba(105, 245, 255, ${shimmer})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(sc.x, sc.y - sc.h / 2 + 10);
+          ctx.lineTo(sc.x, sc.y + sc.h / 2 - 6);
+          ctx.stroke();
+        } else {
+          // Open Treasure Room: glowing turquoise crystals + golden treasure pedestal
+          const glow = ctx.createRadialGradient(sc.x, sc.y, 4, sc.x, sc.y, sc.w * 0.75);
+          glow.addColorStop(0, "rgba(105, 245, 255, 0.45)");
+          glow.addColorStop(0.6, "rgba(244, 200, 91, 0.2)");
+          glow.addColorStop(1, "rgba(10, 18, 40, 0.9)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.roundRect(sc.x - sc.w / 2 + 4, sc.y - sc.h / 2 + 4, sc.w - 8, sc.h - 8, [14, 14, 2, 2]);
+          ctx.fill();
+
+          // Turquoise Crystal Shards
+          ctx.fillStyle = "#69f5ff";
+          ctx.beginPath();
+          ctx.moveTo(sc.x - sc.w * 0.28, sc.y + sc.h * 0.34);
+          ctx.lineTo(sc.x - sc.w * 0.2, sc.y - sc.h * 0.05);
+          ctx.lineTo(sc.x - sc.w * 0.12, sc.y + sc.h * 0.34);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(sc.x + sc.w * 0.14, sc.y + sc.h * 0.34);
+          ctx.lineTo(sc.x + sc.w * 0.22, sc.y - sc.h * 0.08);
+          ctx.lineTo(sc.x + sc.w * 0.3, sc.y + sc.h * 0.34);
+          ctx.closePath();
+          ctx.fill();
+
+          // Pedestal & Golden Treasure Icon
+          ctx.fillStyle = "#d9a44c";
+          ctx.fillRect(sc.x - 12, sc.y + 8, 24, sc.h * 0.28);
+          ctx.fillStyle = "#ffe588";
+          ctx.font = "bold 18px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(sc.treasureIcon || "✦", sc.x, sc.y - 4);
+        }
+        ctx.restore();
+      });
+    }
 
     // Secret Runes (glowing cyan-gold glyphs concealing hidden conduits)
     if (lvl.secretRunes) {

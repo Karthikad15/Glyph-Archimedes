@@ -471,6 +471,7 @@ const LEVELS = [
         toChannel: "ch2",
         rate: 18,
         active: false,
+        requiresBasin: { basinId: "mid_pool", minLevel: 4, label: "Mid Basin" },
       },
     ],
     diverters: [],
@@ -482,6 +483,7 @@ const LEVELS = [
         glyph: "𓏤",
         relicId: "tablet",
         rewardReserve: 10,
+        storyClue: "Inscription: “Before the sands rose, two bronze screws lifted the oasis into the sky.”",
         discoveryText: "✦ Hidden Inscription Found: Tablet of Archimedes (+10% Spring Reserve!)",
         unlocked: false,
       },
@@ -587,6 +589,9 @@ const LEVELS = [
     gates: [
       { id: "g1", x: 555, y: 174, open: false, timed: true, duration: 13, timer: 0, manual: false, label: "G1" },
     ],
+    secretChambers: [
+      { id: "sc_aqueduct", runeId: "sr_aqueduct", x: 965, y: 255, w: 54, h: 72, treasureIcon: "◈" },
+    ],
     secretRunes: [
       {
         id: "sr_aqueduct",
@@ -595,6 +600,7 @@ const LEVELS = [
         glyph: "◈",
         relicId: "scarab",
         rewardReserve: 10,
+        storyClue: "Inscription: “Royal engineers sealed the Golden Scarab behind the eastern aqueduct colonnade.”",
         discoveryText: "✦ Concealed Treasure Chamber: Golden Scarab Coffer (+10% Spring Reserve!)",
         unlocked: false,
       },
@@ -922,6 +928,7 @@ const LEVELS = [
         toChannel: "ch_e1",
         rate: 18,
         active: false,
+        requiresBasin: { basinId: "ob1_basin", minLevel: 20, label: "West Obelisk (45%)" },
       },
       {
         id: "p5",
@@ -934,6 +941,7 @@ const LEVELS = [
         toChannel: "ch_e2",
         rate: 19,
         active: false,
+        requiresBasin: { basinId: "ob1_basin", minLevel: 20, label: "West Obelisk (45%)" },
       },
     ],
     diverters: [],
@@ -958,6 +966,9 @@ const LEVELS = [
     windZones: [
       { id: "wz1", x: 560, y: 170, w: 80, strength: 0.5, freq: 1.5, penalty: 0.2 },
     ],
+    secretChambers: [
+      { id: "sc_labyrinth", runeId: "sr1", x: 985, y: 250, w: 56, h: 74, treasureIcon: "☥" },
+    ],
     secretRunes: [
       {
         id: "sr1",
@@ -966,6 +977,7 @@ const LEVELS = [
         glyph: "◈",
         channelId: "ch_secret",
         relicId: "chalice",
+        storyClue: "Inscription: “When the cataclysm struck, the hidden aquifer preserved the Lotus Chalice.”",
         discoveryText: "✦ Secret Water Chamber & Relic: Subterranean Lotus Chalice!",
         unlocked: false,
       },
@@ -1122,6 +1134,7 @@ const LEVELS = [
         toChannel: "ch_e1",
         rate: 18,
         active: false,
+        requiresBasin: { basinId: "ob1_basin", minLevel: 20, label: "Solar Obelisk (45%)" },
       },
       {
         id: "p5",
@@ -1134,6 +1147,7 @@ const LEVELS = [
         toChannel: "ch_e2",
         rate: 19,
         active: false,
+        requiresBasin: { basinId: "ob1_basin", minLevel: 20, label: "Solar Obelisk (45%)" },
       },
       {
         id: "p6",
@@ -1177,6 +1191,9 @@ const LEVELS = [
     sentries: [
       { id: "s1", x1: 310, x2: 730, x: 520, y: 228, speed: 50, dir: 1, radius: 32, label: "GUARDIAN" },
     ],
+    secretChambers: [
+      { id: "sc_eternal", runeId: "sr_eternal", x: 112, y: 245, w: 56, h: 74, treasureIcon: "✦" },
+    ],
     secretRunes: [
       {
         id: "sr_eternal",
@@ -1185,6 +1202,7 @@ const LEVELS = [
         glyph: "✦",
         relicId: "sundisc",
         rewardReserve: 12,
+        storyClue: "Inscription: “Solar, Lunar, and Eternal waters converge when the Sun-Disc wakes.”",
         discoveryText: "✦ Celestial Artifact Awakened: Astral Sun-Disc (+12% Spring Reserve!)",
         unlocked: false,
       },
@@ -1483,6 +1501,7 @@ const state = {
   selectedId: null,
   starsEarned: Array(LEVELS.length).fill(0),
   collectedRelics: [],
+  discoveredSecrets: [],
   unlockedAchievements: [],
   bonusCompleted: Array(5).fill(false),
   bestRecords: {},
@@ -3745,10 +3764,21 @@ function activateInteractive(item) {
   state.selectedId = item.id;
 
   if (item.type === "pump") {
+    if (!item.obj.active && window.PuzzleEngine && window.PuzzleEngine.canActivatePump) {
+      const seqCheck = window.PuzzleEngine.canActivatePump(state.level, item.obj);
+      if (!seqCheck.allowed) {
+        sound.playGameOver();
+        spawnClickRipple(item.x, item.y, "#e05a47");
+        showFeedback(seqCheck.message);
+        renderControlPanel();
+        return;
+      }
+    }
     item.obj.active = !item.obj.active;
     sound.playPumpToggle(item.obj.active);
     spawnClickRipple(item.x, item.y, item.obj.active ? "#ffd35c" : "#69f5ff");
-    showFeedback(`${item.label} ${item.obj.active ? "activated" : "stopped"}`);
+    const seqBonus = item.obj.active && (item.obj.requiresBasin || item.obj.requiresPumpId);
+    showFeedback(seqBonus ? `Correct sequence! ${item.label} activated` : `${item.label} ${item.obj.active ? "activated" : "stopped"}`);
   } else if (item.type === "diverter") {
     item.obj.state = item.obj.state === 0 ? 1 : 0;
     sound.playDiverter();
@@ -3808,12 +3838,29 @@ function handleCanvasClick(e) {
         sound.playEtchChime(5);
         focusCameraAt(pos.x, 1.0);
         for (let i = 0; i < 10; i++) spawnEtchSparkle(pos.x, pos.y);
+        if (mechRes.secretId && !state.discoveredSecrets.includes(mechRes.secretId)) {
+          state.discoveredSecrets.push(mechRes.secretId);
+          saveProgress();
+        }
+        if (state.level && state.level.secretChambers) {
+          state.level.secretChambers.forEach((sc) => {
+            if (sc.runeId === mechRes.secretId) {
+              spawnClickRipple(sc.x, sc.y, "#ffe07d");
+              for (let i = 0; i < 8; i++) spawnEtchSparkle(sc.x, sc.y);
+            }
+          });
+        }
         if (mechRes.relicId && !state.collectedRelics.includes(mechRes.relicId)) {
           state.collectedRelics.push(mechRes.relicId);
           if (state.collectedRelics.length >= RELICS.length) {
             unlockAchievement("secret_seeker");
           }
           saveProgress();
+        }
+        if (mechRes.storyClue) {
+          setTimeout(() => {
+            if (state.mode === "playing") showFeedback(mechRes.storyClue);
+          }, 2200);
         }
       } else if (mechRes.soundType === "switch" || mechRes.soundType === "diverter") {
         sound.playDiverter();
@@ -4234,6 +4281,7 @@ function saveProgress() {
         unlockedLevel: state.unlockedLevel,
         starsEarned: state.starsEarned,
         collectedRelics: state.collectedRelics,
+        discoveredSecrets: state.discoveredSecrets,
         unlockedAchievements: state.unlockedAchievements,
         bonusCompleted: state.bonusCompleted,
         bestRecords: state.bestRecords,
@@ -4264,6 +4312,9 @@ function loadProgress() {
     }
     if (Array.isArray(data.collectedRelics)) {
       state.collectedRelics = data.collectedRelics;
+    }
+    if (Array.isArray(data.discoveredSecrets)) {
+      state.discoveredSecrets = data.discoveredSecrets;
     }
     if (Array.isArray(data.unlockedAchievements)) {
       state.unlockedAchievements = data.unlockedAchievements;
