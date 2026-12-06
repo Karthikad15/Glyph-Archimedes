@@ -3311,6 +3311,7 @@ function loadLevel(index, showHUD = true) {
   lastHudCache.resPct = -1;
   lastHudCache.cisterns = "";
   lastHudCache.status = "";
+  lastHudCache.telemetry = "";
 
   state.level.pumps.forEach((p) => {
     p.phase = 0;
@@ -4279,7 +4280,7 @@ function transitionTo(callback) {
   }, 300);
 }
 
-const lastHudCache = { pct: -1, resPct: -1, cisterns: "", status: "" };
+const lastHudCache = { pct: -1, resPct: -1, cisterns: "", status: "", telemetry: "" };
 
 function updateHUD() {
   const lvl = state.level;
@@ -4306,7 +4307,7 @@ function updateHUD() {
     const html = targets
       .map((b, idx) => {
         const bPct = Math.min(100, Math.round((b.level / b.capacity) * 100));
-        return `<span class="cistern-chip ${bPct >= 99 ? "is-full" : ""}">C${idx + 1}: ${bPct}%</span>`;
+        return `<span class="cistern-chip ${bPct >= 99 ? "is-full" : ""}">C${idx + 1}: ${bPct}%<span class="cistern-chip-bar" style="width:${bPct}%"></span></span>`;
       })
       .join("");
     if (lastHudCache.cisterns !== html) {
@@ -4321,10 +4322,10 @@ function updateHUD() {
     document.getElementById("hud-reserve-text").textContent = `${resPct}%`;
   }
 
+  const anyBlocked = lvl.channels.some((c) => c.blocked);
+  const anyFlowing = lvl.channels.some((c) => c.flow > 0.2);
   const statusEl = document.getElementById("hud-puzzle-status");
   if (statusEl) {
-    const anyBlocked = lvl.channels.some((c) => c.blocked);
-    const anyFlowing = lvl.channels.some((c) => c.flow > 0.2);
     const nextStatus = pct >= 100
       ? "★ COMPLETE"
       : anyBlocked
@@ -4341,6 +4342,97 @@ function updateHUD() {
       else if (anyBlocked) statusEl.classList.add("is-blocked");
     }
     sound.setWaterFlowing(anyFlowing && state.mode === "playing");
+  }
+
+  // Live Ancient Engineering Telemetry (100% real simulation values)
+  const pumpEl = document.getElementById("hud-pump-telemetry");
+  const chanEl = document.getElementById("hud-channel-telemetry");
+  const gateEl = document.getElementById("hud-gate-telemetry");
+  const alertEl = document.getElementById("hud-alert-telemetry");
+  if (pumpEl && chanEl && gateEl && alertEl) {
+    const selPump = lvl.pumps.find((p) => p.id === state.selectedId) ||
+      lvl.pumps.find((p) => p.active) ||
+      lvl.pumps[0];
+    let pumpTxt = "⚙ Pump: None";
+    let pumpWarn = false;
+    let pumpActive = false;
+    let chanTxt = "💧 Flow: 0.0 u/s";
+
+    if (selPump) {
+      const dir = selPump.dir ?? 1;
+      const locked = !selPump.active && window.PuzzleEngine && window.PuzzleEngine.canActivatePump &&
+        !window.PuzzleEngine.canActivatePump(lvl, selPump).allowed;
+      if (locked) {
+        pumpTxt = `⚙ Screw ${selPump.key}: LOCKED`;
+        pumpWarn = true;
+      } else if (selPump.active && dir === -1) {
+        pumpTxt = `⚙ Screw ${selPump.key}: ◂ REVERSE (No Lift)`;
+        pumpWarn = true;
+      } else if (selPump.lifting) {
+        pumpTxt = `⚙ Screw ${selPump.key}: ▸ LIFTING`;
+        pumpActive = true;
+      } else if (selPump.active) {
+        pumpTxt = `⚙ Screw ${selPump.key}: DRY SOURCE`;
+        pumpWarn = true;
+      } else {
+        pumpTxt = `⚙ Screw ${selPump.key}: INACTIVE`;
+      }
+
+      const ch = lvl.channels.find((c) => c.id === selPump.toChannel);
+      if (ch) {
+        const dest = ch.toBasin || ch.toDiverter || ch.toChannel || "outlet";
+        const pPct = Math.round((ch.pressure || 0) * 100);
+        chanTxt = ch.blocked
+          ? `💧 ${ch.id} → ${dest}: BLOCKED`
+          : `💧 ${ch.id} → ${dest}: ${ch.flow.toFixed(1)} u/s (${pPct}% P)`;
+      }
+    }
+
+    let gateTxt = "⛩ Gates: None";
+    let gateWarn = false;
+    let gateActive = false;
+    if (lvl.gates && lvl.gates.length > 0) {
+      const openCount = lvl.gates.filter((g) => g.open).length;
+      const closedCount = lvl.gates.length - openCount;
+      const timedOpen = lvl.gates.find((g) => g.open && g.timed && g.timer > 0);
+      gateTxt = timedOpen
+        ? `⛩ Gates: ${openCount} Open (${Math.ceil(timedOpen.timer)}s) / ${closedCount} Closed`
+        : `⛩ Gates: ${openCount} Open / ${closedCount} Closed`;
+      gateActive = openCount > 0;
+      gateWarn = openCount === 0;
+    }
+
+    const anyOverflow = lvl.basins.some((b) => b.overflowing);
+    const anyLeak = lvl.channels.some((c) => c.leakRate && c.flow > 0.2) ||
+      lvl.basins.some((b) => b.leakRate && b.level > 0.2);
+    const highPressure = lvl.channels.some((c) => (c.pressure || 0) >= 0.7);
+    let alertTxt = "✦ Network Nominal";
+    let alertWarn = false;
+    if (anyOverflow) {
+      alertTxt = "⚠ Cistern Overflow!";
+      alertWarn = true;
+    } else if (anyBlocked) {
+      alertTxt = "⚠ Channel Blocked";
+      alertWarn = true;
+    } else if (anyLeak) {
+      alertTxt = "⚠ Water Leakage Detected";
+      alertWarn = true;
+    } else if (highPressure) {
+      alertTxt = "⚡ High Channel Pressure";
+    }
+
+    const telKey = `${pumpTxt}|${chanTxt}|${gateTxt}|${alertTxt}`;
+    if (lastHudCache.telemetry !== telKey) {
+      lastHudCache.telemetry = telKey;
+      pumpEl.textContent = pumpTxt;
+      pumpEl.className = `eng-chip${pumpWarn ? " is-warn" : pumpActive ? " is-active" : ""}`;
+      chanEl.textContent = chanTxt;
+      chanEl.className = `eng-chip${anyFlowing ? " is-active" : ""}`;
+      gateEl.textContent = gateTxt;
+      gateEl.className = `eng-chip${gateWarn ? " is-warn" : gateActive ? " is-active" : ""}`;
+      alertEl.textContent = alertTxt;
+      alertEl.className = `eng-chip${alertWarn ? " is-warn" : " is-nominal"}`;
+    }
   }
 }
 

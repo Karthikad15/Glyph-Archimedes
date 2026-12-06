@@ -1881,3 +1881,71 @@ button,
     gap: 2px;
   }
 }
+
+/* =========================================================
+   Ancient Engineering HUD Telemetry & Cistern Indicators
+   ========================================================= */
+.eng-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.eng-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(9, 20, 52, 0.85);
+  border: 1px solid rgba(244, 200, 91, 0.35);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-light);
+  letter-spacing: 0.03em;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.eng-chip.is-active {
+  border-color: var(--cyan-glow);
+  color: #dffcff;
+  box-shadow: 0 0 10px rgba(105, 245, 255, 0.22);
+}
+
+.eng-chip.is-warn {
+  border-color: #ff9c54;
+  color: #ffd7b3;
+  background: rgba(78, 30, 14, 0.78);
+  box-shadow: 0 0 10px rgba(255, 156, 84, 0.25);
+}
+
+.eng-chip.is-nominal {
+  border-color: rgba(105, 245, 255, 0.38);
+  color: var(--cyan-glow);
+}
+
+.cistern-chip {
+  position: relative;
+  overflow: hidden;
+}
+
+.cistern-chip-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #27c8f5, #ffe07d);
+  transition: width 0.2s ease;
+}
+
+@media (max-width: 640px) {
+  .eng-telemetry {
+    gap: 4px;
+  }
+
+  .eng-chip {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+  }
+}
