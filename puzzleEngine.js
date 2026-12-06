@@ -448,9 +448,12 @@ window.PuzzleEngine = (function () {
         ctx.fill();
         ctx.stroke();
 
-        // Channel groove on platform
+        // Channel groove & bronze end-cap rivets
         ctx.fillStyle = mp.aligned ? "#36dcff" : "#26160c";
         ctx.fillRect(mp.x - mp.w / 2 + 4, mp.y - 4, mp.w - 8, 8);
+        ctx.fillStyle = theme.accentGold;
+        ctx.fillRect(mp.x - mp.w / 2, mp.y - mp.h / 2, 5, mp.h);
+        ctx.fillRect(mp.x + mp.w / 2 - 5, mp.y - mp.h / 2, 5, mp.h);
         ctx.restore();
       });
     }
@@ -470,31 +473,51 @@ window.PuzzleEngine = (function () {
         ctx.lineWidth = 2;
         ctx.fillRect(0, -8, rb.length, 16);
         ctx.strokeRect(0, -8, rb.length, 16);
+
+        // Aqueduct channel groove & bronze pivot gear
+        ctx.fillStyle = rb.connected ? "#36dcff" : "#26160c";
+        ctx.fillRect(4, -3, rb.length - 8, 6);
+        ctx.fillStyle = "#c98c2b";
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
         ctx.restore();
       });
     }
 
-    // Water Gates
+    // Water Gates (Stone Jambs + Sliding Bronze Portcullis)
     if (lvl.gates) {
       lvl.gates.forEach((g) => {
         ctx.save();
         if (g.open) {
-          ctx.shadowColor = "#ffd35c";
+          ctx.shadowColor = "#69f5ff";
           ctx.shadowBlur = 14;
         }
-        ctx.fillStyle = g.open ? "rgba(76, 242, 255, 0.25)" : "#8c3b2b";
-        ctx.strokeStyle = theme.accentGold;
-        ctx.lineWidth = 2;
         const openFrac = g.animOpen !== undefined ? g.animOpen : g.open ? 1 : 0;
-        const gateH = 26 - openFrac * 18;
-        ctx.fillRect(g.x - 6, g.y - gateH / 2, 12, gateH);
-        ctx.strokeRect(g.x - 6, g.y - gateH / 2, 12, gateH);
+        const gateH = 26 - openFrac * 20;
+
+        // Stone Gate Jambs
+        ctx.fillStyle = theme.stoneDark;
+        ctx.strokeStyle = theme.accentGold;
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(g.x - 8, g.y - 16, 16, 5);
+        ctx.strokeRect(g.x - 8, g.y - 16, 16, 5);
+        ctx.fillRect(g.x - 8, g.y + 11, 16, 5);
+        ctx.strokeRect(g.x - 8, g.y + 11, 16, 5);
+
+        // Sliding Portcullis Door
+        ctx.fillStyle = g.open ? "rgba(76, 242, 255, 0.35)" : "#8c3b2b";
+        ctx.strokeStyle = g.open ? "#69f5ff" : theme.accentGold;
+        ctx.lineWidth = 2;
+        ctx.fillRect(g.x - 5, g.y - gateH / 2, 10, gateH);
+        ctx.strokeRect(g.x - 5, g.y - gateH / 2, 10, gateH);
 
         ctx.fillStyle = "#fff1b8";
         ctx.font = "bold 10px system-ui, sans-serif";
         ctx.textAlign = "center";
         const tag = g.timed && g.open ? `${g.label} (${Math.ceil(g.timer)}s)` : g.label;
-        ctx.fillText(tag, g.x, g.y - 20);
+        ctx.fillText(tag, g.x, g.y - 22);
         ctx.restore();
       });
     }

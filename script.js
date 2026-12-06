@@ -3012,7 +3012,7 @@ function drawObelisks(ctx, lvl, theme) {
 }
 
 function drawPumps(ctx, lvl, theme) {
-  // Optional mechanical linkages between explicitly connected pumps
+  // Mechanical linkages between explicitly connected pumps
   lvl.pumps.forEach((p) => {
     if (!p.linkedPumpId) return;
     const other = lvl.pumps.find((x) => x.id === p.linkedPumpId);
@@ -3022,13 +3022,23 @@ function drawPumps(ctx, lvl, theme) {
     const x2 = (other.x1 + other.x2) / 2;
     const y2 = (other.y1 + other.y2) / 2;
     ctx.save();
-    ctx.strokeStyle = p.active ? "rgba(255, 224, 125, 0.75)" : "rgba(168, 116, 58, 0.45)";
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = p.active ? "rgba(255, 224, 125, 0.85)" : "rgba(168, 116, 58, 0.45)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.lineDashOffset = p.active ? -p.phase * 14 : 0;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
+    ctx.setLineDash([]);
+    if (p.active) {
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      ctx.fillStyle = "#69f5ff";
+      ctx.beginPath();
+      ctx.arc(mx, my, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   });
 
@@ -3109,6 +3119,15 @@ function drawPumps(ctx, lvl, theme) {
     ctx.lineWidth = 4;
 
     for (let x = -spacing + offset; x < len + spacing; x += spacing) {
+      // Back-side shadowed helix turn for 3D depth
+      ctx.strokeStyle = "rgba(68, 36, 12, 0.55)";
+      ctx.beginPath();
+      ctx.moveTo(x + 6, -11);
+      ctx.lineTo(x - 4, 11);
+      ctx.stroke();
+
+      // Front metallic bronze helix blade
+      ctx.strokeStyle = isReverse ? "#ff9b7a" : p.active ? "#ffe07d" : "#a8743a";
       ctx.beginPath();
       ctx.moveTo(x, -11);
       ctx.lineTo(x + 11, 11);
@@ -3116,11 +3135,18 @@ function drawPumps(ctx, lvl, theme) {
     }
     ctx.restore();
 
-    ctx.strokeStyle = "#f4c96b";
-    ctx.lineWidth = 3;
+    // Central Bronze Drive Shaft with Specular Highlight
+    ctx.strokeStyle = "#8a561a";
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(len, 0);
+    ctx.stroke();
+    ctx.strokeStyle = p.active ? "#fff3c4" : "#d9a44e";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(2, -1);
+    ctx.lineTo(len - 2, -1);
     ctx.stroke();
 
     // Water Lifting Visuals (Intake swirl -> Rising helical droplets -> Outlet stream)
@@ -3154,31 +3180,54 @@ function drawPumps(ctx, lvl, theme) {
       ctx.fillText("◂", revX, 0);
     }
 
-    // Bronze Mechanical End Collars & Rotating Drive Gear
-    ctx.fillStyle = "#c98c2b";
+    // Bronze Mechanical End Collars with Rivets & Meshing Drive Gears
+    const collarGrad = ctx.createLinearGradient(0, -16, 0, 16);
+    collarGrad.addColorStop(0, "#ffe89e");
+    collarGrad.addColorStop(0.5, "#c98c2b");
+    collarGrad.addColorStop(1, "#6b4111");
+    ctx.fillStyle = collarGrad;
     ctx.strokeStyle = "#fff1b8";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.4;
     ctx.fillRect(-3, -16, 9, 32);
     ctx.strokeRect(-3, -16, 9, 32);
     ctx.fillRect(len - 6, -16, 9, 32);
     ctx.strokeRect(len - 6, -16, 9, 32);
 
-    ctx.save();
-    ctx.translate(1, -20);
-    ctx.rotate(p.phase * 0.6);
-    ctx.strokeStyle = p.active ? "#ffe07d" : "#a8743a";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 6, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let g = 0; g < 4; g++) {
-      const a = (g / 4) * Math.PI;
+    // Collar rivets
+    ctx.fillStyle = "#fff1b8";
+    [-11, 11].forEach((ry) => {
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * -8, Math.sin(a) * -8);
-      ctx.lineTo(Math.cos(a) * 8, Math.sin(a) * 8);
+      ctx.arc(1.5, ry, 1.3, 0, Math.PI * 2);
+      ctx.arc(len - 1.5, ry, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Primary Toothed Drive Gear + Secondary Counter-Rotating Pinion
+    const drawSmallGear = (gx, gy, gr, teeth, ang) => {
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.rotate(ang);
+      ctx.fillStyle = p.active ? "#c98c2b" : "#5e3d19";
+      ctx.strokeStyle = p.active ? "#ffe07d" : "#a8743a";
+      ctx.lineWidth = 1.5;
+      for (let g = 0; g < teeth; g++) {
+        ctx.save();
+        ctx.rotate((g / teeth) * Math.PI * 2);
+        ctx.fillRect(-1.5, -gr - 2, 3, 3.5);
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, gr, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
-    }
-    ctx.restore();
+      ctx.fillStyle = p.active ? "#69f5ff" : "#2b160a";
+      ctx.beginPath();
+      ctx.arc(0, 0, gr * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+    drawSmallGear(1, -22, 6.5, 8, p.phase * 0.65);
+    drawSmallGear(12, -21, 4.5, 6, -p.phase * 0.95);
 
     if (p.active) {
       ctx.fillStyle = isReverse ? "#ff9b7a" : "#69f5ff";
@@ -3235,28 +3284,48 @@ function drawDiverters(ctx, lvl, theme) {
       ctx.shadowBlur = 14;
     }
 
-    ctx.fillStyle = theme.stoneDark;
+    const valveGrad = ctx.createRadialGradient(d.x - 4, d.y - 4, 2, d.x, d.y, 17);
+    valveGrad.addColorStop(0, theme.stoneLight);
+    valveGrad.addColorStop(1, theme.stoneDark);
+    ctx.fillStyle = valveGrad;
     ctx.strokeStyle = theme.accentGold;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(d.x, d.y, 16, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
+    // Engraved directional notch ticks on bronze bezel
+    [-0.65, 0.65].forEach((ang) => {
+      ctx.strokeStyle = "rgba(255, 224, 125, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(d.x + Math.sin(ang) * 11, d.y - Math.cos(ang) * 11);
+      ctx.lineTo(d.x + Math.sin(ang) * 15, d.y - Math.cos(ang) * 15);
+      ctx.stroke();
+    });
+
     const targetAngle = d.state === 0 ? -0.65 : 0.65;
     if (d.animAngle === undefined) d.animAngle = targetAngle;
     const leverAngle = d.animAngle;
     ctx.strokeStyle = "#ffe07d";
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4.5;
     ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(d.x, d.y);
     ctx.lineTo(d.x + Math.sin(leverAngle) * 20, d.y - Math.cos(leverAngle) * 20);
     ctx.stroke();
 
-    ctx.fillStyle = "#4ce8ff";
+    // Central brass pivot cap
+    ctx.fillStyle = "#c98c2b";
     ctx.beginPath();
-    ctx.arc(d.x + Math.sin(leverAngle) * 20, d.y - Math.cos(leverAngle) * 20, 4.5, 0, Math.PI * 2);
+    ctx.arc(d.x, d.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing crystal lever tip
+    ctx.fillStyle = "#69f5ff";
+    ctx.beginPath();
+    ctx.arc(d.x + Math.sin(leverAngle) * 20, d.y - Math.cos(leverAngle) * 20, 4.8, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = "#ffe8a3";
