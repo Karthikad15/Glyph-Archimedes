@@ -565,6 +565,7 @@ const LEVELS = [
         toChannel: "ch_2",
         rate: 19,
         active: false,
+        requiresBasin: { basinId: "mid_pool", minLevel: 4, label: "Mid Basin" },
       },
       {
         id: "p3",
@@ -738,6 +739,7 @@ const LEVELS = [
         toChannel: "ch_ob1",
         rate: 19,
         active: false,
+        requiresBasin: { basinId: "mid_left", minLevel: 6, label: "Left Mid Basin" },
       },
       {
         id: "p3",
@@ -762,6 +764,7 @@ const LEVELS = [
         toChannel: "ch_ob2",
         rate: 19,
         active: false,
+        requiresBasin: { basinId: "mid_right", minLevel: 6, label: "Right Mid Basin" },
       },
     ],
     diverters: [],
@@ -1354,6 +1357,7 @@ const LEVELS = [
         toChannel: "ch_2",
         rate: 19,
         active: false,
+        requiresBasin: { basinId: "mid_pool", minLevel: 4, label: "Mid Basin" },
       },
     ],
     diverters: [],
