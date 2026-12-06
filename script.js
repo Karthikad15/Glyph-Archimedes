@@ -1515,6 +1515,13 @@ const state = {
   opening: { timer: 0, scene: 1, titleShown: false, audioStarted: false },
   showcase: { active: false, slideIndex: 0, paused: false, targetX: null, targetY: null, targetRadius: 58, envIndex: 4 },
   levelTransition: { active: false, levelIndex: 0, timer: 0, duration: 2.9 },
+  worldEvents: {
+    windIntensity: 0.35,
+    sandstormAlpha: 0,
+    sandstormActive: false,
+    energyWaveTimer: 0,
+    gateMilestoneTriggered: false,
+  },
 };
 
 function initLivingWorld() {
@@ -2942,17 +2949,50 @@ function drawParticles(ctx) {
     ctx.restore();
   });
 
-  // Sandstorm & Wind Ribbons in Challenging Levels
-  if (state.highParticles && state.level && ["aqueduct", "sanctum", "celestialOasis"].includes(state.level.themeKey)) {
+  // Atmospheric Progress Illumination (responds smoothly to worldActivity)
+  if (state.worldActivity > 0.05) {
     ctx.save();
-    ctx.strokeStyle = "rgba(255, 214, 145, 0.14)";
+    const glowAlpha = state.worldActivity * 0.14;
+    const progGlow = ctx.createRadialGradient(CANVAS_W / 2, 220, 40, CANVAS_W / 2, 220, 520);
+    progGlow.addColorStop(0, `rgba(105, 245, 255, ${glowAlpha})`);
+    progGlow.addColorStop(0.6, `rgba(244, 200, 91, ${glowAlpha * 0.65})`);
+    progGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = progGlow;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.restore();
+  }
+
+  // Dynamic Wind Ribbons & Temporary Fair Sandstorms
+  const we = state.worldEvents;
+  if (state.highParticles && state.level) {
+    const windSpeedScale = 0.65 + we.windIntensity * 1.15;
+    const ribbonAlpha = 0.08 + we.windIntensity * 0.14;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 214, 145, ${ribbonAlpha.toFixed(3)})`;
     ctx.lineWidth = 1.5;
     for (let i = 0; i < 4; i++) {
-      const wx = ((state.time * (95 + i * 20) + i * 240) % (CANVAS_W + 180)) - 140;
+      const wx = ((state.time * (95 + i * 20) * windSpeedScale + i * 240) % (CANVAS_W + 180)) - 140;
       const wy = 140 + i * 75 + Math.sin(state.time * 2 + i) * 12;
       ctx.beginPath();
       ctx.moveTo(wx, wy);
       ctx.quadraticCurveTo(wx + 65, wy - 8, wx + 130, wy + 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (we.sandstormAlpha > 0.01) {
+    ctx.save();
+    ctx.fillStyle = `rgba(218, 162, 88, ${we.sandstormAlpha.toFixed(3)})`;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.strokeStyle = `rgba(255, 225, 165, ${(we.sandstormAlpha * 1.8).toFixed(3)})`;
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 12; i++) {
+      const sx = ((state.time * 320 + i * 110) % (CANVAS_W + 140)) - 100;
+      const sy = 90 + (i * 43) % 440;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + 58, sy + 9);
       ctx.stroke();
     }
     ctx.restore();
@@ -3130,6 +3170,10 @@ function loadLevel(index, showHUD = true) {
   state.stuckTimer = 0;
   state.stuckHintShown = false;
   state.levelTime = 0;
+  state.worldEvents.gateMilestoneTriggered = false;
+  state.worldEvents.sandstormAlpha = 0;
+  state.worldEvents.sandstormActive = false;
+  state.worldEvents.energyWaveTimer = 0;
   lastHudCache.pct = -1;
   lastHudCache.resPct = -1;
   lastHudCache.cisterns = "";
@@ -3380,6 +3424,9 @@ function updateSimulation(dt) {
       for (let i = 0; i < 12; i++) {
         spawnEtchSparkle(ob.x, ob.y - ob.height * 0.6);
       }
+      if (lvl.gates) {
+        lvl.gates.forEach((g) => spawnEnergyPulse(ob.x, ob.y - ob.height * 0.4, g.x, g.y));
+      }
       showFeedback("Obelisk Cistern Awakened!");
     }
   });
@@ -3387,6 +3434,16 @@ function updateSimulation(dt) {
   updateHUD();
 
   const overallProgress = totalTargetCap > 0 ? totalTargetFill / totalTargetCap : 0;
+  if (overallProgress >= 0.5 && !state.worldEvents.gateMilestoneTriggered) {
+    state.worldEvents.gateMilestoneTriggered = true;
+    const src = lvl.pumps[0];
+    if (src && lvl.gates) {
+      lvl.gates.forEach((g) => spawnEnergyPulse(src.x, src.y, g.x, g.y));
+    }
+    if (lvl.obelisks && src) {
+      lvl.obelisks.forEach((ob) => spawnEnergyPulse(src.x, src.y, ob.x, ob.y - 60));
+    }
+  }
   const anyFlow = lvl.channels.some((c) => c.flow > 0.2) ? 0.55 : 0;
   const targetActivity = Math.min(1, Math.max(overallProgress, anyFlow));
   state.worldActivity += (targetActivity - state.worldActivity) * Math.min(1, dt * 4);
@@ -3420,8 +3477,39 @@ function updateSimulation(dt) {
 }
 
 function updateLivingWorld(dt) {
+  const we = state.worldEvents;
+  // Predictable wind intensity cycle (0.20 .. 1.00)
+  we.windIntensity = 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(state.time * 0.25));
+
+  // Fair, predictable temporary sandstorm gusts in challenging chambers (visual only)
+  const isStormLevel = state.level && ["aqueduct", "sanctum", "celestialOasis"].includes(state.level.themeKey);
+  const stormTrigger = isStormLevel && state.mode === GAME_STATES.PLAYING && Math.sin(state.time * 0.22) > 0.68;
+  if (stormTrigger && !we.sandstormActive) {
+    we.sandstormActive = true;
+    showFeedback("Desert wind gust sweeping across the chamber...");
+  } else if (!stormTrigger) {
+    we.sandstormActive = false;
+  }
+  const targetStormAlpha = stormTrigger ? 0.16 : 0;
+  we.sandstormAlpha += (targetStormAlpha - we.sandstormAlpha) * Math.min(1, dt * 1.8);
+
+  // Periodic magical energy waves illuminating connected mechanisms
+  if (state.mode === GAME_STATES.PLAYING && state.worldActivity > 0.25 && state.level) {
+    we.energyWaveTimer += dt;
+    if (we.energyWaveTimer >= 5.5) {
+      we.energyWaveTimer = 0;
+      const activePump = state.level.pumps.find((p) => p.active);
+      const targetMech = (state.level.diverters && state.level.diverters[0]) ||
+        (state.level.gates && state.level.gates[0]) ||
+        (state.level.obelisks && state.level.obelisks[0]);
+      if (activePump && targetMech) {
+        spawnEnergyPulse(activePump.x, activePump.y, targetMech.x, targetMech.y);
+      }
+    }
+  }
+
   state.clouds.forEach((c) => {
-    c.x += c.speed * dt;
+    c.x += c.speed * (0.65 + we.windIntensity * 0.85) * dt;
     if (c.x - c.w > CANVAS_W + 40) {
       c.x = -c.w - 40;
     }
@@ -3440,7 +3528,7 @@ function updateLivingWorld(dt) {
   });
 
   state.magicMotes.forEach((m) => {
-    m.x += m.vx * dt;
+    m.x += (m.vx + we.windIntensity * 12) * dt;
     m.y += m.vy * dt + Math.sin(state.time * 1.5 + m.phase) * 0.2;
     if (m.x > CANVAS_W + 10) m.x = -10;
     if (m.y < -10) m.y = CANVAS_H + 10;
