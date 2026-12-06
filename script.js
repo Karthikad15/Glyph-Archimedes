@@ -2503,11 +2503,17 @@ function drawTemplePlatforms(ctx, lvl, theme) {
       }
       ctx.globalAlpha = 1;
     } else {
-      // Golden Frieze Trim & Sandstone Masonry Seams
+      // Golden Frieze Trim & Sandstone Masonry Seams (brightens as water network restores)
+      const act = state.worldActivity || 0;
+      ctx.save();
       ctx.fillStyle = theme.accentGold;
-      ctx.globalAlpha = 0.42;
+      ctx.globalAlpha = 0.35 + act * 0.52;
+      if (act > 0.35) {
+        ctx.shadowColor = act > 0.75 ? "#69f5ff" : theme.accentGold;
+        ctx.shadowBlur = act * 10;
+      }
       ctx.fillRect(plat.x + 2, plat.y + 2, plat.w - 4, 4);
-      ctx.globalAlpha = 1;
+      ctx.restore();
 
       ctx.strokeStyle = "rgba(43, 22, 10, 0.38)";
       ctx.lineWidth = 1;
@@ -2516,6 +2522,18 @@ function drawTemplePlatforms(ctx, lvl, theme) {
         ctx.moveTo(xx, plat.y + 6);
         ctx.lineTo(xx, plat.y + Math.min(plat.h, 36));
         ctx.stroke();
+      }
+
+      if (act > 0.25 && plat.w >= 140) {
+        ctx.save();
+        ctx.fillStyle = act > 0.75 ? "#7cf5ff" : theme.runeColor;
+        ctx.globalAlpha = Math.min(0.85, (act - 0.2) * 0.95);
+        ctx.font = "10px Georgia, serif";
+        ctx.textAlign = "center";
+        for (let rx = plat.x + 72; rx < plat.x + plat.w - 40; rx += 96) {
+          ctx.fillText("✦", rx, plat.y + 18);
+        }
+        ctx.restore();
       }
     }
   });
@@ -2638,6 +2656,45 @@ function getPointAlongPolyline(pts, tNorm) {
   return pts[pts.length - 1];
 }
 
+function tracePartialPolyline(ctx, pts, maxNorm) {
+  if (pts.length < 2 || maxNorm <= 0) return null;
+  if (maxNorm >= 0.995) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    return pts[pts.length - 1];
+  }
+  let totalLen = 0;
+  const segLens = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const l = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    segLens.push(l);
+    totalLen += l;
+  }
+  if (totalLen === 0) return pts[0];
+  let rem = Math.max(0, Math.min(1, maxNorm)) * totalLen;
+  let headPt = pts[0];
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 0; i < segLens.length; i++) {
+    const segL = segLens[i];
+    if (rem >= segL || segL === 0) {
+      ctx.lineTo(pts[i + 1].x, pts[i + 1].y);
+      headPt = pts[i + 1];
+      rem -= segL;
+    } else {
+      const localT = rem / segL;
+      headPt = {
+        x: pts[i].x + (pts[i + 1].x - pts[i].x) * localT,
+        y: pts[i].y + (pts[i + 1].y - pts[i].y) * localT,
+      };
+      ctx.lineTo(headPt.x, headPt.y);
+      break;
+    }
+  }
+  return headPt;
+}
+
 function drawChannels(ctx, lvl, theme) {
   lvl.channels.forEach((ch) => {
     if (ch.hidden) return;
@@ -2659,26 +2716,40 @@ function drawChannels(ctx, lvl, theme) {
     ctx.lineWidth = 13;
     ctx.stroke();
 
-    const fillNorm = ch.fill !== undefined ? ch.fill : (ch.flow > 0.2 ? 1 : 0);
-    if (ch.flow > 0.2 || fillNorm > 0.08) {
+    const fillNorm = Math.max(0, Math.min(1, ch.fill !== undefined ? ch.fill : (ch.flow > 0.2 ? 1 : 0)));
+    if (ch.flow > 0.2 || fillNorm > 0.04) {
       const flowWidth = Math.min(11, (4.5 + ch.flow * 0.2) * (0.45 + 0.55 * fillNorm));
       const flowSpeed = 70 + ch.flow * 2.2;
 
-      if ((ch.pressure || 0) >= 0.65) {
-        ctx.shadowColor = "#7cf5ff";
-        ctx.shadowBlur = 10;
-      }
-      ctx.strokeStyle = "#199ee0";
-      ctx.lineWidth = flowWidth;
-      ctx.stroke();
+      const headPt = tracePartialPolyline(ctx, pts, fillNorm);
+      if (headPt) {
+        if ((ch.pressure || 0) >= 0.65) {
+          ctx.shadowColor = "#7cf5ff";
+          ctx.shadowBlur = 10;
+        }
+        ctx.strokeStyle = "#199ee0";
+        ctx.lineWidth = flowWidth;
+        ctx.stroke();
 
-      ctx.strokeStyle = "#7cf5ff";
-      ctx.lineWidth = Math.max(2.2, flowWidth * 0.45);
-      ctx.setLineDash([12, 14]);
-      ctx.lineDashOffset = -state.time * flowSpeed;
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.shadowBlur = 0;
+        ctx.strokeStyle = "#7cf5ff";
+        ctx.lineWidth = Math.max(2.2, flowWidth * 0.45);
+        ctx.setLineDash([12, 14]);
+        ctx.lineDashOffset = -state.time * flowSpeed;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.shadowBlur = 0;
+
+        // Advancing water front crest when spreading into an empty channel
+        if (fillNorm > 0.04 && fillNorm < 0.97) {
+          ctx.fillStyle = "#d9feff";
+          ctx.shadowColor = "#69f5ff";
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(headPt.x, headPt.y, Math.max(3.5, flowWidth * 0.58), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
 
       // Visible Water Leakage Droplets on Damaged Channels
       if (ch.leakRate && ch.flow > 0.2) {
@@ -2692,11 +2763,11 @@ function drawChannels(ctx, lvl, theme) {
         }
       }
 
-      // Animated Glowing Water Parcels
+      // Animated Glowing Water Parcels (clamped within active spreading water)
       if (fillNorm > 0.15) {
         ctx.fillStyle = "#c4fdff";
         for (let i = 0; i < 3; i++) {
-          const tNorm = ((state.time * (0.45 + ch.flow * 0.01) + i / 3) % 1);
+          const tNorm = (((state.time * (0.45 + ch.flow * 0.01) + i / 3) % 1) * fillNorm);
           const pt = getPointAlongPolyline(pts, tNorm);
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, 3.2 * Math.min(1, fillNorm + 0.2), 0, Math.PI * 2);
@@ -2704,12 +2775,18 @@ function drawChannels(ctx, lvl, theme) {
         }
       }
     } else if (ch.blocked) {
-      // Visual Backed-Up / Leakage Indicator at channel entry
+      // Visual Backed-Up / Blocked Channel Indicator
       const pulse = 5 + Math.sin(state.time * 8) * 2;
-      ctx.fillStyle = "rgba(255, 168, 76, 0.75)";
+      ctx.fillStyle = "rgba(255, 132, 76, 0.85)";
       ctx.beginPath();
       ctx.arc(pts[0].x, pts[0].y, pulse, 0, Math.PI * 2);
       ctx.fill();
+
+      const midPt = getPointAlongPolyline(pts, 0.5);
+      ctx.fillStyle = "#ff9d6e";
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚠ BLOCKED", midPt.x, midPt.y - 12);
     }
     ctx.restore();
   });

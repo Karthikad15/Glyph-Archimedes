@@ -625,8 +625,8 @@ window.PuzzleEngine = (function () {
     if (lvl.sentries) {
       lvl.sentries.forEach((s) => {
         ctx.save();
-        // Visible patrol track
-        ctx.strokeStyle = "rgba(255, 195, 92, 0.35)";
+        // Visible patrol track & bound markers
+        ctx.strokeStyle = "rgba(255, 195, 92, 0.38)";
         ctx.lineWidth = 2;
         ctx.setLineDash([6, 6]);
         ctx.beginPath();
@@ -635,14 +635,32 @@ window.PuzzleEngine = (function () {
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Scanning aura
+        ctx.fillStyle = "rgba(255, 195, 92, 0.65)";
+        [s.x1, s.x2].forEach((bx) => {
+          ctx.beginPath();
+          ctx.arc(bx, s.y + 18, 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Directional Forward Scan Cone + Scanning Aura
+        const dir = s.dir || 1;
         const rad = s.radius || 38;
-        const scanGrad = ctx.createRadialGradient(s.x, s.y, 4, s.x, s.y, rad);
-        scanGrad.addColorStop(0, "rgba(255, 96, 72, 0.38)");
+        const bobY = Math.sin(t * 4.5 + s.x * 0.05) * 1.6;
+        const scanGrad = ctx.createRadialGradient(s.x, s.y + bobY, 4, s.x, s.y + bobY, rad);
+        scanGrad.addColorStop(0, "rgba(255, 96, 72, 0.36)");
         scanGrad.addColorStop(1, "rgba(255, 96, 72, 0)");
         ctx.fillStyle = scanGrad;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, rad, 0, Math.PI * 2);
+        ctx.arc(s.x, s.y + bobY, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        const coneStart = dir > 0 ? -0.45 : Math.PI - 0.45;
+        const coneEnd = dir > 0 ? 0.45 : Math.PI + 0.45;
+        ctx.fillStyle = "rgba(255, 118, 84, 0.22)";
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y + bobY - 4);
+        ctx.arc(s.x, s.y + bobY - 4, rad * 1.28, coneStart, coneEnd);
+        ctx.closePath();
         ctx.fill();
 
         // Sentinel Armored Body
@@ -650,23 +668,24 @@ window.PuzzleEngine = (function () {
         ctx.strokeStyle = "#ffd35c";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(s.x - 10, s.y - 12, 20, 28, 5);
+        ctx.roundRect(s.x - 10, s.y + bobY - 12, 20, 28, 5);
         ctx.fill();
         ctx.stroke();
 
         // Glowing Eye / Crown
+        const eyePulse = 3.2 + Math.sin(t * 7) * 0.6;
         ctx.fillStyle = "#ff5c47";
         ctx.shadowColor = "#ff5c47";
         ctx.shadowBlur = 10;
         ctx.beginPath();
-        ctx.arc(s.x + (s.dir || 1) * 4, s.y - 4, 3.5, 0, Math.PI * 2);
+        ctx.arc(s.x + dir * 4, s.y + bobY - 4, eyePulse, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.shadowBlur = 0;
         ctx.fillStyle = "#ffd7b5";
         ctx.font = "bold 9px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(s.label || "GUARDIAN", s.x, s.y - 20);
+        ctx.fillText(s.label || "GUARDIAN", s.x, s.y + bobY - 20);
         ctx.restore();
       });
     }
