@@ -598,6 +598,34 @@ window.PuzzleEngine = (function () {
   }
 
   /**
+   * Checks whether a pump can be activated based on multi-stage logical order
+   * (prerequisite pump active or upstream basin filled).
+   */
+  function canActivatePump(lvl, pump) {
+    if (!lvl || !pump) return { allowed: true };
+    if (pump.requiresPumpId && lvl.pumps) {
+      const prereq = lvl.pumps.find((p) => p.id === pump.requiresPumpId);
+      if (prereq && !prereq.active) {
+        return {
+          allowed: false,
+          message: `Logical Order: Activate ${prereq.label} before ${pump.label}!`,
+        };
+      }
+    }
+    if (pump.requiresBasin && lvl.basins) {
+      const b = lvl.basins.find((x) => x.id === pump.requiresBasin.basinId);
+      const minLvl = pump.requiresBasin.minLevel ?? 4;
+      if (b && b.level < minLvl) {
+        return {
+          allowed: false,
+          message: `Sequence Locked: Fill ${pump.requiresBasin.label || b.id} before activating ${pump.label}!`,
+        };
+      }
+    }
+    return { allowed: true };
+  }
+
+  /**
    * Generates a progress-aware logical hint based on current puzzle state.
    */
   function getContextualHint(lvl) {
@@ -615,6 +643,12 @@ window.PuzzleEngine = (function () {
             return `Diverter "${d.labels[d.state]}" is currently routing water into a Sand Pit! Switch it first.`;
           }
         }
+      }
+    }
+    if (lvl.rotatingBridges) {
+      const disconnected = lvl.rotatingBridges.find((rb) => !rb.connected);
+      if (disconnected) {
+        return `Bridge "${disconnected.label}" is disconnected — fill its linked Pressure Plate cistern to lower it.`;
       }
     }
     if (lvl.gates) {
@@ -654,6 +688,7 @@ window.PuzzleEngine = (function () {
     updateMechanisms,
     evaluateChannelConditions,
     handleMechanismClick,
+    canActivatePump,
     renderMechanisms,
     getContextualHint,
     evaluateSecondaryObjective,
