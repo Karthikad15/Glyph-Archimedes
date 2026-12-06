@@ -916,6 +916,25 @@ window.WorldRenderer = (function () {
       ctx.beginPath();
       ctx.ellipse(f.x + f.w * 0.5, f.y + f.h, 18 + activity * 8 + Math.sin(t * 4) * 3, 5 + activity * 2, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Atmospheric waterfall mist & floating glowing droplets
+      const mistR = 26 + activity * 14;
+      const wMist = ctx.createRadialGradient(f.x + f.w * 0.5, f.y + f.h - 4, 2, f.x + f.w * 0.5, f.y + f.h - 4, mistR);
+      wMist.addColorStop(0, `rgba(175, 252, 255, ${0.22 + activity * 0.18})`);
+      wMist.addColorStop(1, "rgba(175, 252, 255, 0)");
+      ctx.fillStyle = wMist;
+      ctx.beginPath();
+      ctx.arc(f.x + f.w * 0.5, f.y + f.h - 4, mistR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(215, 254, 255, 0.72)";
+      for (let d = 0; d < 2; d++) {
+        const dx = f.x + f.w * 0.5 + Math.sin(t * 3 + d * 2.1 + f.x) * 11;
+        const dy = f.y + f.h - 4 - ((t * 18 + d * 12) % 24);
+        ctx.beginPath();
+        ctx.arc(dx, dy, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
 
     // Animated Statue Eyes & Floating Magical Lanterns

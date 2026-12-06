@@ -2874,22 +2874,46 @@ function drawBasins(ctx, lvl, theme) {
           ctx.fill();
         }
       }
+
+      // Atmospheric mist & magical blue rune highlights above active cisterns
+      if (!b.isOverflow && fillRatio > 0.25) {
+        ctx.save();
+        const mistAlpha = 0.08 + fillRatio * 0.1;
+        const mistGrad = ctx.createRadialGradient(b.x + b.w / 2, wy, 4, b.x + b.w / 2, wy, b.w * 0.6);
+        mistGrad.addColorStop(0, `rgba(140, 250, 255, ${mistAlpha})`);
+        mistGrad.addColorStop(1, "rgba(140, 250, 255, 0)");
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(b.x - 10, wy - 18, b.w + 20, 28);
+        ctx.restore();
+      }
     }
+
+    const targetReached = Boolean(b.isTarget && fillRatio >= 0.99);
 
     ctx.save();
     if (b.overflowing) {
       ctx.shadowColor = "#ff9654";
       ctx.shadowBlur = 14;
+    } else if (targetReached) {
+      ctx.shadowColor = "#ffe07d";
+      ctx.shadowBlur = 16;
     } else if (b.gaining) {
       ctx.shadowColor = "#69f5ff";
       ctx.shadowBlur = 12;
     }
-    ctx.strokeStyle = b.overflowing ? "#ff9654" : b.isTarget ? theme.accentGold : theme.stoneLight;
+    ctx.strokeStyle = b.overflowing ? "#ff9654" : targetReached ? "#ffe07d" : b.isTarget ? theme.accentGold : theme.stoneLight;
     ctx.lineWidth = 4;
     ctx.strokeRect(b.x, b.y, b.w, b.h);
     ctx.restore();
 
-    if (!b.isOverflow && (b.overflowing || (fillRatio >= 0.92 && b.gaining))) {
+    if (targetReached) {
+      ctx.save();
+      ctx.fillStyle = "#69f5ff";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("✦ FILLED", b.x + b.w / 2, b.y - 6);
+      ctx.restore();
+    } else if (!b.isOverflow && (b.overflowing || (fillRatio >= 0.92 && b.gaining))) {
       ctx.save();
       ctx.fillStyle = b.overflowing ? "#ff8b66" : "#ffd35c";
       ctx.font = "bold 10px system-ui, sans-serif";
