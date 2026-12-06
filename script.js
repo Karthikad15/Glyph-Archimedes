@@ -3242,7 +3242,25 @@ function drawPumps(ctx, lvl, theme) {
       ctx.fillText("◂", revX, 0);
     }
 
-    // Bronze Mechanical End Collars with Rivets & Meshing Drive Gears
+    // Bronze Mechanical End Collars with Rivets, Outlet Spout & Meshing Drive Gears
+    // Carved Bronze Water Outlet Spout at (len, 0)
+    ctx.fillStyle = "#8a561a";
+    ctx.strokeStyle = "#f4c96b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(len + 2, -8);
+    ctx.lineTo(len + 12, -5);
+    ctx.lineTo(len + 10, 7);
+    ctx.lineTo(len + 2, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Angled Sandstone & Bronze Mounting Brackets
+    ctx.fillStyle = "#5c3919";
+    ctx.fillRect(10, 14, 10, 7);
+    ctx.fillRect(len - 20, 14, 10, 7);
+
     const collarGrad = ctx.createLinearGradient(0, -16, 0, 16);
     collarGrad.addColorStop(0, "#ffe89e");
     collarGrad.addColorStop(0.5, "#c98c2b");

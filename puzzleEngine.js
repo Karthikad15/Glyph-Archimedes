@@ -553,7 +553,7 @@ window.PuzzleEngine = (function () {
       });
     }
 
-    // Limited-Use Switches
+    // Limited-Use Switches (Octagonal Bronze Rune Plate)
     if (lvl.switches) {
       lvl.switches.forEach((sw) => {
         ctx.save();
@@ -561,12 +561,27 @@ window.PuzzleEngine = (function () {
           ctx.shadowColor = "#ffd35c";
           ctx.shadowBlur = 14;
         }
-        ctx.fillStyle = sw.usesLeft > 0 ? (sw.active ? "#2ca8e6" : "#18326e") : "#3b2c26";
+        const r = 16;
+        ctx.fillStyle = sw.usesLeft > 0 ? (sw.active ? "#1f7db8" : "#18326e") : "#3b2c26";
         ctx.strokeStyle = sw.usesLeft > 0 ? theme.accentGold : "#7a6358";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(sw.x, sw.y, 15, 0, Math.PI * 2);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+          const px = sw.x + Math.cos(a) * r;
+          const py = sw.y + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+
+        // Inner bronze ring
+        ctx.strokeStyle = sw.usesLeft > 0 ? "rgba(255, 241, 184, 0.45)" : "rgba(122, 99, 88, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, 10, 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.fillStyle = "#fff4cc";
@@ -576,21 +591,25 @@ window.PuzzleEngine = (function () {
         ctx.fillText(`${sw.usesLeft}`, sw.x, sw.y);
 
         ctx.textBaseline = "alphabetic";
-        ctx.fillText(sw.label, sw.x, sw.y - 20);
+        ctx.fillText(sw.label, sw.x, sw.y - 21);
         ctx.restore();
       });
     }
 
-    // Pressure Plates (smooth pressed animation & glow)
+    // Pressure Plates (Stone Plinth + Glowing Glyph Plate)
     if (lvl.pressurePlates) {
       lvl.pressurePlates.forEach((pp) => {
         ctx.save();
         const pressY = (pp.pressAnim || 0) * 3.5;
+        // Sandstone Plinth Base
+        ctx.fillStyle = theme.stoneDark;
+        ctx.fillRect(pp.x - 21, pp.y + 3, 42, 6);
+
         if (pp.active) {
           ctx.shadowColor = "#69f5ff";
           ctx.shadowBlur = 12;
         }
-        ctx.fillStyle = pp.active ? "#5cf2ff" : "#5e4124";
+        ctx.fillStyle = pp.active ? "#5cf2ff" : "#6e4c29";
         ctx.strokeStyle = theme.accentGold;
         ctx.lineWidth = 2;
         ctx.fillRect(pp.x - 18, pp.y - 5 + pressY, 36, 10 - pressY * 0.4);
@@ -603,25 +622,37 @@ window.PuzzleEngine = (function () {
       });
     }
 
-    // Sand Blockages
+    // Sand Blockages (Layered Dune Ripples & Pebbles)
     if (lvl.sandBlockages) {
       lvl.sandBlockages.forEach((sb) => {
         if (sb.cleared) return;
         ctx.save();
-        ctx.fillStyle = "#d49b4b";
+        const sGrad = ctx.createLinearGradient(sb.x, sb.y - 16, sb.x, sb.y + 10);
+        sGrad.addColorStop(0, "#f0bd6b");
+        sGrad.addColorStop(1, "#a66d28");
+        ctx.fillStyle = sGrad;
         ctx.strokeStyle = "#5c3614";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(sb.x - 20, sb.y + 10);
-        ctx.quadraticCurveTo(sb.x, sb.y - 18, sb.x + 20, sb.y + 10);
+        ctx.moveTo(sb.x - 22, sb.y + 10);
+        ctx.quadraticCurveTo(sb.x - 8, sb.y - 18, sb.x + 2, sb.y - 12);
+        ctx.quadraticCurveTo(sb.x + 12, sb.y - 6, sb.x + 22, sb.y + 10);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+
+        // Sand ripples
+        ctx.strokeStyle = "rgba(92, 54, 20, 0.42)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(sb.x - 12, sb.y + 3);
+        ctx.quadraticCurveTo(sb.x, sb.y - 3, sb.x + 11, sb.y + 4);
         ctx.stroke();
 
         ctx.fillStyle = "#fff1b8";
         ctx.font = "bold 9px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("SAND (CLICK)", sb.x, sb.y - 14);
+        ctx.fillText("SAND (CLICK)", sb.x, sb.y - 16);
         ctx.restore();
       });
     }
