@@ -2373,10 +2373,10 @@ function renderShowcaseHighlight(ctx) {
 function renderFinaleSequence(ctx, lvl) {
   const prog = Math.min(1, state.finale.timer / state.finale.duration);
   ctx.save();
-  const illume = Math.sin(prog * Math.PI * 0.85) * 0.34;
-  const rad = ctx.createRadialGradient(560, 230, 30, 560, 230, 520);
+  const illume = Math.sin(prog * Math.PI * 0.85) * 0.36;
+  const rad = ctx.createRadialGradient(560, 230, 30, 560, 230, 540);
   rad.addColorStop(0, `rgba(120, 250, 255, ${illume})`);
-  rad.addColorStop(0.5, `rgba(255, 224, 130, ${illume * 0.7})`);
+  rad.addColorStop(0.5, `rgba(255, 224, 130, ${illume * 0.75})`);
   rad.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = rad;
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
@@ -2384,15 +2384,48 @@ function renderFinaleSequence(ctx, lvl) {
   if (lvl.obelisks) {
     lvl.obelisks.forEach((ob) => {
       const tipY = ob.y - ob.height;
-      ctx.fillStyle = `rgba(140, 252, 255, ${0.28 + 0.25 * prog})`;
+      ctx.fillStyle = `rgba(140, 252, 255, ${0.28 + 0.28 * prog})`;
       ctx.beginPath();
       ctx.moveTo(ob.x - 5, tipY);
       ctx.lineTo(ob.x + 5, tipY);
-      ctx.lineTo(ob.x + 32, 0);
-      ctx.lineTo(ob.x - 32, 0);
+      ctx.lineTo(ob.x + 34, 0);
+      ctx.lineTo(ob.x - 34, 0);
       ctx.closePath();
       ctx.fill();
     });
+
+    // Converging energy arcs from Solar & Lunar Obelisks into the central Eternal Obelisk
+    if (lvl.obelisks.length >= 3) {
+      const [leftOb, centerOb, rightOb] = lvl.obelisks;
+      const cx = centerOb.x;
+      const cy = centerOb.y - centerOb.height;
+      ctx.strokeStyle = `rgba(255, 228, 135, ${0.45 + 0.45 * Math.sin(prog * Math.PI)})`;
+      ctx.lineWidth = 2.6;
+      [leftOb, rightOb].forEach((sideOb) => {
+        ctx.beginPath();
+        ctx.moveTo(sideOb.x, sideOb.y - sideOb.height);
+        ctx.quadraticCurveTo((sideOb.x + cx) / 2, cy - 55, cx, cy);
+        ctx.stroke();
+      });
+
+      // Expanding celestial resonance ring
+      const ringR = 25 + prog * 240;
+      ctx.strokeStyle = `rgba(105, 245, 255, ${(1 - prog) * 0.75})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 24, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  if (prog > 0.25 && prog < 0.95) {
+    const textAlpha = Math.sin(((prog - 0.25) / 0.7) * Math.PI);
+    ctx.fillStyle = `rgba(255, 236, 168, ${textAlpha})`;
+    ctx.font = "bold 24px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.shadowColor = "#69f5ff";
+    ctx.shadowBlur = 16;
+    ctx.fillText("✦ THE ETERNAL OBELISK AWAKENS ✦", CANVAS_W / 2, 74);
   }
   ctx.restore();
 }
