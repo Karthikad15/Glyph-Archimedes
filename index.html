@@ -171,6 +171,9 @@
             <button id="btn-start" class="btn-royal btn-royal-primary" type="button">
               BEGIN ADVENTURE
             </button>
+            <button id="btn-showcase" class="btn-royal btn-royal-showcase" type="button" title="Guided demonstration of all game mechanics for presentations">
+              ✦ SHOWCASE MODE
+            </button>
             <button id="btn-levels" class="btn-royal" type="button">
               LEVEL SELECTION
             </button>
@@ -447,6 +450,37 @@
       <button id="btn-skip-finale" class="btn-skip finale-skip hidden" type="button">
         Skip Cinematic ▸
       </button>
+
+      <!-- Interactive Showcase Mode Overlay (Guided College Demonstration) -->
+      <div id="showcase-overlay" class="showcase-overlay hidden" aria-live="polite">
+        <div class="showcase-top-bar">
+          <span class="showcase-badge">✦ LIVE ENGINE SHOWCASE · DEMO MODE</span>
+          <span id="showcase-slide-counter" class="showcase-counter">SLIDE 1 / 8</span>
+        </div>
+
+        <div class="showcase-card">
+          <div class="showcase-card-head">
+            <span id="showcase-tag" class="showcase-tag">MECHANIC I</span>
+            <h2 id="showcase-title" class="showcase-title">Archimedes Screw-Pump Rotation</h2>
+          </div>
+          <p id="showcase-caption" class="showcase-caption">
+            Real-time helical bronze screws rotate to lift water from the oasis spring into elevated channels.
+          </p>
+          <div id="showcase-env-pills" class="showcase-env-pills hidden">
+            <button type="button" class="showcase-env-pill" data-env-idx="0">I. Oasis</button>
+            <button type="button" class="showcase-env-pill" data-env-idx="1">II. Aqueducts</button>
+            <button type="button" class="showcase-env-pill" data-env-idx="2">III. Citadel</button>
+            <button type="button" class="showcase-env-pill" data-env-idx="3">IV. Labyrinth</button>
+            <button type="button" class="showcase-env-pill" data-env-idx="4">V. Eternal Obelisk</button>
+          </div>
+          <div class="showcase-controls">
+            <button id="btn-showcase-prev" class="btn-royal showcase-btn" type="button">◂ Prev</button>
+            <button id="btn-showcase-pause" class="btn-royal showcase-btn" type="button">❚❚ Pause</button>
+            <button id="btn-showcase-next" class="btn-royal btn-royal-primary showcase-btn" type="button">Next ▸</button>
+            <button id="btn-showcase-exit" class="btn-skip showcase-exit-btn" type="button">Exit Showcase ✕</button>
+          </div>
+        </div>
+      </div>
 
       <!-- Smooth Level Transition Curtain -->
       <div id="transition-curtain" class="transition-curtain"></div>

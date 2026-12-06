@@ -1498,6 +1498,7 @@ const state = {
   energyPulses: [],
   cameraFocus: { offsetX: 0, timer: 0 },
   opening: { timer: 0, scene: 1, titleShown: false, audioStarted: false },
+  showcase: { active: false, slideIndex: 0, paused: false, targetX: null, targetY: null, targetRadius: 58, envIndex: 4 },
 };
 
 function initLivingWorld() {
@@ -1960,6 +1961,25 @@ function renderOpeningCinematic(ctx) {
 }
 
 function renderScene(ctx) {
+  if (state.mode === "showcase") {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      exitShowcaseMode();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      sound.playClick();
+      loadShowcaseSlide((state.showcase.slideIndex + 1) % SHOWCASE_SLIDES.length);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      sound.playClick();
+      loadShowcaseSlide((state.showcase.slideIndex - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length);
+    } else if (e.key === " ") {
+      e.preventDefault();
+      toggleShowcasePause();
+    }
+    return;
+  }
+
   if (state.mode === "intro") {
     renderOpeningCinematic(ctx);
     return;
@@ -1985,7 +2005,46 @@ function renderScene(ctx) {
     renderFinaleSequence(ctx, lvl);
   }
 
+  if (state.mode === "showcase") {
+    renderShowcaseHighlight(ctx);
+  }
+
   renderHUD();
+}
+
+function renderShowcaseHighlight(ctx) {
+  const sc = state.showcase;
+  if (sc.targetX == null || sc.targetY == null) return;
+  const pulse = 0.5 + 0.5 * Math.sin(state.time * 4.2);
+  const r = (sc.targetRadius || 58) + pulse * 10;
+
+  ctx.save();
+  // Subtle spotlight halo
+  const halo = ctx.createRadialGradient(sc.targetX, sc.targetY, r * 0.2, sc.targetX, sc.targetY, r * 1.65);
+  halo.addColorStop(0, "rgba(105, 245, 255, 0.22)");
+  halo.addColorStop(0.6, "rgba(244, 200, 91, 0.14)");
+  halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(sc.targetX, sc.targetY, r * 1.65, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Animated rotating/pulsing golden-turquoise ring
+  ctx.strokeStyle = `rgba(105, 245, 255, ${0.65 + pulse * 0.35})`;
+  ctx.lineWidth = 2.6;
+  ctx.setLineDash([10, 7]);
+  ctx.lineDashOffset = -state.time * 28;
+  ctx.beginPath();
+  ctx.arc(sc.targetX, sc.targetY, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+  ctx.strokeStyle = `rgba(255, 218, 115, ${0.5 + pulse * 0.4})`;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(sc.targetX, sc.targetY, r + 8, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function renderFinaleSequence(ctx, lvl) {
@@ -3442,6 +3501,25 @@ function handleCanvasMove(e) {
 function handleKeyDown(e) {
   if (!state.level) return;
 
+  if (state.mode === "showcase") {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      exitShowcaseMode();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      sound.playClick();
+      loadShowcaseSlide((state.showcase.slideIndex + 1) % SHOWCASE_SLIDES.length);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      sound.playClick();
+      loadShowcaseSlide((state.showcase.slideIndex - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length);
+    } else if (e.key === " ") {
+      e.preventDefault();
+      toggleShowcasePause();
+    }
+    return;
+  }
+
   if (state.mode === "intro") {
     if (!state.opening.audioStarted) {
       state.opening.audioStarted = true;
@@ -3628,6 +3706,7 @@ function updateHUD() {
 }
 
 function triggerVictory(remainingSpring) {
+  if (state.mode === "showcase") return;
   state.mode = "victory";
   sound.stopAmbience();
   const isFinal = state.currentLevelIndex === 4;
@@ -3746,6 +3825,7 @@ function triggerVictory(remainingSpring) {
 }
 
 function triggerGameOver() {
+  if (state.mode === "showcase") return;
   state.mode = "gameover";
   sound.stopAmbience();
   sound.playGameOver();
@@ -3754,6 +3834,7 @@ function triggerGameOver() {
 
 let achTimerId = null;
 function unlockAchievement(id) {
+  if (state.mode === "showcase") return;
   if (state.unlockedAchievements.includes(id)) return;
   const ach = ACHIEVEMENTS.find((a) => a.id === id);
   if (!ach) return;
@@ -3773,6 +3854,7 @@ function unlockAchievement(id) {
 }
 
 function saveProgress() {
+  if (state.mode === "showcase") return;
   try {
     localStorage.setItem(
       SAVE_KEY,
@@ -3977,6 +4059,192 @@ function finishStoryScene() {
   showOverlay(null);
 }
 
+const SHOWCASE_SLIDES = [
+  {
+    tag: "MECHANIC I · SCREW PUMP",
+    title: "Archimedes Screw-Pump Rotation",
+    caption: "Bronze helical screw pumps rotate smoothly to lift living turquoise water from the oasis spring into elevated stone channels.",
+    levelIndex: 0,
+    setup(lvl) {
+      const p = lvl.pumps[0];
+      if (p) {
+        p.active = true;
+        return { x: p.x, y: p.y, r: 62 };
+      }
+      return { x: 260, y: 360, r: 60 };
+    },
+  },
+  {
+    tag: "MECHANIC II · HYDRAULICS",
+    title: "Water Movement Through Channels",
+    caption: "Real-time hydraulic simulation drives flowing water particles, surface ripples, and diverter routing across golden aqueducts.",
+    levelIndex: 1,
+    setup(lvl) {
+      if (lvl.pumps[0]) lvl.pumps[0].active = true;
+      if (lvl.pumps[1]) lvl.pumps[1].active = true;
+      const ch = lvl.channels[1] || lvl.channels[0];
+      if (ch) {
+        return { x: (ch.x1 + ch.x2) / 2, y: (ch.y1 + ch.y2) / 2, r: 74 };
+      }
+      return { x: 480, y: 310, r: 74 };
+    },
+  },
+  {
+    tag: "MECHANIC III · GATES & SWITCHES",
+    title: "Interactive Gates and Switches",
+    caption: "Ancient stone gates seal or open aqueduct paths; activating bronze switches sends golden energy pulses to unlock the flow.",
+    levelIndex: 2,
+    setup(lvl) {
+      if (lvl.pumps[0]) lvl.pumps[0].active = true;
+      if (lvl.gates && lvl.gates[0]) lvl.gates[0].open = true;
+      if (lvl.switches && lvl.switches[0]) lvl.switches[0].active = true;
+      const g = (lvl.gates && lvl.gates[0]) || (lvl.switches && lvl.switches[0]);
+      if (g) return { x: g.x, y: g.y, r: 62 };
+      return { x: 540, y: 300, r: 62 };
+    },
+  },
+  {
+    tag: "MECHANIC IV · OBELISK ETCHING",
+    title: "Cistern Filling & Obelisk Awakening",
+    caption: "As target cisterns fill with turquoise water, golden hieroglyphic runes ignite up the obelisk until the capstone awakens.",
+    levelIndex: 0,
+    setup(lvl) {
+      lvl.pumps.forEach((p) => { p.active = true; });
+      const targetBasin = lvl.basins[lvl.basins.length - 1];
+      if (targetBasin) {
+        targetBasin.level = Math.max(targetBasin.level, targetBasin.capacity * 0.65);
+        targetBasin.visualLevel = targetBasin.level;
+        return { x: targetBasin.x + targetBasin.w / 2, y: targetBasin.y + targetBasin.h / 2, r: 76 };
+      }
+      return { x: 860, y: 360, r: 76 };
+    },
+  },
+  {
+    tag: "MECHANIC V · HAZARDS",
+    title: "Environmental Hazards & Guardians",
+    caption: "Sand-drain fissures, timed seals, and Anubis guardian barriers challenge engineers to route water cleanly without waste.",
+    levelIndex: 2,
+    setup(lvl) {
+      if (lvl.pumps[0]) lvl.pumps[0].active = true;
+      const hz = (lvl.hazards && lvl.hazards[0]) || (lvl.gates && lvl.gates[0]);
+      if (hz) return { x: hz.x, y: hz.y, r: 66 };
+      return { x: 640, y: 350, r: 66 };
+    },
+  },
+  {
+    tag: "MECHANIC VI · ANCIENT MECHANISMS",
+    title: "Pressure Plates & Synchronized Locks",
+    caption: "Multi-stage temple mechanisms respond dynamically to water pressure, diverter angles, and synchronized screw activations.",
+    levelIndex: 5,
+    setup(lvl) {
+      if (lvl.pumps[0]) lvl.pumps[0].active = true;
+      if (lvl.pumps[1]) lvl.pumps[1].active = true;
+      const pp = (lvl.pressurePlates && lvl.pressurePlates[0]) || (lvl.diverters && lvl.diverters[0]) || lvl.pumps[0];
+      if (pp) return { x: pp.x, y: pp.y, r: 66 };
+      return { x: 560, y: 320, r: 66 };
+    },
+  },
+  {
+    tag: "MECHANIC VII · COLLECTIBLES",
+    title: "Hidden Relics & Achievements",
+    caption: "Each chamber conceals a sacred artifact—discovering relics and mastering bonus goals unlocks gallery lore and royal awards (disabled in Showcase).",
+    levelIndex: 1,
+    setup(lvl) {
+      const rel = (lvl.relics && lvl.relics[0]) || (lvl.obelisks && lvl.obelisks[0]);
+      if (rel) return { x: rel.x, y: rel.y, r: 54 };
+      return { x: 760, y: 240, r: 54 };
+    },
+  },
+  {
+    tag: "WORLD TOUR · 5 ENVIRONMENTS",
+    title: "Five Distinct Fantasy Environments",
+    caption: "Explore all five atmospheric kingdoms—from the Forgotten Oasis to the Celestial Eternal Obelisk—using the environment pills below.",
+    levelIndex: 4,
+    showEnvPills: true,
+    setup(lvl) {
+      lvl.pumps.forEach((p, i) => { if (i < 3) p.active = true; });
+      const ob = (lvl.obelisks && lvl.obelisks[1]) || (lvl.obelisks && lvl.obelisks[0]);
+      if (ob) return { x: ob.x, y: ob.y - ob.height * 0.45, r: 88 };
+      return { x: 560, y: 260, r: 88 };
+    },
+  },
+];
+
+function startShowcaseMode() {
+  state.showcase.active = true;
+  state.showcase.paused = false;
+  state.showcase.slideIndex = 0;
+  state.mode = "showcase";
+  document.getElementById("hud-bar").classList.add("hidden");
+  document.getElementById("control-panel").classList.add("hidden");
+  document.getElementById("objective-toast").classList.add("hidden");
+  document.getElementById("showcase-overlay").classList.remove("hidden");
+  showOverlay(null);
+  loadShowcaseSlide(0);
+}
+
+function loadShowcaseSlide(idx, customEnvIdx = null) {
+  if (state.mode !== "showcase") return;
+  const slide = SHOWCASE_SLIDES[idx];
+  if (!slide) return;
+  state.showcase.slideIndex = idx;
+  state.showcase.paused = false;
+  const pauseBtn = document.getElementById("btn-showcase-pause");
+  if (pauseBtn) pauseBtn.textContent = "❚❚ Pause";
+
+  const targetLevelIdx = customEnvIdx !== null ? customEnvIdx : slide.levelIndex;
+  state.showcase.envIndex = targetLevelIdx;
+  loadLevel(targetLevelIdx, false);
+  state.mode = "showcase";
+
+  const focus = slide.setup ? slide.setup(state.level) : { x: 560, y: 300, r: 64 };
+  state.showcase.targetX = focus.x;
+  state.showcase.targetY = focus.y;
+  state.showcase.targetRadius = focus.r || 64;
+  focusCameraAt(focus.x, 2.2);
+  sound.startAmbience(state.level.themeKey);
+
+  document.getElementById("showcase-slide-counter").textContent = `SLIDE ${idx + 1} / ${SHOWCASE_SLIDES.length}`;
+  document.getElementById("showcase-tag").textContent = slide.tag;
+  document.getElementById("showcase-title").textContent = slide.title;
+  document.getElementById("showcase-caption").textContent = slide.caption;
+
+  const pillsWrap = document.getElementById("showcase-env-pills");
+  if (pillsWrap) {
+    if (slide.showEnvPills) {
+      pillsWrap.classList.remove("hidden");
+      pillsWrap.querySelectorAll(".showcase-env-pill").forEach((btn) => {
+        const bIdx = Number(btn.getAttribute("data-env-idx"));
+        btn.classList.toggle("is-active", bIdx === targetLevelIdx);
+      });
+    } else {
+      pillsWrap.classList.add("hidden");
+    }
+  }
+}
+
+function toggleShowcasePause() {
+  if (state.mode !== "showcase") return;
+  sound.playClick();
+  state.showcase.paused = !state.showcase.paused;
+  const btn = document.getElementById("btn-showcase-pause");
+  if (btn) btn.textContent = state.showcase.paused ? "▶ Resume" : "❚❚ Pause";
+}
+
+function exitShowcaseMode() {
+  if (state.mode !== "showcase") return;
+  sound.playClick();
+  state.showcase.active = false;
+  state.showcase.paused = false;
+  sound.stopAmbience();
+  document.getElementById("showcase-overlay").classList.add("hidden");
+  transitionTo(() => {
+    state.mode = "title";
+    loadLevel(4, false);
+    showOverlay("screen-title");
+  });
+}
+
 function finishIntro() {
   if (state.mode !== "intro") return;
   sound.playClick();
@@ -4018,6 +4286,34 @@ function bindUIEvents() {
     transitionTo(() => {
       showOverlay(null);
       loadLevel(0, true);
+    });
+  });
+
+  document.getElementById("btn-showcase").addEventListener("click", () => {
+    sound.playClick();
+    transitionTo(() => {
+      startShowcaseMode();
+    });
+  });
+
+  document.getElementById("btn-showcase-prev").addEventListener("click", () => {
+    sound.playClick();
+    loadShowcaseSlide((state.showcase.slideIndex - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length);
+  });
+
+  document.getElementById("btn-showcase-next").addEventListener("click", () => {
+    sound.playClick();
+    loadShowcaseSlide((state.showcase.slideIndex + 1) % SHOWCASE_SLIDES.length);
+  });
+
+  document.getElementById("btn-showcase-pause").addEventListener("click", toggleShowcasePause);
+  document.getElementById("btn-showcase-exit").addEventListener("click", exitShowcaseMode);
+
+  document.querySelectorAll(".showcase-env-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      sound.playClick();
+      const envIdx = Number(pill.getAttribute("data-env-idx"));
+      loadShowcaseSlide(state.showcase.slideIndex, envIdx);
     });
   });
 
@@ -4419,9 +4715,28 @@ function update(dt) {
     state.parallax.x += (state.parallax.targetX - state.parallax.x) * Math.min(1, dt * 4);
   }
 
+  if (state.mode === "showcase") {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      exitShowcaseMode();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      sound.playClick();
+      loadShowcaseSlide((state.showcase.slideIndex + 1) % SHOWCASE_SLIDES.length);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      sound.playClick();
+      loadShowcaseSlide((state.showcase.slideIndex - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length);
+    } else if (e.key === " ") {
+      e.preventDefault();
+      toggleShowcasePause();
+    }
+    return;
+  }
+
   if (state.mode === "intro") {
     updateOpeningCinematic(dt);
-  } else if (state.mode === GAME_STATES.PLAYING) {
+  } else if (state.mode === GAME_STATES.PLAYING || (state.mode === "showcase" && !state.showcase.paused)) {
     updateSimulation(dt);
   }
   if (state.mode === "finale" && state.finale.active) {
