@@ -1453,8 +1453,46 @@ const ACHIEVEMENTS = [
 const DIFFICULTIES = {
   explorer: { label: "EXPLORER", evapMult: 0.65, stuckThreshold: 8 },
   adventurer: { label: "ADVENTURER", evapMult: 1.0, stuckThreshold: 14 },
-  master: { label: "MASTER", evapMult: 1.2, stuckThreshold: 22 },
+  master: { label: "MASTER", evapMult: 1.0, stuckThreshold: 999 },
 };
+
+const LEVEL_CHALLENGES = [
+  {
+    levelIndex: 0,
+    title: "Oasis Speed Flow",
+    goalText: "Complete Chamber I in ≤ 22s with ≥ 40% reserve",
+    maxTime: 22,
+    minReserve: 40,
+  },
+  {
+    levelIndex: 1,
+    title: "Pure Royal Aqueduct",
+    goalText: "Complete Chamber II in ≤ 30s with ≥ 35% reserve",
+    maxTime: 30,
+    minReserve: 35,
+  },
+  {
+    levelIndex: 2,
+    title: "Sentinel Mastery",
+    goalText: "Complete Chamber III in ≤ 36s with ≥ 35% reserve",
+    maxTime: 36,
+    minReserve: 35,
+  },
+  {
+    levelIndex: 3,
+    title: "Labyrinth Pathfinder",
+    goalText: "Complete Chamber IV in ≤ 48s with ≥ 30% reserve",
+    maxTime: 48,
+    minReserve: 30,
+  },
+  {
+    levelIndex: 4,
+    title: "Eternal Grandmaster",
+    goalText: "Complete Chamber V in ≤ 60s with ≥ 28% reserve",
+    maxTime: 60,
+    minReserve: 28,
+  },
+];
 
 const LEVEL_STORIES = [
   {
@@ -1504,6 +1542,8 @@ const state = {
   discoveredSecrets: [],
   unlockedAchievements: [],
   bonusCompleted: Array(5).fill(false),
+  challengeMedals: Array(5).fill(false),
+  activeChallenge: null,
   bestRecords: {},
   difficulty: "adventurer",
   reducedMotion: false,
@@ -4199,19 +4239,39 @@ function triggerVictory(remainingSpring) {
   const bonusEl = document.getElementById("victory-bonus");
   if (bonusEl && window.PuzzleEngine) {
     const sec = window.PuzzleEngine.evaluateSecondaryObjective(state.level, remainingSpring);
+    const ch = LEVEL_CHALLENGES[state.currentLevelIndex];
+    const earnedMedal = ch && state.levelTime <= ch.maxTime && remainingSpring >= ch.minReserve;
+    if (earnedMedal && state.currentLevelIndex < 5) {
+      state.challengeMedals[state.currentLevelIndex] = true;
+    }
+    const secretsFound = state.level && state.level.secretRunes
+      ? state.level.secretRunes.filter((r) => r.unlocked).length
+      : 0;
+    const secretsTotal = state.level && state.level.secretRunes ? state.level.secretRunes.length : 0;
+
+    const parts = [];
+    parts.push(`⏱ Time: ${state.levelTime.toFixed(1)}s (Best: ${state.bestRecords[state.currentLevelIndex].bestTime}s)`);
     if (sec) {
-      bonusEl.classList.remove("hidden");
-      bonusEl.textContent = sec.completed
-        ? `✦ Bonus Objective Complete: ${sec.label}`
-        : `○ Bonus Objective: ${sec.label}`;
+      parts.push(sec.completed ? `✦ Bonus: ${sec.label}` : `○ Bonus: ${sec.label}`);
       if (sec.completed && state.currentLevelIndex < 5) {
         state.bonusCompleted[state.currentLevelIndex] = true;
         unlockAchievement("bonus_master");
       }
-    } else {
-      bonusEl.classList.add("hidden");
     }
+    if (secretsTotal > 0) {
+      parts.push(`◈ Secrets Discovered: ${secretsFound}/${secretsTotal}`);
+    }
+    if (ch) {
+      parts.push(
+        state.challengeMedals[state.currentLevelIndex]
+          ? `🏅 Challenge Medal Earned: ${ch.title}`
+          : `○ Challenge Target: ${ch.goalText}`
+      );
+    }
+    bonusEl.classList.remove("hidden");
+    bonusEl.innerHTML = parts.join(" &nbsp;|&nbsp; ");
   }
+  state.activeChallenge = null;
 
   const levelAchIds = [
     "first_flow",
@@ -4284,6 +4344,7 @@ function saveProgress() {
         discoveredSecrets: state.discoveredSecrets,
         unlockedAchievements: state.unlockedAchievements,
         bonusCompleted: state.bonusCompleted,
+        challengeMedals: state.challengeMedals,
         bestRecords: state.bestRecords,
         difficulty: state.difficulty,
         reducedMotion: state.reducedMotion,
@@ -4322,6 +4383,9 @@ function loadProgress() {
     if (Array.isArray(data.bonusCompleted)) {
       state.bonusCompleted = data.bonusCompleted;
     }
+    if (Array.isArray(data.challengeMedals)) {
+      state.challengeMedals = data.challengeMedals;
+    }
     if (data.bestRecords && typeof data.bestRecords === "object") {
       state.bestRecords = data.bestRecords;
     }
@@ -4354,6 +4418,39 @@ function loadProgress() {
       state.seenStories = data.seenStories;
     }
   } catch (e) {}
+}
+
+function buildChallengesScreen() {
+  const grid = document.getElementById("challenges-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  LEVEL_CHALLENGES.forEach((ch) => {
+    const unlocked = ch.levelIndex <= state.unlockedLevel;
+    const earned = Boolean(state.challengeMedals[ch.levelIndex]);
+    const rec = state.bestRecords[ch.levelIndex];
+    const card = document.createElement("div");
+    card.className = "gallery-card" + (unlocked ? "" : " is-locked");
+    card.innerHTML = `
+      <span class="gallery-icon">${earned ? "🏅" : unlocked ? "⚔" : "🔒"}</span>
+      <div class="gallery-info">
+        <strong>Chamber ${LEVELS[ch.levelIndex].numeral}: ${ch.title} ${earned ? "(MEDAL EARNED)" : ""}</strong>
+        <p>${ch.goalText}${rec ? ` · Best: ${rec.bestTime}s (${rec.bestReserve}%)` : ""}</p>
+        ${unlocked ? `<button type="button" class="btn-royal btn-small" style="margin-top:6px;">Start Challenge</button>` : ""}
+      </div>
+    `;
+    const btn = card.querySelector("button");
+    if (btn) {
+      btn.addEventListener("click", () => {
+        sound.playClick();
+        state.activeChallenge = ch.levelIndex;
+        transitionTo(() => {
+          showOverlay(null);
+          loadLevel(ch.levelIndex, true);
+        });
+      });
+    }
+    grid.appendChild(card);
+  });
 }
 
 function buildProgressScreen() {
@@ -4750,6 +4847,18 @@ function bindUIEvents() {
     showOverlay("screen-levels");
   });
 
+  document.getElementById("btn-levels-challenges").addEventListener("click", () => {
+    sound.playClick();
+    buildChallengesScreen();
+    showOverlay("screen-challenges");
+  });
+
+  document.getElementById("btn-challenges-back").addEventListener("click", () => {
+    sound.playClick();
+    buildLevelGrid();
+    showOverlay("screen-levels");
+  });
+
   document.getElementById("btn-tutorial").addEventListener("click", () => {
     sound.playClick();
     startTutorial();
@@ -4992,6 +5101,7 @@ function bindUIEvents() {
         state.collectedRelics = [];
         state.unlockedAchievements = [];
         state.bonusCompleted = Array(5).fill(false);
+        state.challengeMedals = Array(5).fill(false);
         state.bestRecords = {};
         state.seenStories = [];
         saveProgress();
