@@ -3416,10 +3416,10 @@ function stepWaterTransfer(lvl, stepDt, diffCfg) {
     }
   });
 
-  // Pump-driven water transfer (affected by rotation direction, speed & source water pressure)
+  // 1. Pump-driven water transfer (affected by rotation direction, speed & source water pressure)
   lvl.pumps.forEach((pump) => {
-    const sourceBasin = getBasin(pump.fromBasin);
-    const targetChannel = getChannel(pump.toChannel);
+    const sourceBasin = lvl.basins.find((b) => b.id === pump.fromBasin);
+    const targetChannel = lvl.channels.find((c) => c.id === pump.toChannel);
     const dir = pump.dir ?? 1;
     pump.lifting = false;
     if (pump.active) {
@@ -3437,17 +3437,14 @@ function stepWaterTransfer(lvl, stepDt, diffCfg) {
         if (targetChannel) {
           targetChannel.flow = Math.min(targetChannel.capacity, targetChannel.flow + transfer / stepDt);
         }
-        if (Math.random() < 0.25) {
-          spawnWaterSplash(pump.x2, pump.y2, 1);
-        }
       }
     }
   });
 
-  // Gravity-fed multi-reservoir transfer channels
+  // 2. Gravity-fed multi-reservoir transfer channels
   lvl.channels.forEach((ch) => {
     if (!ch.fromBasin) return;
-    const src = getBasin(ch.fromBasin);
+    const src = lvl.basins.find((b) => b.id === ch.fromBasin);
     if (src && src.level > 0.2) {
       const rate = (ch.gravityRate || 12) * (0.5 + 0.5 * (src.level / src.capacity));
       const transfer = Math.min(src.level, rate * stepDt);
@@ -3457,82 +3454,114 @@ function stepWaterTransfer(lvl, stepDt, diffCfg) {
     }
   });
 
-  // Propagate water along connected channels with smooth channel fill (no instant teleport)
+  // 3. Order-independent multi-hop channel propagation (no teleportation, no array-order bug)
+  const propagated = new Set();
+  for (let pass = 0; pass < 4; pass++) {
+    let progressed = false;
+    lvl.channels.forEach((ch) => {
+      if (propagated.has(ch.id) || ch.flow <= 0) return;
+
+      if (window.PuzzleEngine) {
+        const cond = window.PuzzleEngine.evaluateChannelConditions(lvl, ch);
+        if (!cond.allowed) {
+          ch.blocked = true;
+          ch.blockReason = cond.reason || null;
+          ch.flow = 0;
+          ch.fill = Math.max(0, ch.fill - stepDt * 4.0);
+          propagated.add(ch.id);
+          return;
+        }
+        ch.flow = Math.min(ch.capacity, ch.flow * cond.multiplier);
+      }
+
+      if (ch.leakRate && ch.flow > 0) {
+        ch.flow *= Math.max(0.2, 1 - ch.leakRate);
+      }
+      ch.pressure = Math.min(1, ch.flow / Math.max(1, ch.capacity));
+      const fillRate = 2.6 + (ch.flow / Math.max(1, ch.capacity)) * 3.4;
+      ch.fill = Math.min(1, ch.fill + stepDt * fillRate);
+      propagated.add(ch.id);
+      progressed = true;
+
+      if (ch.fill < 0.25) return;
+
+      if (ch.toDiverter) {
+        const div = lvl.diverters.find((d) => d.id === ch.toDiverter);
+        if (div) {
+          const outChannels = lvl.channels.filter(
+            (c) => c.fromDiverter === div.id && c.diverterState === div.state
+          );
+          if (outChannels.length > 0) {
+            outChannels.forEach((outCh) => {
+              outCh.flow = Math.min(outCh.capacity, outCh.flow + ch.flow / outChannels.length);
+            });
+          }
+        }
+      } else if (ch.toChannel) {
+        const nextCh = lvl.channels.find((c) => c.id === ch.toChannel);
+        if (nextCh) {
+          nextCh.flow = Math.min(nextCh.capacity, nextCh.flow + ch.flow);
+        }
+      }
+    });
+    if (!progressed) break;
+  }
+
+  // 4. Drain idle channels & discharge active terminal channels into destination basins
   lvl.channels.forEach((ch) => {
     if (ch.flow <= 0) {
-      ch.fill = Math.max(0, ch.fill - stepDt * 3.2);
+      if (!ch.blocked) ch.fill = Math.max(0, ch.fill - stepDt * 3.2);
       return;
     }
+    if (ch.fill < 0.25 || !ch.toBasin) return;
+    const dest = lvl.basins.find((b) => b.id === ch.toBasin);
+    if (!dest) return;
 
-    if (window.PuzzleEngine) {
-      const cond = window.PuzzleEngine.evaluateChannelConditions(lvl, ch);
-      if (!cond.allowed) {
-        ch.blocked = true;
-        ch.flow = 0;
-        ch.fill = Math.max(0, ch.fill - stepDt * 4.0);
-        if (Math.random() < 0.22) {
-          spawnWaterSplash(ch.points[0].x, ch.points[0].y + 6, 1);
-        }
-        if (cond.reason && state.time - lastBlockFeedbackTime > 4) {
-          lastBlockFeedbackTime = state.time;
-          showFeedback(`${cond.reason} — water leaking!`);
-        }
-        return;
-      }
-      ch.flow = Math.min(ch.capacity, ch.flow * cond.multiplier);
+    const amount = ch.flow * stepDt;
+    const space = Math.max(0, dest.capacity - dest.level);
+    if (space <= 0.05 && !dest.isOverflow) {
+      dest.overflowing = true;
+    } else {
+      dest.level = Math.min(dest.capacity, dest.level + amount);
+      if (amount > 0.005) dest.gaining = true;
     }
+  });
+}
 
-    if (ch.leakRate && ch.flow > 0) {
-      ch.flow *= Math.max(0.2, 1 - ch.leakRate);
+function emitWaterNetworkEffects(lvl) {
+  lvl.pumps.forEach((pump) => {
+    if (pump.lifting && Math.random() < 0.35) {
+      spawnWaterSplash(pump.x2, pump.y2, 1);
     }
-    ch.pressure = Math.min(1, ch.flow / Math.max(1, ch.capacity));
-
-    const fillRate = 2.6 + (ch.flow / Math.max(1, ch.capacity)) * 3.4;
-    ch.fill = Math.min(1, ch.fill + stepDt * fillRate);
-    if (ch.fill < 0.25) return; // Water is still travelling down this channel
-
-    if (ch.toDiverter) {
-      const div = getDiverter(ch.toDiverter);
-      if (div) {
-        const outChannels = lvl.channels.filter(
-          (c) => c.fromDiverter === div.id && c.diverterState === div.state
-        );
-        outChannels.forEach((outCh) => {
-          outCh.flow = Math.min(outCh.capacity, outCh.flow + ch.flow / outChannels.length);
-        });
+  });
+  lvl.channels.forEach((ch) => {
+    if (ch.blocked) {
+      if (Math.random() < 0.25) {
+        spawnWaterSplash(ch.points[0].x, ch.points[0].y + 6, 1);
       }
-    } else if (ch.toChannel) {
-      const nextCh = getChannel(ch.toChannel);
-      if (nextCh) {
-        nextCh.flow = Math.min(nextCh.capacity, nextCh.flow + ch.flow);
+      if (ch.blockReason && state.time - lastBlockFeedbackTime > 4) {
+        lastBlockFeedbackTime = state.time;
+        showFeedback(`${ch.blockReason} — water leaking!`);
       }
-    } else if (ch.toBasin) {
-      const dest = getBasin(ch.toBasin);
-      if (dest) {
-        const amount = ch.flow * stepDt;
-        const space = Math.max(0, dest.capacity - dest.level);
-        if (space <= 0.05 && !dest.isOverflow) {
-          dest.overflowing = true;
-          if (Math.random() < 0.25) {
-            spawnWaterSplash(dest.x + dest.w / 2, dest.y, 1);
-          }
-          if (state.time - lastBlockFeedbackTime > 4) {
-            lastBlockFeedbackTime = state.time;
-            showFeedback("Cistern at capacity — redirect flow to prevent overflow!");
-          }
-        } else {
-          dest.level = Math.min(dest.capacity, dest.level + amount);
-          if (amount > 0.005) dest.gaining = true;
-          if (dest.isOverflow && state.time - lastBlockFeedbackTime > 4) {
-            lastBlockFeedbackTime = state.time;
-            showFeedback("Water is draining into the Sand Pit — redirect the Diverter!");
-          }
-        }
-        const endPt = ch.points[ch.points.length - 1];
-        if (Math.random() < 0.35) {
-          spawnWaterSplash(endPt.x, endPt.y, 1);
-        }
+      return;
+    }
+    if (ch.flow > 0.2 && ch.fill >= 0.25 && ch.toBasin) {
+      const endPt = ch.points[ch.points.length - 1];
+      if (Math.random() < 0.45) {
+        spawnWaterSplash(endPt.x, endPt.y, 1);
       }
+    }
+  });
+  lvl.basins.forEach((b) => {
+    if (b.overflowing) {
+      if (Math.random() < 0.3) spawnWaterSplash(b.x + b.w / 2, b.y, 1);
+      if (state.time - lastBlockFeedbackTime > 4) {
+        lastBlockFeedbackTime = state.time;
+        showFeedback("Cistern at capacity — redirect flow to prevent overflow!");
+      }
+    } else if (b.isOverflow && b.gaining && state.time - lastBlockFeedbackTime > 4) {
+      lastBlockFeedbackTime = state.time;
+      showFeedback("Water is draining into the Sand Pit — redirect the Diverter!");
     }
   });
 }
@@ -3572,6 +3601,7 @@ function updateSimulation(dt) {
     stepWaterTransfer(lvl, step, diffCfg);
     remaining -= step;
   }
+  emitWaterNetworkEffects(lvl);
 
   const springs = lvl.basins.filter((b) => b.isSource);
 
