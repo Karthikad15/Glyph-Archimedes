@@ -467,7 +467,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px 20px;
+  overflow-y: auto;
   background: radial-gradient(circle at center, rgba(9, 17, 46, 0.5), rgba(4, 8, 22, 0.82));
   backdrop-filter: blur(4px);
   opacity: 0;
@@ -621,9 +622,22 @@ body {
 
 .btn-royal:active,
 .icon-btn:active,
-.mech-btn:active {
+.mech-btn:active,
+.btn-skip:active,
+.credits-tab:active,
+.showcase-env-pill:active {
   transform: translateY(1px) scale(0.98);
   filter: brightness(0.95);
+}
+
+.btn-royal:focus-visible,
+.icon-btn:focus-visible,
+.mech-btn:focus-visible,
+.btn-skip:focus-visible,
+.credits-tab:focus-visible,
+.showcase-env-pill:focus-visible {
+  outline: 2px solid var(--cyan-glow);
+  outline-offset: 2px;
 }
 
 .btn-royal-primary {
@@ -1379,9 +1393,22 @@ button,
 }
 
 @media (max-width: 700px) {
+  body {
+    padding: 6px;
+  }
+
   .hud-bar {
     padding: 8px 10px;
     gap: 8px;
+  }
+
+  .title-showcase {
+    padding: 8px 10px;
+  }
+
+  .menu-buttons {
+    grid-template-columns: 1fr;
+    max-width: 300px;
   }
 
   .modal-card {
@@ -1399,6 +1426,17 @@ button,
   .objective-toast {
     font-size: 0.72rem;
     padding: 5px 12px;
+  }
+}
+
+@media (max-height: 620px) {
+  .title-showcase {
+    transform: scale(0.92);
+    transform-origin: center center;
+  }
+
+  .menu-obelisk-crest {
+    display: none;
   }
 }
 

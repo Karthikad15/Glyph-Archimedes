@@ -3492,6 +3492,10 @@ function loadLevel(index, showHUD = true) {
   state.stuckTimer = 0;
   state.stuckHintShown = false;
   state.levelTime = 0;
+  state.hoveredId = null;
+  state.finale.active = false;
+  const skipFinaleBtn = document.getElementById("btn-skip-finale");
+  if (skipFinaleBtn) skipFinaleBtn.classList.add("hidden");
   state.worldEvents.gateMilestoneTriggered = false;
   state.worldEvents.sandstormAlpha = 0;
   state.worldEvents.sandstormActive = false;
@@ -4385,6 +4389,20 @@ function handleKeyDown(e) {
   }
 
   if (e.key === "p" || e.key === "P" || e.key === "Escape") {
+    const confirmOpen = document.getElementById("screen-confirm").classList.contains("active");
+    const settingsOpen = document.getElementById("screen-settings").classList.contains("active");
+    if (e.key === "Escape" && confirmOpen) {
+      e.preventDefault();
+      document.getElementById("btn-confirm-no").click();
+      return;
+    }
+    if (e.key === "Escape" && settingsOpen) {
+      e.preventDefault();
+      document.getElementById("btn-settings-back").click();
+      return;
+    }
+    if (confirmOpen || settingsOpen) return;
+
     if (state.mode === "playing") {
       sound.playClick();
       state.mode = "paused";
@@ -5771,34 +5789,6 @@ function update(dt) {
     state.parallax.x += (state.cameraFocus.offsetX - state.parallax.x) * Math.min(1, dt * 6);
   } else {
     state.parallax.x += (state.parallax.targetX - state.parallax.x) * Math.min(1, dt * 4);
-  }
-
-  if (state.mode === "level_transition") {
-    if (e.key === " " || e.key === "Enter" || e.key === "Escape") {
-      e.preventDefault();
-      sound.playClick();
-      finishLevelTransition();
-    }
-    return;
-  }
-
-  if (state.mode === "showcase") {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      exitShowcaseMode();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      sound.playClick();
-      loadShowcaseSlide((state.showcase.slideIndex + 1) % SHOWCASE_SLIDES.length);
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      sound.playClick();
-      loadShowcaseSlide((state.showcase.slideIndex - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length);
-    } else if (e.key === " ") {
-      e.preventDefault();
-      toggleShowcasePause();
-    }
-    return;
   }
 
   if (state.mode === "intro") {
