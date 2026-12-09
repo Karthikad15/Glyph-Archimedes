@@ -466,7 +466,7 @@ const LEVELS = [
         x1: 415,
         y1: 282,
         x2: 520,
-        y2: 194,
+        y2: 206,
         fromBasin: "mid_pool",
         toChannel: "ch2",
         rate: 18,
@@ -502,8 +502,8 @@ const LEVELS = [
       {
         id: "ch2",
         points: [
-          { x: 520, y: 194 },
-          { x: 745, y: 194 },
+          { x: 520, y: 206 },
+          { x: 745, y: 206 },
           { x: 745, y: 384 },
         ],
         toBasin: "ob1_basin",
@@ -2772,14 +2772,16 @@ function drawChannels(ctx, lvl, theme) {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    ctx.strokeStyle = theme.stoneDark;
+    ctx.strokeStyle = ch.disconnected ? "#8f3229" : ch.blocked ? "#8c4b1e" : theme.stoneDark;
     ctx.lineWidth = 18;
+    if (ch.disconnected) ctx.setLineDash([8, 6]);
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
     ctx.stroke();
+    ctx.setLineDash([]);
 
-    ctx.strokeStyle = theme.stoneBase;
+    ctx.strokeStyle = ch.disconnected ? "#4a1c1a" : theme.stoneBase;
     ctx.lineWidth = 13;
     ctx.stroke();
 
