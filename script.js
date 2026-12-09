@@ -642,6 +642,7 @@ const LEVELS = [
         diverterState: 0,
         points: [
           { x: 490, y: 174 },
+          { x: 472, y: 174 },
           { x: 472, y: 414 },
         ],
         toBasin: "sand_pit",
@@ -2870,8 +2871,75 @@ function drawChannels(ctx, lvl, theme) {
       ctx.textAlign = "center";
       ctx.fillText("⚠ BLOCKED", midPt.x, midPt.y - 12);
     }
+    // Pipe Joint Connectors, Elbows, Support Brackets & Basin Nozzles
+    drawChannelFittings(ctx, ch, pts, theme);
     ctx.restore();
   });
+}
+
+function drawChannelFittings(ctx, ch, pts, theme) {
+  const isFlowing = ch.flow > 0.2;
+  const collarFill = "#9c631c";
+  const collarStroke = isFlowing ? "#fff1b8" : theme.accentGold;
+
+  // 1. Pipe Support Brackets on long horizontal spans
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    if (dist >= 110 && Math.abs(a.y - b.y) <= 2) {
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      ctx.fillStyle = theme.stoneDark;
+      ctx.fillRect(mx - 6, my + 7, 12, 12);
+      ctx.fillStyle = collarFill;
+      ctx.strokeStyle = collarStroke;
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(mx - 7, my - 10, 14, 20);
+      ctx.strokeRect(mx - 7, my - 10, 14, 20);
+    }
+  }
+
+  // 2. Bronze Coupling Flange at Inlet (pts[0])
+  ctx.fillStyle = collarFill;
+  ctx.strokeStyle = collarStroke;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(pts[0].x - 7, pts[0].y - 10, 14, 20, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // 3. 90-Degree Bronze Elbow Joints at Bends
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i];
+    ctx.fillStyle = collarFill;
+    ctx.strokeStyle = collarStroke;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(p.x - 10, p.y - 10, 20, 20, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isFlowing ? "#69f5ff" : "#fff1b8";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 4. Flared Discharge Nozzle at Basin Outlet (pts[last])
+  if (ch.toBasin) {
+    const end = pts[pts.length - 1];
+    ctx.fillStyle = collarFill;
+    ctx.strokeStyle = collarStroke;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(end.x - 8, end.y - 6);
+    ctx.lineTo(end.x + 8, end.y - 6);
+    ctx.lineTo(end.x + 11, end.y + 5);
+    ctx.lineTo(end.x - 11, end.y + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
 }
 
 function drawBasins(ctx, lvl, theme) {
@@ -3133,6 +3201,36 @@ function drawPumps(ctx, lvl, theme) {
   });
 
   lvl.pumps.forEach((p) => {
+    // Vertical Bronze Suction Intake Riser connecting source basin water directly to pump intake (x1, y1)
+    const srcBasin = getBasin(p.fromBasin);
+    if (srcBasin) {
+      const intakeBottomY = Math.min(srcBasin.y + srcBasin.h - 10, p.y1 + 26);
+      if (intakeBottomY > p.y1 + 4) {
+        ctx.save();
+        ctx.strokeStyle = "#4d2d11";
+        ctx.lineWidth = 12;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(p.x1, p.y1);
+        ctx.lineTo(p.x1, intakeBottomY);
+        ctx.stroke();
+
+        ctx.strokeStyle = p.lifting ? "#3ad8f5" : "#8c591e";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+
+        // Flared bronze intake strainer at bottom of riser
+        ctx.fillStyle = "#c98c2b";
+        ctx.strokeStyle = "#fff1b8";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(p.x1 - 9, intakeBottomY - 4, 18, 8, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     const dx = p.x2 - p.x1;
     const dy = p.y2 - p.y1;
     const len = Math.hypot(dx, dy);
@@ -3385,6 +3483,38 @@ function drawPumps(ctx, lvl, theme) {
 function drawDiverters(ctx, lvl, theme) {
   lvl.diverters.forEach((d) => {
     const isHovered = state.hoverTarget && state.hoverTarget.id === d.id;
+
+    // Connect diverter valve body directly to its pipe T-junction via bronze manifold stem
+    const inCh = lvl.channels.find((c) => c.toDiverter === d.id);
+    const outCh = lvl.channels.find((c) => c.fromDiverter === d.id);
+    const jPt = inCh
+      ? inCh.points[inCh.points.length - 1]
+      : outCh
+      ? outCh.points[0]
+      : null;
+    if (jPt) {
+      ctx.save();
+      ctx.strokeStyle = "#5c3919";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(jPt.x, jPt.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = theme.accentGold;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Bronze T-Junction Manifold Box on the pipe
+      ctx.fillStyle = "#9c631c";
+      ctx.strokeStyle = "#fff1b8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(jPt.x - 11, jPt.y - 11, 22, 22, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.save();
     if (isHovered) {
@@ -3813,7 +3943,40 @@ function getDiverter(id) {
 
 let lastBlockFeedbackTime = -10;
 
+function buildWaterNetwork(lvl) {
+  const basinMap = new Map((lvl.basins || []).map((b) => [b.id, b]));
+  const channelMap = new Map((lvl.channels || []).map((c) => [c.id, c]));
+  const diverterMap = new Map((lvl.diverters || []).map((d) => [d.id, d]));
+
+  const pumpLinks = new Map();
+  (lvl.pumps || []).forEach((pump) => {
+    const src = basinMap.get(pump.fromBasin);
+    const dst = channelMap.get(pump.toChannel);
+    if (!src || !dst || !dst.points || dst.points.length < 2) return;
+    const geomConnected = Math.hypot(pump.x2 - dst.points[0].x, pump.y2 - dst.points[0].y) <= 12;
+    if (geomConnected) {
+      pumpLinks.set(pump.id, { src, dst });
+    }
+  });
+
+  const channelLinks = new Map();
+  (lvl.channels || []).forEach((ch) => {
+    const link = {
+      fromBasin: ch.fromBasin ? basinMap.get(ch.fromBasin) || null : null,
+      toDiverter: ch.toDiverter ? diverterMap.get(ch.toDiverter) || null : null,
+      toChannel: ch.toChannel ? channelMap.get(ch.toChannel) || null : null,
+      toBasin: ch.toBasin ? basinMap.get(ch.toBasin) || null : null,
+    };
+    channelLinks.set(ch.id, link);
+  });
+
+  lvl._network = { basinMap, channelMap, diverterMap, pumpLinks, channelLinks };
+  return lvl._network;
+}
+
 function stepWaterTransfer(lvl, stepDt, diffCfg) {
+  const net = lvl._network || buildWaterNetwork(lvl);
+
   lvl.channels.forEach((ch) => {
     ch.flow = 0;
     ch.blocked = false;
@@ -3835,10 +3998,11 @@ function stepWaterTransfer(lvl, stepDt, diffCfg) {
     }
   });
 
-  // 1. Pump-driven water transfer (affected by rotation direction, speed & source water pressure)
+  // 1. Pump-driven water transfer (only through explicitly validated network links)
   lvl.pumps.forEach((pump) => {
-    const sourceBasin = lvl.basins.find((b) => b.id === pump.fromBasin);
-    const targetChannel = lvl.channels.find((c) => c.id === pump.toChannel);
+    const link = net.pumpLinks.get(pump.id);
+    const sourceBasin = link ? link.src : null;
+    const targetChannel = link ? link.dst : null;
     const dir = pump.dir ?? 1;
     pump.lifting = false;
     if (pump.active) {
@@ -3847,15 +4011,13 @@ function stepWaterTransfer(lvl, stepDt, diffCfg) {
       const speedScale = 3.5 + (pump.rate / 18) * 3.5 * pressure;
       pump.phase += stepDt * speedScale * dir;
 
-      if (dir === 1 && hasWater) {
+      if (dir === 1 && hasWater && targetChannel) {
         pump.lifting = true;
         const effectiveRate = pump.rate * pressure;
         const transfer = Math.min(sourceBasin.level, effectiveRate * stepDt);
         sourceBasin.level -= transfer;
         sourceBasin.draining = true;
-        if (targetChannel) {
-          targetChannel.flow = Math.min(targetChannel.capacity, targetChannel.flow + transfer / stepDt);
-        }
+        targetChannel.flow = Math.min(targetChannel.capacity, targetChannel.flow + transfer / stepDt);
       }
     }
   });
