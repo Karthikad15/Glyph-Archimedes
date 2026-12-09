@@ -2772,8 +2772,8 @@ function drawChannels(ctx, lvl, theme) {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    ctx.strokeStyle = ch.disconnected ? "#8f3229" : ch.blocked ? "#8c4b1e" : theme.stoneDark;
-    ctx.lineWidth = 18;
+    ctx.strokeStyle = ch.disconnected ? "#8f3229" : ch.blocked ? "#8c4b1e" : "#5c3512";
+    ctx.lineWidth = 19;
     if (ch.disconnected) ctx.setLineDash([8, 6]);
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
@@ -2781,9 +2781,16 @@ function drawChannels(ctx, lvl, theme) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.strokeStyle = ch.disconnected ? "#4a1c1a" : theme.stoneBase;
-    ctx.lineWidth = 13;
+    // Warm Bronze Pipe Body & Metallic Specular Rim
+    ctx.strokeStyle = ch.disconnected ? "#4a1c1a" : ch.blocked ? "#6e3b18" : "#b57a2c";
+    ctx.lineWidth = 14.5;
     ctx.stroke();
+
+    if (!ch.disconnected && !ch.blocked) {
+      ctx.strokeStyle = "rgba(255, 232, 165, 0.32)";
+      ctx.lineWidth = 12;
+      ctx.stroke();
+    }
 
     // Recessed Cutaway Pipe Interior & Glass-Sheen Conduit Highlight
     ctx.strokeStyle = "#0b1529";
@@ -3014,6 +3021,17 @@ function drawBasins(ctx, lvl, theme) {
         else ctx.lineTo(wx, wy + wave);
       }
       ctx.stroke();
+
+      // Water-Arrival Surface Ripples when cistern is actively receiving water
+      if (b.gaining && !b.isOverflow) {
+        const ripR = 6 + ((state.time * 28) % 18);
+        const ripAlpha = Math.max(0, 1 - (ripR - 6) / 18) * 0.75;
+        ctx.strokeStyle = `rgba(180, 253, 255, ${ripAlpha})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(b.x + b.w / 2, wy + 1, ripR, 3.2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Subtle underwater caustic light ribbons & rising bubbles
       if (!b.isOverflow && waterH > 18) {
@@ -3414,7 +3432,15 @@ function drawPumps(ctx, lvl, theme) {
     }
 
     // Bronze Mechanical End Collars with Rivets, Outlet Spout & Meshing Drive Gears
-    // Carved Bronze Water Outlet Spout at (len, 0)
+    // Carved Bronze Water Outlet Spout & Inlet/Outlet Openings
+    ctx.fillStyle = "#0e172a";
+    ctx.strokeStyle = "#f4c96b";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(-2, 0, 3.2, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
     ctx.fillStyle = "#8a561a";
     ctx.strokeStyle = "#f4c96b";
     ctx.lineWidth = 1.2;
@@ -3426,6 +3452,11 @@ function drawPumps(ctx, lvl, theme) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    ctx.fillStyle = "#0e172a";
+    ctx.beginPath();
+    ctx.ellipse(len + 10.5, 1, 2.4, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
 
     // Glowing turquoise water jet exiting pump spout into connected pipe flange
     if (p.lifting) {
