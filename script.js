@@ -427,9 +427,9 @@ const LEVELS = [
     numeral: "I",
     name: "Forgotten Oasis",
     themeKey: "courtyard",
-    objective: "Activate both Archimedes Screws (1 & 2) to lift spring water to the Obelisk!",
+    objective: "Activate Screws 1 & 2 and click the Sand Pile on the upper pipe to fill the Obelisk Well!",
     secondaryObjective: { type: "reserve", minReserve: 18, label: "Preserve ≥ 18% Spring Reserve" },
-    hint: "Turn on Screw 1 to fill the middle reservoir, then turn on Screw 2 to channel water into the Obelisk Well.",
+    hint: "Turn on Screw 1 to fill the middle reservoir, click the Sand Pile on the upper pipe to clear it, then turn on Screw 2!",
     evaporationRate: 1.2,
     platforms: [
       { x: 24, y: 458, w: 912, h: 82, style: "floor" },
@@ -475,6 +475,9 @@ const LEVELS = [
       },
     ],
     diverters: [],
+    sandBlockages: [
+      { id: "sb1", x: 625, y: 206, hp: 1, cleared: false, clearAnim: 0 },
+    ],
     secretRunes: [
       {
         id: "sr_oasis",
@@ -501,6 +504,7 @@ const LEVELS = [
       },
       {
         id: "ch2",
+        blockageId: "sb1",
         points: [
           { x: 520, y: 206 },
           { x: 745, y: 206 },
@@ -1663,6 +1667,22 @@ function spawnEtchSparkle(x, y) {
     r: 1.5 + Math.random() * 2.2,
     color: Math.random() > 0.35 ? "#5cf2ff" : "#ffe07d",
   });
+}
+
+function spawnSandBurst(x, y) {
+  for (let i = 0; i < 12; i++) {
+    if (state.etchParticles.length > 100) break;
+    state.etchParticles.push({
+      x: x + (Math.random() - 0.5) * 22,
+      y: y + (Math.random() - 0.5) * 10,
+      vx: (Math.random() - 0.5) * 75,
+      vy: -35 - Math.random() * 55,
+      life: 0.45 + Math.random() * 0.35,
+      maxLife: 0.8,
+      r: 1.8 + Math.random() * 2.4,
+      color: Math.random() > 0.3 ? "#f0bd6b" : "#ffe29a",
+    });
+  }
 }
 
 function renderSky(ctx, theme) {
@@ -4678,7 +4698,10 @@ function activateInteractive(item) {
     const res = window.PuzzleEngine.handleMechanismClick(state.level, item.x, item.y);
     if (res.handled) {
       if (res.soundType === "error") sound.playGameOver();
-      else if (res.soundType === "switch" || res.soundType === "diverter") sound.playDiverter();
+      else if (res.soundType === "clear" || res.soundType === "chip") {
+        sound.playClick();
+        spawnSandBurst(item.x, item.y);
+      } else if (res.soundType === "switch" || res.soundType === "diverter") sound.playDiverter();
       else sound.playClick();
       spawnClickRipple(item.x, item.y, res.soundType === "error" ? "#e05a47" : "#69f5ff");
       if (res.message) showFeedback(res.message);
@@ -4787,6 +4810,9 @@ function handleCanvasClick(e) {
             sound.playGate(anyOpen);
           }
         }
+      } else if (mechRes.soundType === "clear" || mechRes.soundType === "chip") {
+        sound.playClick();
+        spawnSandBurst(pos.x, pos.y);
       } else sound.playClick();
       spawnClickRipple(pos.x, pos.y, mechRes.soundType === "error" ? "#e05a47" : mechRes.soundType === "relic" ? "#ffe07d" : "#69f5ff");
       if (mechRes.message) showFeedback(mechRes.message);

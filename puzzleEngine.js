@@ -102,6 +102,17 @@ window.PuzzleEngine = (function () {
       });
     }
 
+    // 5b. Sand Blockage clearing dissolve animation
+    if (lvl.sandBlockages) {
+      lvl.sandBlockages.forEach((sb) => {
+        if (sb.cleared) {
+          sb.clearAnim = Math.min(1, (sb.clearAnim || 0) + dt * 3.2);
+        } else {
+          sb.clearAnim = 0;
+        }
+      });
+    }
+
     // 6. Water Leakage on damaged basins
     lvl.basins.forEach((b) => {
       if (b.leakRate && b.level > 0) {
@@ -622,11 +633,18 @@ window.PuzzleEngine = (function () {
       });
     }
 
-    // Sand Blockages (Layered Dune Ripples & Pebbles)
+    // Sand Blockages (Layered Dune Ripples & Smooth Clearing Dissolve)
     if (lvl.sandBlockages) {
       lvl.sandBlockages.forEach((sb) => {
-        if (sb.cleared) return;
+        const anim = sb.clearAnim || 0;
+        if (sb.cleared && anim >= 1) return;
         ctx.save();
+        if (sb.cleared) {
+          ctx.globalAlpha = Math.max(0, 1 - anim);
+          ctx.translate(sb.x, sb.y + 8);
+          ctx.scale(1 + anim * 0.3, Math.max(0.1, 1 - anim));
+          ctx.translate(-sb.x, -(sb.y + 8));
+        }
         const sGrad = ctx.createLinearGradient(sb.x, sb.y - 16, sb.x, sb.y + 10);
         sGrad.addColorStop(0, "#f0bd6b");
         sGrad.addColorStop(1, "#a66d28");
@@ -649,10 +667,12 @@ window.PuzzleEngine = (function () {
         ctx.quadraticCurveTo(sb.x, sb.y - 3, sb.x + 11, sb.y + 4);
         ctx.stroke();
 
-        ctx.fillStyle = "#fff1b8";
-        ctx.font = "bold 9px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("SAND (CLICK)", sb.x, sb.y - 16);
+        if (!sb.cleared) {
+          ctx.fillStyle = "#fff1b8";
+          ctx.font = "bold 9px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("SAND (CLICK)", sb.x, sb.y - 16);
+        }
         ctx.restore();
       });
     }
