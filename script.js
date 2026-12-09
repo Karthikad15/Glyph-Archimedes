@@ -2783,6 +2783,15 @@ function drawChannels(ctx, lvl, theme) {
     ctx.lineWidth = 13;
     ctx.stroke();
 
+    // Recessed Cutaway Pipe Interior & Glass-Sheen Conduit Highlight
+    ctx.strokeStyle = "#0b1529";
+    ctx.lineWidth = 9.5;
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(190, 245, 255, 0.14)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
     const fillNorm = Math.max(0, Math.min(1, ch.fill !== undefined ? ch.fill : (ch.flow > 0.2 ? 1 : 0)));
     if (ch.flow > 0.2 || fillNorm > 0.04) {
       const flowWidth = Math.min(11, (4.5 + ch.flow * 0.2) * (0.45 + 0.55 * fillNorm));
@@ -2846,7 +2855,7 @@ function drawChannels(ctx, lvl, theme) {
         }
       }
 
-      // Animated Glowing Water Parcels (clamped within active spreading water)
+      // Animated Glowing Water Parcels & Directional Flow Chevrons
       if (fillNorm > 0.15) {
         ctx.fillStyle = "#c4fdff";
         for (let i = 0; i < 3; i++) {
@@ -2857,6 +2866,28 @@ function drawChannels(ctx, lvl, theme) {
           ctx.fill();
         }
       }
+
+      if (ch.flow > 0.2 && fillNorm > 0.2) {
+        const flowT = ((state.time * 0.55) % 1) * Math.max(0.25, fillNorm - 0.06);
+        const pA = getPointAlongPolyline(pts, flowT);
+        const pB = getPointAlongPolyline(pts, Math.min(1, flowT + 0.03));
+        const ang = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+        ctx.save();
+        ctx.translate(pA.x, pA.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = "rgba(255, 246, 200, 0.92)";
+        ctx.font = "bold 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("▸", 0, 0);
+        ctx.restore();
+      }
+    } else if (ch.disconnected) {
+      const midPt = getPointAlongPolyline(pts, 0.5);
+      ctx.fillStyle = "#ff7866";
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚠ DISCONNECTED", midPt.x, midPt.y - 12);
     } else if (ch.blocked) {
       // Visual Backed-Up / Blocked Channel Indicator
       const pulse = 5 + Math.sin(state.time * 8) * 2;
@@ -3227,6 +3258,18 @@ function drawPumps(ctx, lvl, theme) {
         ctx.roundRect(p.x1 - 9, intakeBottomY - 4, 18, 8, 3);
         ctx.fill();
         ctx.stroke();
+
+        // Rising water droplets inside suction riser when P1/P2 lifts water
+        if (p.lifting) {
+          ctx.fillStyle = "#9cf9ff";
+          const span = Math.max(8, intakeBottomY - p.y1);
+          for (let d = 0; d < 2; d++) {
+            const dy = intakeBottomY - (((state.time * 42 + d * (span * 0.5)) % span));
+            ctx.beginPath();
+            ctx.arc(p.x1, dy, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         ctx.restore();
       }
     }
@@ -3381,6 +3424,14 @@ function drawPumps(ctx, lvl, theme) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Glowing turquoise water jet exiting pump spout into connected pipe flange
+    if (p.lifting) {
+      ctx.fillStyle = "#5cf2ff";
+      ctx.fillRect(len + 2, -3.5, 9, 7);
+      ctx.fillStyle = "#e0feff";
+      ctx.fillRect(len + 2, -1.5, 9, 3);
+    }
 
     // Angled Sandstone & Bronze Mounting Brackets
     ctx.fillStyle = "#5c3919";
@@ -3960,6 +4011,9 @@ function buildWaterNetwork(lvl) {
   });
 
   const channelLinks = new Map();
+  const hasUpstream = new Set();
+  pumpLinks.forEach(({ dst }) => hasUpstream.add(dst.id));
+
   (lvl.channels || []).forEach((ch) => {
     const link = {
       fromBasin: ch.fromBasin ? basinMap.get(ch.fromBasin) || null : null,
@@ -3967,7 +4021,21 @@ function buildWaterNetwork(lvl) {
       toChannel: ch.toChannel ? channelMap.get(ch.toChannel) || null : null,
       toBasin: ch.toBasin ? basinMap.get(ch.toBasin) || null : null,
     };
+    if (link.fromBasin) hasUpstream.add(ch.id);
+    if (link.toChannel) hasUpstream.add(link.toChannel.id);
+    if (link.toDiverter) {
+      (lvl.channels || []).forEach((outC) => {
+        if (outC.fromDiverter === link.toDiverter.id) hasUpstream.add(outC.id);
+      });
+    }
     channelLinks.set(ch.id, link);
+  });
+
+  (lvl.channels || []).forEach((ch) => {
+    ch.disconnected = !hasUpstream.has(ch.id);
+  });
+  (lvl.pumps || []).forEach((pump) => {
+    pump.disconnected = !pumpLinks.has(pump.id);
   });
 
   lvl._network = { basinMap, channelMap, diverterMap, pumpLinks, channelLinks };
@@ -4064,23 +4132,29 @@ function stepWaterTransfer(lvl, stepDt, diffCfg) {
       propagated.add(ch.id);
       progressed = true;
 
+      if (ch.disconnected) {
+        ch.flow = 0;
+        ch.fill = 0;
+        propagated.add(ch.id);
+        return;
+      }
+
       if (ch.fill < 0.25) return;
 
-      if (ch.toDiverter) {
-        const div = lvl.diverters.find((d) => d.id === ch.toDiverter);
-        if (div) {
-          const outChannels = lvl.channels.filter(
-            (c) => c.fromDiverter === div.id && c.diverterState === div.state
-          );
-          if (outChannels.length > 0) {
-            outChannels.forEach((outCh) => {
-              outCh.flow = Math.min(outCh.capacity, outCh.flow + ch.flow / outChannels.length);
-            });
-          }
+      const cLink = net.channelLinks.get(ch.id);
+      if (cLink && cLink.toDiverter) {
+        const div = cLink.toDiverter;
+        const outChannels = lvl.channels.filter(
+          (c) => !c.disconnected && c.fromDiverter === div.id && c.diverterState === div.state
+        );
+        if (outChannels.length > 0) {
+          outChannels.forEach((outCh) => {
+            outCh.flow = Math.min(outCh.capacity, outCh.flow + ch.flow / outChannels.length);
+          });
         }
-      } else if (ch.toChannel) {
-        const nextCh = lvl.channels.find((c) => c.id === ch.toChannel);
-        if (nextCh) {
+      } else if (cLink && cLink.toChannel) {
+        const nextCh = cLink.toChannel;
+        if (!nextCh.disconnected) {
           nextCh.flow = Math.min(nextCh.capacity, nextCh.flow + ch.flow);
         }
       }
