@@ -719,7 +719,7 @@ window.PuzzleEngine = (function () {
         // Directional Forward Scan Cone + Scanning Aura
         const dir = s.dir || 1;
         const rad = s.radius || 38;
-        const bobY = Math.sin(t * 4.5 + s.x * 0.05) * 1.6;
+        const bobY = Math.sin(time * 4.5 + s.x * 0.05) * 1.6;
         const scanGrad = ctx.createRadialGradient(s.x, s.y + bobY, 4, s.x, s.y + bobY, rad);
         scanGrad.addColorStop(0, "rgba(255, 96, 72, 0.36)");
         scanGrad.addColorStop(1, "rgba(255, 96, 72, 0)");
@@ -747,7 +747,7 @@ window.PuzzleEngine = (function () {
         ctx.stroke();
 
         // Glowing Eye / Crown
-        const eyePulse = 3.2 + Math.sin(t * 7) * 0.6;
+        const eyePulse = 3.2 + Math.sin(time * 7) * 0.6;
         ctx.fillStyle = "#ff5c47";
         ctx.shadowColor = "#ff5c47";
         ctx.shadowBlur = 10;

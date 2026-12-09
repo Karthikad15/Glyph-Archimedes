@@ -263,6 +263,36 @@ body {
   letter-spacing: 0.03em;
 }
 
+.hud-level-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.hud-lvl-dot {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(8, 16, 42, 0.85);
+  border: 1px solid rgba(201, 140, 43, 0.35);
+  color: var(--text-muted);
+}
+
+.hud-lvl-dot.is-done {
+  border-color: var(--gold-bright);
+  color: var(--gold-light);
+  background: rgba(180, 120, 32, 0.28);
+}
+
+.hud-lvl-dot.is-current {
+  border-color: var(--cyan-glow);
+  color: #e8fdff;
+  background: rgba(24, 90, 140, 0.55);
+  box-shadow: 0 0 8px rgba(76, 242, 255, 0.35);
+}
+
 .hud-objective,
 .hud-reserve {
   min-width: 165px;

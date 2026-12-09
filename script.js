@@ -427,9 +427,9 @@ const LEVELS = [
     numeral: "I",
     name: "Forgotten Oasis",
     themeKey: "courtyard",
-    objective: "Activate Screws 1 & 2 and click the Sand Pile on the upper pipe to fill the Obelisk Well!",
+    objective: "Activate Screws 1 & 2 and clear both Sand Piles (upper & lower-right) to fill the Obelisk Well!",
     secondaryObjective: { type: "reserve", minReserve: 18, label: "Preserve ≥ 18% Spring Reserve" },
-    hint: "Turn on Screw 1 to fill the middle reservoir, click the Sand Pile on the upper pipe to clear it, then turn on Screw 2!",
+    hint: "Turn on Screw 1 to fill the middle reservoir, click both Sand Piles to clear the upper & lower-right pipes, then turn on Screw 2!",
     evaporationRate: 1.2,
     platforms: [
       { x: 20, y: 462, w: 920, h: 78, style: "floor" },
@@ -446,7 +446,7 @@ const LEVELS = [
     basins: [
       { id: "spring", x: 45, y: 388, w: 200, h: 74, level: 100, capacity: 100, isSource: true },
       { id: "mid_pool", x: 365, y: 268, w: 135, h: 58, level: 0, capacity: 60 },
-      { id: "ob1_basin", x: 685, y: 148, w: 170, h: 57, level: 0, capacity: 70, isTarget: true },
+      { id: "ob1_basin", x: 685, y: 384, w: 170, h: 78, level: 0, capacity: 70, isTarget: true },
     ],
     pumps: [
       {
@@ -477,7 +477,8 @@ const LEVELS = [
     ],
     diverters: [],
     sandBlockages: [
-      { id: "sb1", x: 635, y: 196, hp: 1, cleared: false, clearAnim: 0 },
+      { id: "sb1", x: 665, y: 196, hp: 1, cleared: false, clearAnim: 0 },
+      { id: "sb2", x: 770, y: 335, hp: 1, cleared: false, clearAnim: 0 },
     ],
     secretRunes: [
       {
@@ -508,14 +509,24 @@ const LEVELS = [
         blockageId: "sb1",
         points: [
           { x: 585, y: 196 },
-          { x: 690, y: 196 },
+          { x: 770, y: 196 },
+        ],
+        toChannel: "ch3",
+        flow: 0,
+      },
+      {
+        id: "ch3",
+        blockageId: "sb2",
+        points: [
+          { x: 770, y: 196 },
+          { x: 770, y: 388 },
         ],
         toBasin: "ob1_basin",
         flow: 0,
       },
     ],
     obelisks: [
-      { id: "ob1", x: 770, y: 148, width: 46, height: 128, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "△"] },
+      { id: "ob1", x: 770, y: 384, width: 54, height: 186, basinId: "ob1_basin", symbols: ["☥", "☀", "𓂀", "◈", "△"] },
     ],
   },
   {
@@ -1677,6 +1688,7 @@ function spawnSandBurst(x, y) {
       y: y + (Math.random() - 0.5) * 10,
       vx: (Math.random() - 0.5) * 75,
       vy: -35 - Math.random() * 55,
+      gravity: 220,
       life: 0.45 + Math.random() * 0.35,
       maxLife: 0.8,
       r: 1.8 + Math.random() * 2.4,
@@ -3600,7 +3612,7 @@ function drawPumps(ctx, lvl, theme) {
     ctx.textBaseline = "middle";
     ctx.fillText(p.key, mx, my);
 
-    // Clear feedback badge for locked, empty, reverse, or blocked pumps
+    // Clear feedback badge for pump active/inactive, locked, empty, reverse, or blocked state
     const src = getBasin(p.fromBasin);
     const statusTag = isLocked
       ? "LOCKED"
@@ -3610,12 +3622,18 @@ function drawPumps(ctx, lvl, theme) {
       ? "EMPTY"
       : isBlocked
       ? "BLOCKED"
-      : null;
-    if (statusTag) {
-      ctx.fillStyle = isLocked || isBlocked || isReverse ? "#ff8b73" : "#ff9c47";
-      ctx.font = "bold 9px system-ui, sans-serif";
-      ctx.fillText(statusTag, mx, my - 18);
-    }
+      : p.active
+      ? "ACTIVE"
+      : "INACTIVE";
+    ctx.fillStyle = isLocked || isBlocked || isReverse
+      ? "#ff8b73"
+      : p.active && src && src.level <= 0.2
+      ? "#ff9c47"
+      : p.active
+      ? "#69f5ff"
+      : "#c2cde6";
+    ctx.font = "bold 9px system-ui, sans-serif";
+    ctx.fillText(statusTag, mx, my - 18);
   });
 }
 
@@ -3838,35 +3856,77 @@ function drawSelectionHighlight(ctx, lvl) {
 
 const TUTORIAL_STEPS = [
   {
-    title: "1. Your Sacred Objective",
-    body: "Fill the glowing Obelisk Well to 100% before your Spring Reserve runs dry. Watch the progress bars in the top HUD!",
+    title: "1. Lower Water Spring",
+    body: "Find the lower turquoise spring on the bottom-left. This is the source for the whole network.",
     targetType: "basin",
-    targetId: "ob1_basin",
+    targetId: "spring",
   },
   {
-    title: "2. Rotate Archimedes Screws",
-    body: "Click Screw 1 (or press 1, or select with Tab & press Space/E) to lift spring water up into the middle reservoir.",
+    title: "2. Activate Pump 1",
+    body: "Click Pump 1 (or press 1) to start the water and lift it into the middle reservoir.",
     targetType: "pump",
     targetId: "p1",
   },
   {
-    title: "3. Chain Upper Aqueducts",
-    body: "Once water reaches the middle reservoir, activate Screw 2 (or press 2) to channel water to the Obelisk!",
+    title: "3. Clear Sand Blockage 1",
+    body: "Click Sand Blockage 1 on the upper pipe to clear the sand!",
+    targetType: "sand",
+    targetId: "sb1",
+  },
+  {
+    title: "4. Activate Pump 2",
+    body: "Activate Pump 2 (click it or press 2) to push water into the upper pipe.",
     targetType: "pump",
     targetId: "p2",
   },
   {
-    title: "4. Gates, Switches & Diverters",
-    body: "In deeper chambers, click Sluice Diverters, Switches, Gates, and Sand piles—or use the Ancient Mechanism Console below.",
+    title: "5. Clear Sand Blockage 2",
+    body: "Click Sand Blockage 2 on the lower-right channel to open the final route!",
+    targetType: "sand",
+    targetId: "sb2",
+  },
+  {
+    title: "6. Follow the Water Flow",
+    body: "Water is flowing! Watch it travel through every connected bronze pipe toward the well.",
     targetType: "none",
   },
   {
-    title: "5. Hidden Relics & Hints",
-    body: "Watch for faint glowing glyphs on pillars to discover Ancient Relics! Press H (or ?) anytime for a contextual hint.",
-    targetType: "rune",
-    targetId: "sr_oasis",
+    title: "7. Fill the Reservoir",
+    body: "Fill the reservoir to 100% to awaken the Obelisk and complete the level!",
+    targetType: "basin",
+    targetId: "ob1_basin",
   },
 ];
+
+function syncLevel1TutorialProgress() {
+  if (!state.tutorialActive || state.currentLevelIndex !== 0 || !state.level) return;
+  const lvl = state.level;
+  const p1 = lvl.pumps.find((p) => p.id === "p1");
+  const p2 = lvl.pumps.find((p) => p.id === "p2");
+  const sb1 = lvl.sandBlockages && lvl.sandBlockages.find((s) => s.id === "sb1");
+  const sb2 = lvl.sandBlockages && lvl.sandBlockages.find((s) => s.id === "sb2");
+  const ch3 = lvl.channels && lvl.channels.find((c) => c.id === "ch3");
+
+  let nextStep = state.tutorialStep;
+  if (p1 && !p1.active && nextStep < 2) {
+    nextStep = Math.max(nextStep, 1);
+  } else if (p1 && p1.active && sb1 && !sb1.cleared) {
+    nextStep = 2;
+  } else if (sb1 && sb1.cleared && p2 && !p2.active) {
+    nextStep = 3;
+  } else if (p2 && p2.active && sb2 && !sb2.cleared) {
+    nextStep = 4;
+  } else if (sb2 && sb2.cleared && p2 && p2.active && ch3 && ch3.flow <= 0.2) {
+    nextStep = 5;
+  } else if (ch3 && ch3.flow > 0.2) {
+    nextStep = 6;
+  }
+
+  if (nextStep !== state.tutorialStep) {
+    state.tutorialStep = nextStep;
+    updateTutorialUI();
+  }
+}
 
 function drawTutorialHighlight(ctx, lvl) {
   if (!state.tutorialActive || state.mode !== "playing" || !lvl) return;
@@ -3889,6 +3949,13 @@ function drawTutorialHighlight(ctx, lvl) {
     if (p) {
       tx = (p.x1 + p.x2) / 2;
       ty = (p.y1 + p.y2) / 2;
+      found = true;
+    }
+  } else if (step.targetType === "sand" && lvl.sandBlockages) {
+    const sb = lvl.sandBlockages.find((x) => x.id === step.targetId && !x.cleared);
+    if (sb) {
+      tx = sb.x;
+      ty = sb.y;
       found = true;
     }
   } else if (step.targetType === "rune" && lvl.secretRunes) {
@@ -3977,6 +4044,10 @@ function cloneLevel(index) {
 }
 
 function loadLevel(index, showHUD = true) {
+  if (typeof victoryAutoAdvanceId !== "undefined" && victoryAutoAdvanceId) {
+    clearTimeout(victoryAutoAdvanceId);
+    victoryAutoAdvanceId = null;
+  }
   state.currentLevelIndex = index;
   state.level = cloneLevel(index);
   state.waterParticles = [];
@@ -4030,6 +4101,15 @@ function loadLevel(index, showHUD = true) {
 
     updateHUD();
     renderControlPanel();
+
+    if (index === 0 && !state.tutorialActive && state.starsEarned[0] === 0) {
+      state.tutorialActive = true;
+      state.tutorialStep = 0;
+      updateTutorialUI();
+    } else if (index !== 0 && state.tutorialActive) {
+      state.tutorialActive = false;
+      updateTutorialUI();
+    }
 
     if (!state.tutorialActive && index >= 0 && index < 5) {
       startLevelTransition(index);
@@ -4495,6 +4575,7 @@ function updateLivingWorld(dt) {
       continue;
     }
     p.vy += 190 * dt;
+    if (p.gravity) p.vy += p.gravity * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
   }
@@ -4507,6 +4588,7 @@ function updateLivingWorld(dt) {
       state.etchParticles.pop();
       continue;
     }
+    if (p.gravity) p.vy += p.gravity * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
   }
@@ -5106,6 +5188,26 @@ function updateHUD() {
     document.getElementById("hud-reserve-text").textContent = `${resPct}%`;
   }
 
+  const dotsEl = document.getElementById("hud-level-dots");
+  if (dotsEl) {
+    const dotsHtml = LEVELS.slice(0, 5)
+      .map((l, idx) => {
+        const cls = idx === state.currentLevelIndex
+          ? "is-current"
+          : (state.starsEarned[idx] || 0) > 0
+          ? "is-done"
+          : "";
+        return `<span class="hud-lvl-dot ${cls}" title="${l.numeral}. ${l.name}">${l.numeral}</span>`;
+      })
+      .join("");
+    if (lastHudCache.dots !== dotsHtml) {
+      lastHudCache.dots = dotsHtml;
+      dotsEl.innerHTML = dotsHtml;
+    }
+  }
+
+  syncLevel1TutorialProgress();
+
   const anyBlocked = lvl.channels.some((c) => c.blocked);
   const anyFlowing = lvl.channels.some((c) => c.flow > 0.2);
   const statusEl = document.getElementById("hud-puzzle-status");
@@ -5220,8 +5322,14 @@ function updateHUD() {
   }
 }
 
+let victoryAutoAdvanceId = null;
+
 function triggerVictory(remainingSpring) {
   if (state.mode === "showcase") return;
+  if (victoryAutoAdvanceId) {
+    clearTimeout(victoryAutoAdvanceId);
+    victoryAutoAdvanceId = null;
+  }
   state.mode = "victory";
   sound.stopAmbience();
   const isFinal = state.currentLevelIndex === 4;
@@ -5258,7 +5366,7 @@ function triggerVictory(remainingSpring) {
 
   const victoryTitleEl = document.getElementById("victory-title");
   if (victoryTitleEl) {
-    victoryTitleEl.textContent = isFinal ? "THE KINGDOM AWAKENS" : "Chamber Complete!";
+    victoryTitleEl.textContent = isFinal ? "THE ETERNAL OBELISK HAS BEEN RESTORED!" : "LEVEL COMPLETED";
   }
 
   const restartCampBtn = document.getElementById("btn-restart-campaign");
@@ -5284,12 +5392,11 @@ function triggerVictory(remainingSpring) {
 
   const isCitadel = state.currentLevelIndex === 2;
   const isLabyrinth = state.currentLevelIndex === 3;
+  const nextLvl = !isFinal && state.currentLevelIndex + 1 < 5 ? LEVELS[state.currentLevelIndex + 1] : null;
   document.getElementById("victory-summary").textContent = isFinal
-    ? "All Sacred Obelisks blaze across the Eternal Kingdom! You have mastered Archimedes' ancient water engineering!"
-    : isCitadel
-    ? `The Guardian Citadel yields to your mastery! (${Math.round(remainingSpring)}% spring reserve remaining)`
-    : isLabyrinth
-    ? `The Shattered Labyrinth is conquered! Level 5 unlocked with ${Math.round(remainingSpring)}% reserve.`
+    ? "THE ETERNAL OBELISK HAS BEEN RESTORED! All Sacred Obelisks blaze across the Eternal Kingdom!"
+    : nextLvl
+    ? `Chamber ${state.level.numeral} completed (${Math.round(remainingSpring)}% reserve). Advancing to ${nextLvl.numeral}. ${nextLvl.name}...`
     : `Chamber ${state.level.numeral} awakened with ${Math.round(remainingSpring)}% spring reserve remaining.`;
 
   const levelAchIds = [
@@ -5360,6 +5467,17 @@ function triggerVictory(remainingSpring) {
         showOverlay("screen-victory");
       }
     }, 550);
+    const nextIdx = state.currentLevelIndex + 1;
+    if (nextIdx < 5) {
+      victoryAutoAdvanceId = setTimeout(() => {
+        if (state.mode === "victory" && state.currentLevelIndex === nextIdx - 1) {
+          transitionTo(() => {
+            showOverlay(null);
+            loadLevel(nextIdx, true);
+          });
+        }
+      }, 3000);
+    }
   }
 }
 
