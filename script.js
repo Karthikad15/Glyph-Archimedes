@@ -433,7 +433,7 @@ const LEVELS = [
     evaporationRate: 1.2,
     platforms: [
       { x: 20, y: 462, w: 920, h: 78, style: "floor" },
-      { x: 295, y: 326, w: 215, h: 32, style: "ledge" },
+      { x: 330, y: 326, w: 205, h: 32, style: "ledge" },
       { x: 545, y: 205, w: 350, h: 32, style: "ledge" },
       { x: 75, y: 145, w: 34, h: 317, style: "pillar" },
       { x: 605, y: 237, w: 34, h: 225, style: "pillar" },
@@ -444,17 +444,17 @@ const LEVELS = [
       { x: 880, y: 129 },
     ],
     basins: [
-      { id: "spring", x: 45, y: 388, w: 205, h: 74, level: 100, capacity: 100, isSource: true },
-      { id: "mid_pool", x: 335, y: 268, w: 145, h: 58, level: 0, capacity: 60 },
+      { id: "spring", x: 45, y: 388, w: 200, h: 74, level: 100, capacity: 100, isSource: true },
+      { id: "mid_pool", x: 365, y: 268, w: 135, h: 58, level: 0, capacity: 60 },
       { id: "ob1_basin", x: 685, y: 148, w: 170, h: 57, level: 0, capacity: 70, isTarget: true },
     ],
     pumps: [
       {
         id: "p1",
         key: "1",
-        x1: 215,
+        x1: 272,
         y1: 424,
-        x2: 335,
+        x2: 350,
         y2: 264,
         fromBasin: "spring",
         toChannel: "ch1",
@@ -464,9 +464,9 @@ const LEVELS = [
       {
         id: "p2",
         key: "2",
-        x1: 448,
+        x1: 472,
         y1: 294,
-        x2: 565,
+        x2: 585,
         y2: 196,
         fromBasin: "mid_pool",
         toChannel: "ch2",
@@ -477,7 +477,7 @@ const LEVELS = [
     ],
     diverters: [],
     sandBlockages: [
-      { id: "sb1", x: 625, y: 196, hp: 1, cleared: false, clearAnim: 0 },
+      { id: "sb1", x: 635, y: 196, hp: 1, cleared: false, clearAnim: 0 },
     ],
     secretRunes: [
       {
@@ -496,9 +496,9 @@ const LEVELS = [
       {
         id: "ch1",
         points: [
-          { x: 335, y: 264 },
-          { x: 408, y: 264 },
-          { x: 408, y: 274 },
+          { x: 350, y: 264 },
+          { x: 428, y: 264 },
+          { x: 428, y: 274 },
         ],
         toBasin: "mid_pool",
         flow: 0,
@@ -507,7 +507,7 @@ const LEVELS = [
         id: "ch2",
         blockageId: "sb1",
         points: [
-          { x: 565, y: 196 },
+          { x: 585, y: 196 },
           { x: 690, y: 196 },
         ],
         toBasin: "ob1_basin",
@@ -3272,45 +3272,80 @@ function drawPumps(ctx, lvl, theme) {
   });
 
   lvl.pumps.forEach((p) => {
-    // Vertical Bronze Suction Intake Riser connecting source basin water directly to pump intake (x1, y1)
+    // Bronze Intake Pipe connecting source basin water directly to pump intake (x1, y1)
     const srcBasin = getBasin(p.fromBasin);
     if (srcBasin) {
-      const intakeBottomY = Math.min(srcBasin.y + srcBasin.h - 10, p.y1 + 26);
-      if (intakeBottomY > p.y1 + 4) {
+      const basinRight = srcBasin.x + srcBasin.w;
+      if (p.x1 > basinRight - 4 && p.x1 <= basinRight + 45) {
+        // Horizontal bronze inlet pipe from basin wall into pump intake
+        const wallX = basinRight - 4;
         ctx.save();
         ctx.strokeStyle = "#4d2d11";
-        ctx.lineWidth = 12;
+        ctx.lineWidth = 14;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(p.x1, p.y1);
-        ctx.lineTo(p.x1, intakeBottomY);
+        ctx.moveTo(wallX, p.y1);
+        ctx.lineTo(p.x1, p.y1);
         ctx.stroke();
 
-        ctx.strokeStyle = p.lifting ? "#3ad8f5" : "#8c591e";
-        ctx.lineWidth = 6;
+        ctx.strokeStyle = p.lifting ? "#26caf5" : "#8c591e";
+        ctx.lineWidth = 7;
         ctx.stroke();
 
-        // Flared bronze intake strainer at bottom of riser
+        // Bronze wall flange at basin outlet
         ctx.fillStyle = "#c98c2b";
         ctx.strokeStyle = "#fff1b8";
         ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.roundRect(p.x1 - 9, intakeBottomY - 4, 18, 8, 3);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillRect(wallX - 3, p.y1 - 9, 7, 18);
+        ctx.strokeRect(wallX - 3, p.y1 - 9, 7, 18);
 
-        // Rising water droplets inside suction riser when P1/P2 lifts water
         if (p.lifting) {
           ctx.fillStyle = "#9cf9ff";
-          const span = Math.max(8, intakeBottomY - p.y1);
-          for (let d = 0; d < 2; d++) {
-            const dy = intakeBottomY - (((state.time * 42 + d * (span * 0.5)) % span));
-            ctx.beginPath();
-            ctx.arc(p.x1, dy, 2.4, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          const span = Math.max(8, p.x1 - wallX);
+          const dx = wallX + ((state.time * 42) % span);
+          ctx.beginPath();
+          ctx.arc(dx, p.y1, 2.4, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.restore();
+      } else {
+        const intakeBottomY = Math.min(srcBasin.y + srcBasin.h - 10, p.y1 + 26);
+        if (intakeBottomY > p.y1 + 4) {
+          ctx.save();
+          ctx.strokeStyle = "#4d2d11";
+          ctx.lineWidth = 12;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(p.x1, p.y1);
+          ctx.lineTo(p.x1, intakeBottomY);
+          ctx.stroke();
+
+          ctx.strokeStyle = p.lifting ? "#3ad8f5" : "#8c591e";
+          ctx.lineWidth = 6;
+          ctx.stroke();
+
+          // Flared bronze intake strainer at bottom of riser
+          ctx.fillStyle = "#c98c2b";
+          ctx.strokeStyle = "#fff1b8";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(p.x1 - 9, intakeBottomY - 4, 18, 8, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          // Rising water droplets inside suction riser when P1/P2 lifts water
+          if (p.lifting) {
+            ctx.fillStyle = "#9cf9ff";
+            const span = Math.max(8, intakeBottomY - p.y1);
+            for (let d = 0; d < 2; d++) {
+              const dy = intakeBottomY - (((state.time * 42 + d * (span * 0.5)) % span));
+              ctx.beginPath();
+              ctx.arc(p.x1, dy, 2.4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
       }
     }
 
