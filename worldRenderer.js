@@ -287,11 +287,12 @@ window.WorldRenderer = (function () {
 
     // 2. Level-Specific Distant Sky & Architectural Landmarks (escalating richness I -> V)
     if (themeKey === "courtyard") {
-      // Level 1: Forgotten Oasis — Golden Desert Temple, Twin Pyramids & Oasis Colonnade
+      // Level 1: Forgotten Oasis — Golden Desert Temple, Twin Pyramids, Arches & Oasis Colonnade
       drawDetailedPyramid(ctx, 200, 318, 195, 132, theme);
       drawDetailedPyramid(ctx, 735, 322, 165, 108, theme);
       drawMegacityPalaces(ctx, theme);
       drawOasisColonnade(ctx, theme);
+      drawOasisArches(ctx, theme);
     } else if (themeKey === "twinObelisks") {
       // Level 2: Golden Aqueducts — Double-Tiered Arched Aqueducts & Suspended Bridge
       drawFloatingIsland(ctx, 145, 172, 92, 28, theme);
@@ -373,6 +374,23 @@ window.WorldRenderer = (function () {
     cachedCanvas = off;
     cachedThemeKey = themeKey;
     return off;
+  }
+
+  function drawOasisArches(ctx, theme) {
+    ctx.save();
+    [165, 795].forEach((ax) => {
+      ctx.fillStyle = theme.palaceDark;
+      ctx.fillRect(ax - 24, 282, 8, 52);
+      ctx.fillRect(ax + 16, 282, 8, 52);
+      ctx.beginPath();
+      ctx.arc(ax, 284, 24, Math.PI, 0);
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = theme.palaceMid;
+      ctx.stroke();
+      ctx.fillStyle = theme.accentGold;
+      ctx.fillRect(ax - 3, 257, 6, 6);
+    });
+    ctx.restore();
   }
 
   function drawOasisColonnade(ctx, theme) {
